@@ -404,8 +404,8 @@ fillT(16,12,23,23,CFLOOR);fillT(19,14,20,23,CARPET);fillT(19,24,20,24,CFLOOR);fo
 bld(Object.assign({x1:15,y1:11,x2:24,y2:11,h:150,glassS:1},CW));bld(Object.assign({x1:15,y1:12,x2:15,y2:24,h:150,glassE:1},CW));
 bld(Object.assign({x1:16,y1:24,x2:18,y2:24,h:10,low:1},CW));bld(Object.assign({x1:21,y1:24,x2:24,y2:24,h:10,low:1},CW));bld(Object.assign({x1:24,y1:12,x2:24,y2:23,h:10,low:1},CW));}
 prop('altar',18,12,{x2:21,ex:'A stone altar under a yellowed cloth. Candle stubs. One is still lit.'});
-for(const y of[15,17,19,21]){prop('pew',16,y,{x2:18,block:false,kb:1.2,ex:'An oak pew, worn smooth by years of use.'});for(let x=16;x<=18;x++)if(!(y===15&&x===18))block[y*N+x]=1;prop('pew',21,y,{x2:23,kb:1.2,sk:y===19?.14:0,ex:y===19?'This pew has been knocked out of line. Nobody has pushed it back.':'An oak pew, worn smooth by years of use.'});}
-prop('ruthp',22,15,{name:'Sister Ruth',h:30,block:false,kb:1.4,ex:'Sister Ruth, in the front pew. She does not turn around.'});prop('bucket',23,18,{ex:'A bucket under a leak in the roof. It is half full.'});
+for(const y of[15,17,19,21]){prop('pew',16,y,{x2:18,block:false,kb:1.2,ruth:y===15?1:0,ex:'An oak pew, worn smooth by years of use.'});for(let x=16;x<=18;x++)if(!(y===15&&x===18))block[y*N+x]=1;prop('pew',21,y,{x2:23,kb:1.2,sk:y===19?.14:0,ex:y===19?'This pew has been knocked out of line. Nobody has pushed it back.':'An oak pew, worn smooth by years of use.'});}
+prop('bucket',23,18,{ex:'A bucket under a leak in the roof. It is half full.'});
 prop('plaster',16,23,{block:false,ex:'Chunks of plaster that came down from the ceiling.'});
 computeTcol();SC.chapel={tile:tile.slice(),block:block.slice(),bmask:bmask.slice(),objs:objs.slice(),tcol:tcol.slice()};
 /* ---------- scenes: Calloway Thrift ---------- */
@@ -556,7 +556,7 @@ function doInteract(){const it=interact,o=it.o;const near=(x,y)=>Math.max(Math.a
  if(it.act==='take'){if(player.tx===o.x&&player.ty===o.y){const i=ground.indexOf(o);if(i>=0){if(!ITEMS[o.id].stack&&freeSlots()<1||ITEMS[o.id].stack&&!countItem(o.id)&&freeSlots()<1){chat("You don't have enough inventory space.");}else{addItem(o.id,o.n);ground.splice(i,1);renderInv();save();}}}else chat("I can't reach that!");interact=null;return;}
  if(it.act==='csit'){interact=null;churchSit(o);return;}
  {const tt=o.kind==='b'?null:tileOf(o);if(tt&&!near(tt[0],tt[1])){chat("I can't reach that!");interact=null;return;}}
- if(it.act==='use'){const id=it.item,t=ITEMS[id];if(!countItem(id)){interact=null;return;}if(t.ev&&o.type==='dumpster'){const k=inv.findIndex(x=>x&&x.id===id);ditch(k,'dumpster');}else if(o.type==='barrel'&&t.raw)startCook(id,o);else if(o.type==='barrel'&&ITEMS[id].heal)chat('That is already cooked.');else if(o.vendor==='wen'&&t.fish)openSell();else if(o.vendor==='wen')chat('Mr. Wen: Fish only.');else chat('Nothing interesting happens.');interact=null;return;}
+ if(it.act==='use'){const id=it.item,t=ITEMS[id];if(!countItem(id)){interact=null;return;}if(t.ev&&(DITCH[o.type]||o.type==='canal'||o.kind==='fs'||o.kind==='r'&&o.style!=='bridge')){const k=inv.findIndex(x=>x&&x.id===id);ditch(k,DITCH[o.type]||'canal');}else if(o.type==='barrel'&&t.raw)startCook(id,o);else if(o.type==='barrel'&&ITEMS[id].heal)chat('That is already cooked.');else if(o.vendor==='wen'&&t.fish)openSell();else if(o.vendor==='wen')chat('Mr. Wen: Fish only.');else chat('Nothing interesting happens.');interact=null;return;}
  if(it.act==='bank'){openBank();interact=null;return;}
  if(it.act==='kitchen'){interact=null;enterKitchen();return;}
  if(it.act==='leave'){interact=null;leaveKitchen();return;}
@@ -834,7 +834,7 @@ function _drawProp(o,t){const cx0=iso(o.x1+.5,o.y1+.5),cx=cx0[0],cy=cx0[1],x=o.x
  case'tree':case'bare':{if(o.planter)drawBox(x+.18,y+.18,x+.82,y+.82,0,9,['#7a746a','#9a948a','#6f6a61']);const z=o.planter?9:0;ctx.fillStyle='#4a3828';ctx.fillRect(cx-2.5,cy-z-24,5,24);
   if(o.type==='bare'){ctx.strokeStyle='#4a3828';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx,cy-z-20);ctx.lineTo(cx-12,cy-z-40);ctx.moveTo(cx,cy-z-24);ctx.lineTo(cx+10,cy-z-46);ctx.moveTo(cx,cy-z-22);ctx.lineTo(cx+2,cy-z-52);ctx.moveTo(cx-7,cy-z-32);ctx.lineTo(cx-14,cy-z-34);ctx.moveTo(cx+6,cy-z-36);ctx.lineTo(cx+14,cy-z-38);ctx.stroke();ctx.lineWidth=1;}
   else{const sw=Math.sin(t*1.3+x)*1.2;for(const[dx,dy,r,c]of[[0,-34,14,'#3d5a2c'],[-9,-28,10,'#3f5a2e'],[9,-29,10,'#46632f'],[-4,-44,9,'#55743a'],[6,-41,9,'#5f7d3e'],[-2,-38,6,'#6c8a45']])circ(cx+dx+sw*(dy<-38?1:.4),cy-z+dy,r,c);}break;}
- case'pew':{const sk=o.sk||0,x0=o.x1+sk,x1=o.x2+1+sk,W1=['#6a4630','#4e3322','#3c2719'],W2=['#5e3e29','#4a3020','#38251a'];drawBox(x0+.02,y+.2,x0+.1,y+.92,0,19,W2);drawBox(x0+.1,y+.26,x1-.1,y+.74,0,9,W1);drawBox(x0+.1,y+.74,x1-.1,y+.86,0,24,W2);drawBox(x1-.1,y+.2,x1-.02,y+.92,0,19,W2);break;}
+ case'pew':{const sk=o.sk||0,x0=o.x1+sk,x1=o.x2+1+sk,W1=['#6a4630','#4e3322','#3c2719'],W2=['#5e3e29','#4a3020','#38251a'];drawBox(x0+.02,y+.2,x0+.1,y+.92,0,19,W2);drawBox(x0+.1,y+.26,x1-.1,y+.74,0,9,W1);if(o.ruth&&scene==='chapel'&&story.sanct.st>=2){const p=iso(x0+.55,y+.5);ctx.save();ctx.translate(p[0],p[1]+10);ctx.scale(1,KH);drawAvatar(ctx,RUTH_LOOK,{sit:1,back:1});ctx.restore();}drawBox(x0+.1,y+.74,x1-.1,y+.86,0,24,W2);drawBox(x1-.1,y+.2,x1-.02,y+.92,0,19,W2);break;}
  case'altar':{const x2=o.x2+1;drawBox(x+.05,y+.15,x2-.05,y+.9,0,5,['#7e776c','#645e55','#524d46']);drawBox(x+.25,y+.25,x2-.25,y+.75,5,23,['#958d81','#787167','#625c55']);poly(quad(x+.18,y+.2,x2-.18,y+.8,28),'#d4cab0','rgba(0,0,0,.35)');drawBox(x+.18,y+.78,x2-.18,y+.82,12,16,['#d4cab0','#c4b99e','#b0a58a']);
   for(const[cx2,hh,lit]of[[x+.8,6,0],[x+1.5,9,1],[x+2.7,4,0],[x+3.3,7,0]]){const p=iso(cx2,y+.5),b2=p[1]-28*KH;ctx.fillStyle='#e6dcc0';ctx.fillRect(p[0]-1.5,b2-hh*KH,3,hh*KH);if(lit){const fl=Math.sin(t*13+cx2)*.6,fy=b2-hh*KH-3;ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(p[0],fy,0,p[0],fy,22);g.addColorStop(0,'rgba(255,170,80,.45)');g.addColorStop(1,'rgba(255,170,80,0)');ctx.fillStyle=g;ctx.fillRect(p[0]-22,fy-22,44,44);ctx.restore();ell(p[0]+fl*.4,fy,1.6,3+fl,'#ffd58a');}else{ctx.fillStyle='#222';ctx.fillRect(p[0]-.5,b2-hh*KH-2,1,2);}}break;}
  case'bucket':{ell(cx,cy+1,8,3.5,'rgba(0,0,0,.3)');ctx.fillStyle='#6f7a80';ctx.beginPath();ctx.moveTo(cx-7,cy-12);ctx.lineTo(cx+7,cy-12);ctx.lineTo(cx+5.5,cy);ctx.lineTo(cx-5.5,cy);ctx.closePath();ctx.fill();ell(cx,cy-12,7,3,'#4f5a60');ell(cx,cy-11.5,5.8,2.3,'#3e4e58');const ph=(t%1.9)/1.9;if(ph<.75){circ(cx,cy-60+ph/.75*48,1.2,'rgba(170,200,215,.8)');}else{ctx.strokeStyle='rgba(190,215,225,'+(1-(ph-.75)/.25).toFixed(3)+')';ctx.beginPath();ctx.ellipse(cx,cy-11.5,1+(ph-.75)*20,.5+(ph-.75)*8,0,0,7);ctx.stroke();}break;}
@@ -1472,7 +1472,7 @@ function npcFree(x,y,n,chase){if(x<0||y<0||x>=N||y>=N||block[y*N+x])return false
  if(chase)return Math.max(Math.abs(x-n.sx),Math.abs(y-n.sy))<=8;return x>=n.ar.x1&&x<=n.ar.x2&&y>=n.ar.y1&&y<=n.ar.y2;}
 function playerDie(){chat('You black out.','w');chat('You come to in the town square, sore all over.');hp=lvl('health');player.tx=21;player.ty=19;player.x=21.5;player.y=19.5;player.route=[[21.5,19.5]];player.path=[];action=null;interact=null;perkOn.clear();renderPerks();for(const n of npcs)n.target=false;renderSkills();save();}
 function npcTick(){if(scene!=='world')return;const now=performance.now(),dmul=1-Math.min(.6,eqStat('def')*.025),pm=perk('iron')?.85:perk('thick')?.92:1;for(const n of npcs){n.px=n.tx;n.py=n.ty;
- if(n.gate&&!n.gate()){n.dead=1;n.dying=-1e9;n.target=false;if(action&&action.npc===n)action=null;continue;}
+ if(n.gate&&!n.gate()){if(!n.dead)n.dying=-1e9;n.dead=1;n.target=false;if(action&&action.npc===n)action=null;continue;}
  if(n.dead){if(--n.dead<=0){n.hp=n.hpMax;n.tx=n.px=n.sx;n.ty=n.py=n.sy;n.dead=0;n.dying=0;}continue;}
  if(n.passive){n.target=false;continue;}
  if(n.target){if(Math.max(Math.abs(n.tx-player.tx),Math.abs(n.ty-player.ty))>10){n.target=false;continue;}if(n.cd>0)n.cd--;
@@ -1558,8 +1558,10 @@ function makeTick(){const a=action;if(player.path.length){action=null;return;}if
  if(!canMake(a.sk,a.r)){chat('You have run out of materials.');action=null;return;}for(const[id,q]of Object.entries(a.r[3]))removeItem(id,q);if(a.sk==='craft')removeItem('thread',1);
  addItem(a.r[0],a.r[4]||1);if(a.r[0]!=='mjacket')chat('You make '+aName(a.r[0]).replace(/^(a|an|some) /,m=>a.r[4]?'some ':m)+'.');addXp(a.sk,a.r[2]);renderInv();save();storyMade(a.r[0]);if(!action)return;if(--a.left<=0)action=null;}
 /* nerve: ditching evidence + perks */
-function nearDitch(){for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=player.tx+dx,y=player.ty+dy;if(x>=0&&y>=0&&x<N&&y<N&&tile[y*N+x]===WATER)return'canal';}return objs.some(o=>o.type==='dumpster'&&Math.max(Math.abs(o.x1-player.tx),Math.abs(o.y1-player.ty))<=1)?'dumpster':null;}
-function ditch(i,where){const s=inv[i];if(!s||!ITEMS[s.id].ev)return;const w=where||nearDitch();if(!w){chat('Find somewhere to get rid of this. The canal or a dumpster.');return;}inv[i]=null;if(s.id==='srag')storyRag(w);else chat('You get rid of the '+ITEMS[s.id].name.toLowerCase()+(w==='canal'?' in the canal.':' in the dumpster.'));addXp('nerve',ITEMS[s.id].ev);renderInv();save();}
+const DITCH={dumpster:'dumpster',cdump:'dumpster',trash:'trash',recycle:'trash',barrel:'fire',sbarrel:'fire'};
+function nearDitch(){for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=player.tx+dx,y=player.ty+dy;if(x>=0&&y>=0&&x<N&&y<N&&tile[y*N+x]===WATER)return'canal';}const o=objs.find(o=>DITCH[o.type]&&!o.hidden&&player.tx>=o.x1-1&&player.tx<=o.x2+1&&player.ty>=o.y1-1&&player.ty<=o.y2+1);return o?DITCH[o.type]:null;}
+const DITCHMSG={canal:' in the canal.',dumpster:' in the dumpster.',trash:' in the trash.',fire:' into the fire.'};
+function ditch(i,where){const s=inv[i];if(!s||!ITEMS[s.id].ev)return;const w=where||nearDitch();if(!w){chat('Find somewhere to get rid of this: the canal, a dumpster, a trash can or a fire.');return;}inv[i]=null;if(s.id==='srag')storyRag(w);else chat('You get rid of the '+ITEMS[s.id].name.toLowerCase()+(DITCHMSG[w]||'.'));addXp('nerve',ITEMS[s.id].ev);renderInv();save();}
 function togglePerk(id){const p=PERKS.find(x=>x[0]===id);if(perkOn.has(id))perkOn.delete(id);else{if(lvl('nerve')<p[2]){reqPop('You need a Nerve level of '+p[2]+' to use '+p[1]+'. Perks also use up nerve while they are on.');return;}if(nv<=0){chat("You have no nerve left. Sit a while in St Agnes Chapel, or drink something.");return;}for(const q of PERKS)if(q[5]===p[5])perkOn.delete(q[0]);perkOn.add(id);storyPerkOn();}renderPerks();}
 function perkTick(){if(!perkOn.size)return;for(const id of perkOn){const p=PERKS.find(x=>x[0]===id);if(ticks%p[4]===0)nv=Math.max(0,nv-1);}if(perk('wind')&&ticks%10===0&&hp<lvl('health'))hp++;if(nv<=0){perkOn.clear();chat('You have run out of nerve.');}renderPerks();renderBars();}
 function equipItem(i){const s=inv[i];if(!s)return;const it=ITEMS[s.id],q=it.eq;if(!q)return;for(const[k,v]of Object.entries(q.req||{}))if(lvl(k)<v){reqPop('You need a '+SKN[k]+' level of '+v+' to use '+it.name.toLowerCase()+'.');return;}if(s.id==='bottle')sanctBottle();
@@ -1694,7 +1696,7 @@ function markTile(x,y){marker={x1:x,y1:y,x2:x,y2:y,red:false,t:performance.now()
 function markObj(o){let x1,y1,x2,y2;if(o.kind==='gi'){x1=x2=o.g.x;y1=y2=o.g.y;}else if(o.kind==='pg'){x1=x2=Math.floor(o.x);y1=y2=Math.floor(o.y);}else if(o.kind==='npc'){x1=x2=o.tx;y1=y2=o.ty;}else{x1=o.x1;y1=o.y1;x2=o.x2===undefined?o.x1:o.x2;y2=o.y2===undefined?o.y1:o.y2;}marker={x1,y1,x2,y2,red:true,t:performance.now()};}
 function setMark(){}
 function leftClick(mx,my){if(csit)return;const o=pickAt(mx,my);
- if(useSel!==null){if(o){useOn(o);return;}clearUse();}
+ if(useSel!==null){if(o){useOn(o);return;}{const w=screenToWorld(mx,my),tx=Math.floor(w[0]),ty=Math.floor(w[1]),it=inv[useSel]&&ITEMS[inv[useSel].id];if(it&&it.ev&&tx>=0&&ty>=0&&tx<N&&ty<N&&tile[ty*N+tx]===WATER){useOn({kind:'p',type:'canal',x1:tx,y1:ty,x2:tx,y2:ty,name:'Canal'});return;}}clearUse();}
  if(o&&o.kind==='npc'){attackNpc(o);return;}
  if(o&&o.type==='tub'){kStart(o,'kgrab','You start pulling fish out of the tub.');return;}
  if(o&&o.type==='board'){kStart(o,'kgut','You start gutting the fish.');return;}
@@ -1720,6 +1722,7 @@ function leftClick(mx,my){if(csit)return;const o=pickAt(mx,my);
 function showMenu(mx,my,opts){menuEl.textContent='';const hd=document.createElement('div');hd.className='hd';hd.textContent='Choose Option';menuEl.appendChild(hd);opts.push(['Cancel',null,()=>{}]);
  for(const[a,n,f]of opts){const d=document.createElement('div');d.className='op';d.textContent=a;if(n){const sp=document.createElement('span');sp.className=n.c||'cy';sp.textContent=n.t||n;d.appendChild(sp);}d.onclick=e=>{e.stopPropagation();closeMenu();f();};menuEl.appendChild(d);}
  menuEl.style.display='block';const r=menuEl.getBoundingClientRect();menuEl.style.left=Math.max(4,Math.min(mx-r.width/2,W-r.width-4))+'px';menuEl.style.top=Math.max(4,Math.min(my,H-r.height-4))+'px';}
+function pickAll(mx,my){const wx=(mx-W/2)/zoom+camX,wy=(my-H/2)/zoom+camY,r=[];for(let i=pick.length-1;i>=0;i--){const e=pick[i];if(e.poly?inPoly([wx,wy],e.poly):(wx>=e.r[0]&&wx<=e.r[0]+e.r[2]&&wy>=e.r[1]&&wy<=e.r[1]+e.r[3]))if(!r.includes(e.o))r.push(e.o);}return r;}
 function openMenu(mx,my){const o=pickAt(mx,my),opts=[];menuO=o;
  if(useSel!==null&&o)opts.push(['Use '+ITEMS[inv[useSel].id].name+' -> ',o.kind==='gi'?{t:o.name,c:'or'}:o.talk?{t:o.name,c:'ye'}:o.name,()=>useOn(o)]);
  if(o&&['rcrate','dshelf','dbag','sewm','mrack','workbench'].includes(o.type))opts.push([{rcrate:'Take-broken ',dshelf:'Shelve ',dbag:'Take-clothes ',sewm:'Mend ',mrack:'Hang-up ',workbench:'Repair '}[o.type],o.name,()=>{if(o.type==='workbench'&&!hasBroken()){chat('You have nothing to repair. Take broken goods from the crate.');return;}goJob(o,jobStart2);}]);
@@ -1743,8 +1746,10 @@ function openMenu(mx,my){const o=pickAt(mx,my),opts=[];menuO=o;
  if(o&&o.vendor)opts.push(['Trade ',{t:o.name,c:'ye'},()=>{tradeWith(o);markObj(o);}]);
  if(o&&o.vendor==='wen'){opts.push(['Work ',{t:o.name,c:'ye'},()=>wenAct(o,'work')]);opts.push(['Work-kitchen ',{t:o.name,c:'ye'},()=>{walkTo(o.x1,o.y1);interact={o,act:'kitchen'};markObj(o);}]);if(countItem('slip'))opts.push(['Cash-in ',{t:o.name,c:'ye'},()=>wenAct(o,'cash')]);if(job)opts.push(['Quit-order ',{t:o.name,c:'ye'},()=>wenAct(o,'quit')]);}
  if(o&&o.talk&&!o.head)opts.push(['Talk-to ',{t:o.name,c:'ye'},()=>{talkTo(o);markObj(o);}]);
+ const xtra=[];if(o){const tt=tileOf(o);for(const e of pick)if(e.o!==o&&!xtra.includes(e.o)&&e.o.kind==='gi'&&e.o.g.x===tt[0]&&e.o.g.y===tt[1])xtra.push(e.o);}for(const q of pickAll(mx,my))if(q!==o&&!xtra.includes(q)&&(q.kind==='gi'||q.kind==='npc'&&!q.dead))xtra.push(q);
+ for(const q of xtra){if(q.kind==='gi')opts.push(['Take ',{t:q.name,c:'or'},()=>{takeItem(q.g);markObj(q);}]);else if(useSel===null)opts.push(['Attack ',{t:q.name,c:'ye'},()=>attackNpc(q)]);}
  opts.push(['Walk here',null,()=>{clearUse();const w=screenToWorld(mx,my);walkTo(Math.floor(w[0]),Math.floor(w[1]));markTile(Math.floor(w[0]),Math.floor(w[1]));}]);
- if(o)opts.push(['Examine ',o.kind==='gi'?{t:o.name,c:'or'}:(o.talk||o.kind==='npc')?{t:o.name,c:'ye'}:o.name,()=>chat(o.ex)]);
+ if(o)opts.push(['Examine ',o.kind==='gi'?{t:o.name,c:'or'}:(o.talk||o.kind==='npc')?{t:o.name,c:'ye'}:o.name,()=>chat(o.ex)]);for(const q of xtra)opts.push(['Examine ',q.kind==='gi'?{t:q.name,c:'or'}:{t:q.name,c:'ye'},()=>chat(q.ex)]);
  showMenu(mx,my,opts);}
 addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||menuEl.style.display!=='block')return;const r=menuEl.getBoundingClientRect(),m=12;if(e.clientX<r.left-m||e.clientX>r.right+m||e.clientY<r.top-m||e.clientY>r.bottom+m)closeMenu();});
 function closeMenu(){menuEl.style.display='none';menuO=null;}
@@ -1900,7 +1905,7 @@ function renderAll(){renderInv();if(shopOpen)renderShop();save();}
 function openShop(key){shop=SHOPS[key];shopOpen=true;document.getElementById('shopname').textContent=shop.name;shopEl.classList.add('open');setTab('inv');renderShop();chat(shop.hello);}
 function closeShop(){shopOpen=false;shop=null;shopEl.classList.remove('open');}
 document.getElementById('shopx').onclick=closeShop;
-const BUILD='0.68',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
+const BUILD='0.69',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
 
 /* ---------- save backup: download / restore ---------- */
 {const fin=document.createElement('input');fin.type='file';fin.accept='.json,application/json';fin.style.display='none';document.body.appendChild(fin);
@@ -2078,7 +2083,7 @@ function syncName(){HEADN.you=pName()?pName().toUpperCase():'YOU';}
 const hasBandana=()=>countItem('bandana')>0||(equip.head&&equip.head.id==='bandana');
 const bankHas=id=>bank.some(b=>b&&b.id===id);
 function applyStoryVis(){const set=(sc,type,hid)=>{const S=SC[sc];if(!S)return;const o=S.objs.find(q=>q.type===type);if(!o)return;o.hidden=hid?1:0;if(o.block!==false){const v=hid?0:1;for(let y=o.y1;y<=o.y2;y++)for(let x=o.x1;x<=o.x2;x++){S.block[y*N+x]=v;if(scene===sc)block[y*N+x]=v;}}};
- set('world','ruth',story.sanct.st>=2);set('world','mailbin',story.rts.st<3);set('chapel','ruthp',story.sanct.st<2);set('thrift','june',!juneOn);}
+ set('world','ruth',story.sanct.st>=2);set('world','mailbin',story.rts.st<3);set('thrift','june',!juneOn);}
 function stChange(){save();renderStory();applyStoryVis();}
 function giveOrDrop(id,n){if(ITEMS[id].stack&&countItem(id)){addItem(id,n);return;}for(let k=0;k<(ITEMS[id].stack?1:n);k++){if(freeSlots()>0)addItem(id,ITEMS[id].stack?n:1);else ground.push({id,n:ITEMS[id].stack?n:1,x:player.tx,y:player.ty,sc:scene});}renderInv();}
 
@@ -2101,21 +2106,21 @@ function storyMade(id){const B=story.brass,T=story.thread;
  if(id==='mjacket'&&T.st===2){T.st=3;chat('You set the patch inside the sleeve and stitch around the tear. From the outside you can barely see it.');action=null;stChange();}}
 function storyKill(n){const S=story.sanct;
  if(n.wall&&S.st===1&&!S.h.wall){S.h.wall=1;chat(equip.weapon&&equip.weapon.id==='bottle'||!equip.weapon?'The bottle catches it square. It drops off the wall into the garden.':'You knock it off the wall. It drops into the garden.');stChange();}
- else if(n.sstory&&S.st===1){S.h.k++;if(S.h.k===1)setTimeout(()=>dialog([{who:'ruth',text:"Don't leave them lying there. Bury them by the back wall. The soil's soft."}]),500);save();}
+ else if(n.sstory&&S.st===1){if(n.sidx!==undefined)S.h.dm=(S.h.dm||0)|(1<<n.sidx);S.h.k++;if(S.h.k===1)setTimeout(()=>dialog([{who:'ruth',text:"Don't leave them lying there. Bury them by the back wall. The soil's soft."}]),500);else if(S.h.k===2&&!S.h.wall)setTimeout(()=>{S.h.wh=1;dialog([{who:'ruth',text:"Good. Now that fat one up on the fence. You'll never reach it from down there."},{who:'ruth',text:"We've got plenty of bottles stored in the recycling. Here, equip these and throw them at it."}]);ruthBottles();},700);save();}
  if(n.dropAt){const a=n.tx,b=n.ty;n.tx=n.dropAt[0];n.ty=n.dropAt[1];dropLoot(n);n.tx=a;n.ty=b;}else dropLoot(n);}
 function storyBury(){const S=story.sanct;if(S.st!==1||S.h.bur>=3)return false;const x=player.tx,y=player.ty;if(x<GARDEN.x1||x>GARDEN.x2||y<GARDEN.y1||y>GARDEN.y2)return false;S.h.bur++;chat('You dig a shallow hole by the back wall and cover it over.');if(S.h.bur>=3)chat("The garden's quiet.");stChange();return true;}
-function storyRag(w){chat(w==='canal'?'You weight it with a stone and drop it in. It sinks.':'You push it to the bottom, under the bags.');if(story.sanct.st===1){story.sanct.h.rag=1;stChange();}}
-function sanctWallHint(){const S=story.sanct;if(S.st!==1||S.h.wh)return;S.h.wh=1;save();dialog([{who:'ruth',text:"That one's been sitting up there all week, laughing at me. Throw something at it."},{who:'ruth',text:"We've got plenty of bottles in the recycling. Here, take these and throw them at it."}]);ruthBottles();}
+function storyRag(w){chat(w==='canal'?'You weight it with a stone and drop it in. It sinks.':w==='fire'?'You drop it in the fire. It curls up and is gone.':w==='trash'?'You push it down to the bottom of the can, under the garbage.':'You push it to the bottom, under the bags.');if(story.sanct.st===1){story.sanct.h.rag=1;stChange();}}
+function sanctWallHint(){const S=story.sanct;if(S.st!==1||S.h.wh)return;S.h.wh=1;save();dialog([{who:'ruth',text:"That one's been sitting up there all week, laughing at me. Throw something at it."},{who:'ruth',text:"We've got plenty of bottles stored in the recycling. Here, equip these and throw them at it."}]);ruthBottles();}
 function ruthBottles(){const S=story.sanct;if(S.h.b30)return;S.h.b30=1;if(freeSlots()<1&&!countItem('bottle'))ground.push({id:'bottle',n:30,x:player.tx,y:player.ty,t:performance.now()});else addItem('bottle',30);chat('Sister Ruth hands you 30 glass bottles.');renderInv();save();}
 function sanctBottle(){const S=story.sanct;if(S.st!==1||S.h.wall||S.h.wl||scene!=='world')return;if(Math.max(Math.abs(player.tx-4),Math.abs(player.ty-12))>8)return;S.h.wl=1;save();setTimeout(()=>dialog([{who:'ruth',text:"Throw it, don't lob it."}]),200);}
 function storyPerkOn(){if(story.sanct.st===3)setTimeout(sanctFinish,350);}
-function storyTick(){const S=story.sanct;
+function storyTick(){const S=story.sanct;if(S.st===1&&(S.h.k||0)>=2&&!S.h.dm)S.h.dm=3;
  const onSteps=ground.findIndex(g=>g.id==='srag');
  if(S.st===1&&!S.h.rag){if(onSteps<0&&!countItem('srag')&&!bankHas('srag'))ground.push({id:'srag',n:1,x:7,y:6,sc:'world'});}
  else if(onSteps>=0)ground.splice(onSteps,1);
  if(S.st===1&&!S.h.cop&&countItem('srag')&&scene==='world'&&cop&&Number.isFinite(cop.x)&&Math.hypot(cop.x-player.x,cop.y-player.y)<4){S.h.cop=1;chat('You keep your hands in your pockets until the patrol car is gone.');}
- if(S.st===1&&S.h.bur>=3&&S.h.wall&&S.h.rag){S.st=2;chat('Sister Ruth asked you to come inside St Agnes and sit a while.','w');stChange();}
- if(S.st===3&&!S.h.fl&&scene==='world'&&!chap&&!dlg){S.h.fl=1;save();setTab('perks');chat('Open your Nerve book and turn on a perk.','w');}}
+ if(S.st===1&&S.h.bur>=3&&S.h.wall&&S.h.rag){S.st=2;chat('I should go see Sister Ruth inside St. Agnes and sit a while.','w');stChange();}
+ if(S.st===3&&!S.h.fl&&scene==='world'&&!chap&&!dlg){S.h.fl=1;save();setTab('perks');chat('Open your Nerve tab and select one to enable a perk and finish the quest.','w');}}
 
 /* ---------- Return to Sender (Ray) ---------- */
 function rtsReq(){reqPop('Return to Sender needs a Rummaging level of 3'+(lvl('scav')<3?' (you are level '+lvl('scav')+')':'')+' and work gloves worn on your hands'+(wearGloves()?'.':countItem('gloves')?'. Tap the gloves in your bag to put them on.':'. Lucky Pawn sells them.'));}
@@ -2180,17 +2185,17 @@ function promptName(cb){const ov=document.createElement('div');ov.id='namep';con
 /* ---------- Sanctuary (Sister Ruth) ---------- */
 function ruthTalk(){const S=story.sanct;
  if(S.st===0){dialog([sayR("Morning. Mind the steps, I haven't finished."),{who:'you',opts:[['Need a hand?',ruthAsk],['Sorry, Sister.',()=>{}]]}]);return;}
- if(S.st===1){const L=[];if(S.h.bur<3)L.push(sayR(S.h.k?"Bury them by the back wall. The soil's soft.":'The rats are in the garden round the side. Clear them out, and bury what\'s left by the back wall.'));if(!S.h.wall){L.push(sayR("And that one on the wall is still laughing at me. Throw something at it."));if(!S.h.b30)L.push(sayR("We've got plenty of bottles in the recycling. Here, take these and throw them at it."));}if(!S.h.rag)L.push(sayR(countItem('srag')?'Get rid of that rag. Somewhere nobody will look.':"The rag's still on the step."));if(!L.length)L.push(sayR('Come inside. Sit a while.'));dialog(L);if(!S.h.wall)ruthBottles();return;}
+ if(S.st===1){const L=[];if(S.h.bur<3)L.push(sayR(S.h.k?"Bury them by the back wall. The soil's soft.":'The rats are in the garden round the side. Clear them out, and bury what\'s left by the back wall.'));if(!S.h.wall){L.push(sayR("And that one on the wall is still laughing at me. Throw something at it."));if(!S.h.b30)L.push(sayR("We've got plenty of bottles stored in the recycling. Here, equip these and throw them at it."));}if(!S.h.rag)L.push(sayR(countItem('srag')?'Get rid of that rag. Somewhere nobody will look.':"The rag's still on the step."));if(!L.length)L.push(sayR('Come inside. Sit a while.'));dialog(L);if(!S.h.wall)ruthBottles();return;}
  dialog([sayR('Come inside. Sit a while.')]);}
-function ruthAsk(){dialog([sayR("I might. The garden round the side is full of rats. Bold ones. They've been at the vegetables and now they're coming in under the door."),sayR("And there's this."),{who:'narr',text:'She lifts the broom. A rag, dark with blood, lies on the bottom step.'},sayR("I don't want to know whose it is. I don't want the police asking me either. This is a place people come when they've nowhere else."),
- {who:'you',title:'START STORYLINE: SANCTUARY?',opts:[["I'll deal with both.",()=>{story.sanct.st=1;stChange();storyToast('Sanctuary');dialog([sayR("Rats first. Then the rag. Then come inside and sit a while. You'll need it.")]);}],['Not my business.',()=>dialog([sayR('No. It rarely is.')])]]}]);}
-function sanctPew(){dialog([sayR('You did something ugly for a good reason today. Small, but ugly.'),sayR("That weight you're carrying out there is your Nerve. It runs out. When it does, you stop thinking straight."),sayR("Sitting here puts it back. You can come every day if you like. I won't ask why."),sayR('Open your Nerve book. Pick something you want to be good at. Then go back out there and be careful.')],()=>{story.sanct.st=3;story.sanct.h.fl=0;stChange();if(chap){chap.ruth=1;chap.t=performance.now()-4200;}});}
-function sanctFinish(){if(story.sanct.st!==3)return;const end=line=>dialog([line,sayR("Come back tomorrow, and the day after. Now you know why you're sitting, you'll get more out of it.")],()=>{addXp('nerve',600);addXp('melee',300);addXp('marks',300);story.sanct.st=4;stChange();storyDone('Sanctuary',[['1 Story point'],['600 Nerve XP'],['300 Melee XP'],['300 Marksmanship XP'],["Ruth's blessing: 50% more daily chapel XP"]],'ruth');});
+function ruthAsk(){dialog([sayR("I might... The garden around the back is overrun with rats, bold ones. They've been digging at the vegetables and some have been coming in under the door."),sayR("And there's this."),{who:'narr',text:'She lifts the broom. A rag, dark with blood, lies on the bottom step.'},sayR("I err.. have no clue who did this, and I don't want the police asking me either. This is a place people come when they've nowhere else."),
+ {who:'you',title:'START STORYLINE: SANCTUARY?',opts:[["I'll deal with both.",()=>{story.sanct.st=1;stChange();storyToast('Sanctuary');dialog([sayR("Why don't you deal with those rats first, and make sure to get rid of the remains. On your way in, take the rag to the canal or a dumpster to get rid of the evidence.")]);}],['Not my business.',()=>dialog([sayR('No. It rarely is.')])]]}]);}
+function sanctPew(){dialog([sayR('You did something ugly for a good reason today. Small, but ugly.'),sayR("That weight you're carrying out there is your Nerve. It runs out. When it does, you stop thinking straight."),sayR("Sitting here quietly restores it. You can come every day if you'd like, and I won't ask why."),sayR('Open your Nerve tab and activate something when you get outside to give it a try. Be careful, and come visit any time.')],()=>{story.sanct.st=3;story.sanct.h.fl=0;stChange();if(chap){chap.ruth=1;chap.t=performance.now()-4200;}});}
+function sanctFinish(){if(story.sanct.st!==3)return;const end=line=>dialog([line,sayR("Come back tomorrow and whenever you'd like. Now you understand why we sit quietly.")],()=>{addXp('nerve',600);addXp('melee',300);addXp('marks',300);story.sanct.st=4;stChange();storyDone('Sanctuary',[['1 Story point'],['600 Nerve XP'],['300 Melee XP'],['300 Marksmanship XP'],["Ruth's blessing: 50% more daily chapel XP"]],'ruth');});
  dialog([sayR("Good. That's it, then."),{who:'you',opts:[['Whose rag was it?',()=>end(sayR("I said I didn't want to know. I still don't. Neither should you."))],['Thank you, Sister.',()=>end(sayR('Thank me by coming back in one piece.'))]]}]);}
 
 /* story rats in the St Agnes garden, and the one on the wall */
 {const mk=(x,y,extra)=>{const d=NPCDEF.rat;return Object.assign({},d,{kind:'npc',type:'rat',hpMax:d.hp,hp:d.hp,ar:GARDEN,sx:x,sy:y,tx:x,ty:y,px:x,py:y,x:x+.5,y:y+.5,cd:0,target:false,dead:1,dying:-1e9,face:1,h:20,hbar:-1e9,atk:-1e9,walk:0,sstory:1,gate:()=>story.sanct.st===1},extra||{});};
- for(const[x,y]of[[2,11],[4,11],[3,13],[5,12]])npcs.push(mk(x,y));
+ [[2,11],[5,12]].forEach(([x,y],i)=>npcs.push(mk(x,y,{sidx:i,gate:()=>story.sanct.st===1&&!((story.sanct.h.dm||0)&(1<<i))})));
  npcs.push(mk(3,14,{ar:{x1:3,x2:3,y1:14,y2:14},wall:1,passive:1,dropAt:[3,13],gate:()=>story.sanct.st===1&&!story.sanct.h.wall,ex:'A fat rat sitting on top of the garden wall, well out of reach.'}));}
 Object.assign(NODES,{mailbin:{skill:'scav',lvl:1,xp:12,verb:'Search',loot:[['stamps',40],['cash',30],['rag',22],['sealed',8]]}});
 RECIPES.craft.push(['mjacket',1,0,{tjacket:1,opatch:1},0,()=>story.thread.st===2]);
