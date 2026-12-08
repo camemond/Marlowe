@@ -1684,7 +1684,7 @@ function dlgFrame(now){if(!dlg)return;if(dlg.lines[dlg.i].opts){drawHead(dlgG,'y
 
 /* ---------- UI ---------- */
 function chat(msg,cls){const d=document.createElement('div');d.textContent=msg;if(cls)d.className=cls;chatEl.appendChild(d);while(chatEl.children.length>7)chatEl.removeChild(chatEl.firstChild);}
-chat('Welcome to Marlowe.','w');chat('Click a tile to walk. Right-click (or long-press) to examine. Drag with one finger to turn and tilt the camera (middle mouse or arrow keys on a computer). Pinch or scroll to zoom. R toggles run.');
+chat('Welcome to Marlowe.','w');const verLine=chatEl.lastChild;chat('Click a tile to walk. Right-click (or long-press) to examine. Drag with one finger to turn and tilt the camera (middle mouse or arrow keys on a computer). Pinch or scroll to zoom. R toggles run.');
 setTimeout(()=>areaEl.style.opacity=0,2600);
 let mouse={x:-1,y:-1,in:false,touch:false},hovered=null,pick=[],camX=0,camY=0;
 function screenToWorld(mx,my){return wsToWorld((mx-W/2)/zoom+camX,(my-H/2)/zoom+camY);}
@@ -1900,7 +1900,7 @@ function renderAll(){renderInv();if(shopOpen)renderShop();save();}
 function openShop(key){shop=SHOPS[key];shopOpen=true;document.getElementById('shopname').textContent=shop.name;shopEl.classList.add('open');setTab('inv');renderShop();chat(shop.hello);}
 function closeShop(){shopOpen=false;shop=null;shopEl.classList.remove('open');}
 document.getElementById('shopx').onclick=closeShop;
-const BUILD='0.65',SAVE='marlowe-save-0.22';let loadingBackup=false;let grant20b=false;
+const BUILD='0.66',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
 
 /* ---------- save backup: download / restore ---------- */
 {const fin=document.createElement('input');fin.type='file';fin.accept='.json,application/json';fin.style.display='none';document.body.appendChild(fin);
