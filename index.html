@@ -1900,14 +1900,14 @@ function renderAll(){renderInv();if(shopOpen)renderShop();save();}
 function openShop(key){shop=SHOPS[key];shopOpen=true;document.getElementById('shopname').textContent=shop.name;shopEl.classList.add('open');setTab('inv');renderShop();chat(shop.hello);}
 function closeShop(){shopOpen=false;shop=null;shopEl.classList.remove('open');}
 document.getElementById('shopx').onclick=closeShop;
-const BUILD='0.64',SAVE='marlowe-save-0.22';let loadingBackup=false;let grant20b=false;
+const BUILD='0.65',SAVE='marlowe-save-0.22';let loadingBackup=false;let grant20b=false;
 
 /* ---------- save backup: download / restore ---------- */
 {const fin=document.createElement('input');fin.type='file';fin.accept='.json,application/json';fin.style.display='none';document.body.appendChild(fin);
  fin.onchange=()=>{const f=fin.files[0];fin.value='';if(!f)return;f.text().then(tx=>{let d;try{d=JSON.parse(tx);}catch(e){chat("That file isn't a Marlowe save.");return;}if(!d||typeof d!=='object'||!d.xp||!d.inv){chat("That file isn't a Marlowe save.");return;}dialog([{who:'narr',title:'LOAD BACKUP?',text:'This replaces your current character with the one in the backup file.'},{who:'you',opts:[['Load it',()=>{try{localStorage.setItem(SAVE,JSON.stringify(d));loadingBackup=true;location.reload();}catch(e){chat("Couldn't load the backup here.");}}],['Cancel',()=>{}]]}]);});};
  let DLNS=null;try{if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(n=>{DLNS=n;}).catch(()=>{});}catch(e){}
  const dl=()=>{save();const raw=localStorage.getItem(SAVE);if(!raw){chat('No save to back up yet.');return;}const d=new Date(),nm='Marlowe save '+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'.json';if(DLNS){DLNS.save({filename:nm,data:raw}).then(()=>chat('Saved a backup: '+nm+'. Keep it somewhere safe.')).catch(()=>chat('The backup download was cancelled.'));return;}const u=URL.createObjectURL(new Blob([raw],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);chat('Saved a backup: '+nm+'. Keep it somewhere safe.');};
- document.getElementById('svb').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();showMenu(r.left,r.bottom+4,[['Download ',{t:'backup save',c:'or'},dl],['Load ',{t:'backup save',c:'or'},()=>fin.click()]]);e.stopPropagation();};}
+ document.getElementById('svb').onclick=e=>{showMenu(e.clientX,e.clientY,[['Download ',{t:'backup save',c:'or'},dl],['Load ',{t:'backup save',c:'or'},()=>fin.click()]]);e.stopPropagation();};}
 /* ---------- police patrol ---------- */
 const COP_ROUTES=(()=>{const U=[[35.2,24.3],[36.2,23.6],[36.4,23],[36.2,22.9],[35.2,22.7]];return[
  [[-2,24.3],...U,[-2,22.7]],[[9.6,-2],[9.6,48]],[[11.4,48],[11.4,-2]],[[-2,24.3],[11.4,24.3],[11.4,-2]],[[9.6,-2],[9.6,22.7],[-2,22.7]],
