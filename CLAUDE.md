@@ -34,7 +34,8 @@ Marlowe is Cam's isometric crime-sim game inspired by Old School RuneScape. The 
 - The Hole in the Fence walkthrough: project `6dd3ad87-4e95-4a9c-9657-d2df3e1e5418`.
 - Road to Sable City design doc (fence storyline background).
 
-## Where things stand (0.117)
+## Where things stand (0.118)
+- **Done in 0.118:** the woods strip behind the Lantern and church is now a loose line of trees and brush on grass (about 1 in 3 tiles, a bit thicker in the middle column), walkable between trees. It was WILD and too dense.
 - **Done in 0.117:** a neighborhood behind the Golden Lantern and St Agnes (search `0.117: the neighborhood`). Main St runs west to the map edge (x -40). One curving dead-end street leaves Main St at x -12 and ends in a turnaround at (-32,10). 7 houses from the approved catalog styles (houses, duplex, triple-decker), each with a front yard and walk; about 1 in 5 empty (`noOG`, no ivy). A 3-tile strip of woods (WILD + trees, x -3..-1, y 0-20) separates it from the Lantern and church. South of Main St west of x -8 is dark map edge. Cam liked the dead-end layout but wanted fewer houses (houses keep 3 tiles from each other; that spacing sets how many fit).
 - **Done in 0.116:** Cam didn't like the spread-out town with filler buildings (0.114/0.115), so it was reverted: 0.116 is the 0.113 map and code. Saves made in 0.114/0.115 carry `mv:2`; `load()` maps their position back to the old map (spots on land that no longer exists go to the town square). The filler-building catalog and layout plans are still in the history if Cam wants to revisit them later.
 - **Done in 0.113:** every item's menu has Use, Drop (Destroy for storyline items) and Examine, including cash. Openable items such as the wallet keep Open as their top option and now also get Drop. A test loop over all `ITEMS` confirms this.
