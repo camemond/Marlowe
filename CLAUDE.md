@@ -19,7 +19,7 @@ Marlowe is Cam's isometric crime-sim game inspired by Old School RuneScape. The 
 6. Send Cam `Marlowe 0.X.html` and write a short summary.
 
 ## Code map (search for these names)
-- **Map:** world tiles are indexed `y*N+XO+x`, with `XO=8` (the map was widened 8 tiles west), `N=138`, `XL=-8` and `XR=130`. `MN=44` is the old south edge of the town; Marlowe Park lies south of it. Tile constants: `GRASS, SIDE, ROAD, LOT, WILD, OLDRD`...
+- **Map:** world tiles are indexed `y*N+XO+x`, with `XO=40`, `N=170`, `XL=-40` and `XR=130` (widened west in 0.117; nothing old moved). `MN=44` is the old south edge of the town; Marlowe Park lies south of it. Tile constants: `GRASS, SIDE, ROAD, LOT, WILD, OLDRD`...
 - **Scenes:** `SC.world`, plus instances such as `SC.kwik` and `SC.lantern` that are now mostly used as prop sources. The live `block` and `tile` arrays are copies made by `setScene`. To change both, write to `SC.world.block` and also to `block` when `scene==='world'`.
 - **Drawing:** `prop()`, `add()`, `iso`, `P3`, `drawBox`, `bld`, plus topological draw ordering (`order`, `cmpW`, `prep`).
 - **Walk-in buildings:** `WI` (shack, lantern, pawn, kwik, thrift) and `buildWalkIns()`. `wiClone(src,type,x,y,opt)` copies an instance prop into the world. Walls are blocking edges in `WE` (`WE0` holds floor-0 partitions), and `edgeBlk` applies them in pathfinding. Doors use `wiDoor`/`wiDoorGo`. Room hooks are `WROOM[id].enter/leave`. `wiUpdate` hides the roof and fades the walls when the player is inside. The Calloway has a second floor (`player.fl`, `BL1`, stair tower). Sal's Chop Shop garage walls are hard-coded edges at the top of `wiEdges()`.
@@ -34,7 +34,8 @@ Marlowe is Cam's isometric crime-sim game inspired by Old School RuneScape. The 
 - The Hole in the Fence walkthrough: project `6dd3ad87-4e95-4a9c-9657-d2df3e1e5418`.
 - Road to Sable City design doc (fence storyline background).
 
-## Where things stand (0.116)
+## Where things stand (0.117)
+- **Done in 0.117:** a neighborhood behind the Golden Lantern and St Agnes (search `0.117: the neighborhood`). Main St runs west to the map edge (x -40). One curving dead-end street leaves Main St at x -12 and ends in a turnaround at (-32,10). 7 houses from the approved catalog styles (houses, duplex, triple-decker), each with a front yard and walk; about 1 in 5 empty (`noOG`, no ivy). A 3-tile strip of woods (WILD + trees, x -3..-1, y 0-20) separates it from the Lantern and church. South of Main St west of x -8 is dark map edge. Cam liked the dead-end layout but wanted fewer houses (cap is `n>=9` style limit in the placement loop).
 - **Done in 0.116:** Cam didn't like the spread-out town with filler buildings (0.114/0.115), so it was reverted: 0.116 is the 0.113 map and code. Saves made in 0.114/0.115 carry `mv:2`; `load()` maps their position back to the old map (spots on land that no longer exists go to the town square). The filler-building catalog and layout plans are still in the history if Cam wants to revisit them later.
 - **Done in 0.113:** every item's menu has Use, Drop (Destroy for storyline items) and Examine, including cash. Openable items such as the wallet keep Open as their top option and now also get Drop. A test loop over all `ITEMS` confirms this.
 - **Done in 0.112:** left-clicking an inventory item now runs the top option of its menu (`invMenu(i,x,y,true)` runs `o[0]`), like OSRS. Right-click or long-press still opens the full menu.

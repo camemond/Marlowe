@@ -138,7 +138,7 @@ body.tour #tabs .btn{visibility:hidden}body.tour #tabs .btn.show{visibility:visi
 <div id="shop" aria-label="Shop"><div class="top"><span id="shopname">Lucky Pawn</span><button class="btn x" id="shopx" aria-label="Close shop">&times;</button></div><div class="grid" id="shopgrid"></div></div>
 <script>
 {
-const N=138,XO=8,XL=-8,XR=130,HW=32,MN=44,VY=92;let OFS=[0,0];const WE0=new Set();let RDIST=200,WDEP=null;try{const st=JSON.parse(localStorage.getItem('marlowe-settings')||'{}');if(st.rd)RDIST=st.rd;}catch(_){}const FLZ=68,BL1=new Uint8Array(N*N).fill(1),SIDEV={N:[0,-1],S:[0,1],E:[1,0],W:[-1,0]},WROOM={},RBLD={};let curRoom=null,wkGate=0,kOK=0;const WE=new Set(),eK=(a,b,c,d)=>(a<c||a===c&&b<d)?a+','+b+','+c+','+d:c+','+d+','+a+','+b;const WI=[{x1:-4,y1:28,x2:-1,y2:30,door:[-2,28]}];let HH=16,KH=1,pitch=Math.PI/6;function setPitch(e){pitch=Math.max(12*Math.PI/180,Math.min(66*Math.PI/180,e));HH=HW*Math.sin(pitch);KH=Math.cos(pitch)/Math.cos(Math.PI/6);}
+const N=170,XO=40,XL=-40,XR=130,HW=32,MN=44,VY=92;let OFS=[0,0];const WE0=new Set();let RDIST=200,WDEP=null;try{const st=JSON.parse(localStorage.getItem('marlowe-settings')||'{}');if(st.rd)RDIST=st.rd;}catch(_){}const FLZ=68,BL1=new Uint8Array(N*N).fill(1),SIDEV={N:[0,-1],S:[0,1],E:[1,0],W:[-1,0]},WROOM={},RBLD={};let curRoom=null,wkGate=0,kOK=0;const WE=new Set(),eK=(a,b,c,d)=>(a<c||a===c&&b<d)?a+','+b+','+c+','+d:c+','+d+','+a+','+b;const WI=[{x1:-4,y1:28,x2:-1,y2:30,door:[-2,28]}];let HH=16,KH=1,pitch=Math.PI/6;function setPitch(e){pitch=Math.max(12*Math.PI/180,Math.min(66*Math.PI/180,e));HH=HW*Math.sin(pitch);KH=Math.cos(pitch)/Math.cos(Math.PI/6);}
 const cv=document.getElementById('c');let ctx=cv.getContext('2d');
 const mini=document.getElementById('mini'),mctx=mini.getContext('2d');
 const hoverEl=document.getElementById('hover'),chatEl=document.getElementById('chat'),menuEl=document.getElementById('menu'),areaEl=document.getElementById('area');
@@ -406,6 +406,45 @@ const WARM=[{x:66.5,y:21.5,z:20,r:3.4,k:'fire'},{x:83.5+.36,y:65.5,z:58,r:3.2,k:
  for(let y=46;y<=88;y++)for(let x=2;x<=37;x++){if(y<51&&x<29)continue;if(block[y*N+XO+x]||onPath(x,y)||near(x,y))continue;let ok=true;for(let dy=-1;dy<=1&&ok;dy++)for(let dx=-1;dx<=1;dx++){const i=(y+dy)*N+XO+x+dx;if(tile[i]!==GRASS||block[i]){ok=false;break;}}if(!ok)continue;const h=hash(x,y,81);
   if(h<.07)prop(hash(x,y,82)<.15?'oak':'tree',x,y,hash(x,y,82)<.15?{name:'Oak tree',h:150,ex:'An old oak. Older than most of Marlowe.'}:{});else if(h<.1)prop('bush',x,y,{name:'Bush',h:22,ex:'A wild bush.'});}
 }
+/* ---------- 0.117: the neighborhood behind the Golden Lantern and St Agnes ---------- */
+{const ix=(x,y)=>y*N+XO+x,T=(x,y)=>(x<XL||x>=XR||y<0||y>=N)?VOID:tile[ix(x,y)],soft=t=>t===GRASS||t===DIRT,HX0=-38,HX1=-5,HY1=19;
+ /* the new land: grass north of Main St, dark edge south of it */
+ for(let y=0;y<N;y++)for(let x=XL;x<-8;x++){const i=ix(x,y);if(y>=28){tile[i]=VOID;block[i]=1;bmask[i]=0;}else{tile[i]=(hash(x>>1,y>>1,7)<.2||hash(x,y,3)<.1)?DIRT:GRASS;block[i]=0;}}
+ fillT(XL,21,-9,21,SIDE);fillT(XL,25,-9,27,SIDE);fillT(XL,22,-9,24,ROAD);
+ const NAT=['tree','bare','bush'],clearNat=(x1,y1,x2,y2)=>{for(let k=objs.length-1;k>=0;k--){const o=objs[k];if(o.kind!=='p'||!NAT.includes(o.type))continue;if(o.x2<x1||o.x1>x2||o.y2<y1||o.y1>y2)continue;objs.splice(k,1);for(let y=o.y1;y<=o.y2;y++)for(let x=o.x1;x<=o.x2;x++)block[ix(x,y)]=0;}};
+ const setT2=(x,y,t)=>{if(x<XL||y<0)return;const i=ix(x,y);tile[i]=t;block[i]=0;};
+ const stamp=(pts,r,fn)=>{for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1])||1;for(let s=0;s<=L;s+=.2){const px=a[0]+(b[0]-a[0])*s/L,py=a[1]+(b[1]-a[1])*s/L;for(let y=Math.floor(py-r);y<=Math.floor(py+r);y++)for(let x=Math.floor(px-r);x<=Math.floor(px+r);x++){if(x<XL||y<0||y>=N)continue;if(Math.hypot(x+.5-px,y+.5-py)<=r)fn(x,y);}}}};
+ const lane=(pts,bulb)=>{const c=RD.curve(pts);clearNat(XL,0,0,21);stamp(c,2.15,(x,y)=>{if(x>=HX0-1&&x<=HX1&&soft(T(x,y)))setT2(x,y,SIDE);});stamp(c,1.15,(x,y)=>{if(x>=HX0-1&&x<=HX1&&(soft(T(x,y))||T(x,y)===SIDE))setT2(x,y,ROAD);});
+  if(bulb){const[cx,cy,r]=bulb;for(let y=Math.floor(cy-r-2);y<=cy+r+2;y++)for(let x=Math.floor(cx-r-2);x<=cx+r+2;x++){const d=Math.hypot(x+.5-cx,y+.5-cy);if(d<=r+1&&soft(T(x,y)))setT2(x,y,SIDE);if(d<=r&&(soft(T(x,y))||T(x,y)===SIDE))setT2(x,y,ROAD);}}};
+ lane([[-12,21.5],[-12.4,16],[-14,11.8],[-18,9.6],[-24,10.4],[-29.5,9.8]],[-32,10,2.6]);
+ /* a strip of woods, 3 tiles deep, behind the Golden Lantern and St Agnes */
+ for(let y=0;y<=20;y++)for(let x=-3;x<=-1;x++){const i=ix(x,y);tile[i]=WILD;block[i]=1;bmask[i]=0;if(hash(x,y,961)<.7)prop(hash(x,y,962)<.12?'bare':'tree',x,y,{name:'Tree',dark:1,ex:'A thin belt of woods between the shops and the houses behind them.'});}
+ /* houses, two-family and three-family homes; a few stand empty */
+ const ST=[{house:1,noAC:1,h:58,siding:1,wall:'#9aaab4',roof:'#454a50',rh:24,dc:'#7a2a22',name:'House',ex:'A low ranch house. The curtains are drawn.'},
+  {house:1,noAC:1,h:104,floors:2,brick:1,wall:'#8a4a3a',roof:'#3a3836',hip:1,rh:30,trim:'#e8e2d4',dc:'#2a3a2a',name:'House',ex:'A brick two-story house. The porch light is on.'},
+  {house:1,noAC:1,h:62,siding:1,wall:'#c8b878',roof:'#5a4a3a',rh:28,dc:'#3a4a5a',name:'House',ex:'A bungalow with a neat little yard.'},
+  {house:1,noAC:1,h:150,floors:3,siding:1,wall:'#a8b0a0',roof:'#3a3a38',rh:26,trim:'#e8e4d8',dc:'#5a2a22',name:'Triple-decker',ex:'Three flats stacked one on top of the other. Three mailboxes by the door.'},
+  {house:1,noAC:1,h:104,floors:2,siding:1,wall:'#b89a7a',roof:'#44403a',rh:26,dc:'#2a3a4a',name:'Duplex',ex:'Two homes under one roof, with a door for each.'},
+  {house:1,noAC:1,h:58,siding:1,wall:'#8e9c8a',roof:'#4a4440',rh:24,dc:'#3a2a1e',name:'House',ex:'A small house with a chain-link fence around the yard.'},
+  {house:1,noAC:1,h:104,floors:2,siding:1,wall:'#a8a0b8',roof:'#3e3a3c',rh:28,trim:'#e8e4dc',dc:'#5a3a2a',name:'House',ex:'A two-story house. A bike leans by the side door.'}];
+ const SZ=[[4,4],[5,4],[4,3],[3,4],[4,5],[3,3],[4,4]],DO={S:[0,1],N:[0,-1],E:[1,0],W:[-1,0]};
+ const isW=t=>t===SIDE||t===ROAD,free=(x,y,w,h)=>{if(x<HX0||x+w-1>HX1||y<1||y+h-1>HY1)return false;for(let yy=y-1;yy<y+h+1;yy++)for(let xx=x-1;xx<x+w+1;xx++){const t=T(xx,yy),i=ix(xx,yy);if(xx>=x&&xx<x+w&&yy>=y&&yy<y+h){if(!soft(t)||block[i]||bmask[i])return false;}
+   else if(isW(t))return false;}for(let yy=y-3;yy<y+h+3;yy++)for(let xx=x-3;xx<x+w+3;xx++)if(bmask[ix(xx,yy)])return false;return true;};
+ const doorFor=(x,y,w,h)=>{let best=null;for(const s of['S','N','E','W']){const v=DO[s],mid=s==='N'||s==='S'?x+Math.floor((w-1)/2):y+Math.floor((h-1)/2);let px=s==='E'?x+w:s==='W'?x-1:mid,py=s==='S'?y+h:s==='N'?y-1:mid;const pts=[];for(let k=0;k<5;k++){const t=T(px,py);if(isW(t)){if(pts.length>=2&&(!best||pts.length<best.pts.length))best={s,mid,pts:pts.slice()};break;}if(!soft(t))break;pts.push([px,py]);px+=v[0];py+=v[1];}}return best;};
+ const DS=new Map(),q=[];for(let y=0;y<=21;y++)for(let x=HX0-2;x<=HX1+1;x++)if(isW(T(x,y))){DS.set(x+','+y,0);q.push([x,y]);}
+ for(let k=0;k<q.length;k++){const[x,y]=q[k],d=DS.get(x+','+y);if(d>=8)continue;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const kk=(x+dx)+','+(y+dy);if(!DS.has(kk)){DS.set(kk,d+1);q.push([x+dx,y+dy]);}}}
+ const cand=[];for(let y=1;y<=HY1;y++)for(let x=HX0;x<=HX1;x++){const d=DS.get(x+','+y)??9;cand.push([x,y,Math.abs(d-3)+hash(x,y,941)*1.5]);}cand.sort((a,b)=>a[2]-b[2]);
+ let n=0;for(const[x,y]of cand){const sz=SZ[Math.floor(hash(x,y,942)*SZ.length)];for(const[w,h]of[sz,[sz[1],sz[0]]]){if(!free(x,y,w,h))continue;const d=doorFor(x,y,w,h);if(!d)continue;
+  const S=ST[Math.floor(hash(x,y,943)*ST.length)],ab=hash(x,y,944)<.2,x2=x+w-1,y2=y+h-1,s=d.s,u=s==='S'?d.mid-x+.5:s==='N'?x2+1-d.mid-.5:s==='E'?y2+1-d.mid-.5:d.mid-y+.5;
+  const o={name:S.name,ex:ab?'An empty house. The windows are boarded and the door is chained shut.':S.ex,x1:x,y1:y,x2,y2,h:S.h,wall:S.wall,roof:S.roof,noTag:1,door:{side:s,u,w:16,col:S.dc}};
+  for(const k of['house','noAC','floors','brick','siding','hip','trim'])if(S[k]!==undefined)o[k]=S[k];o.rh=S.rh;if(!S.hip)o.ridge=(s==='N'||s==='S')?(w>=h?'x':'y'):(h>=w?'y':'x');
+  if(ab){o.abandon=1;o.noOG=1;o.door.boarded=1;if((o.floors||1)>=3)o.condemned=1;}
+  for(const[a,b]of d.pts)setT2(a,b,SIDE);bld(o);n++;break;}}
+ /* a few trees in the yards and along the far edge */
+ for(let y=0;y<=20;y++)for(let x=HX0-1;x<=HX1;x++){const i=ix(x,y);if(!soft(tile[i])||block[i]||bmask[i])continue;let near=false;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const t=T(x+dx,y+dy);if(isW(t)||bmask[ix(x+dx,y+dy)])near=true;}if(near)continue;const h=hash(x,y,951);if(x<=HX0+1?h<.45:h<.05)prop(h<.02?'bare':'tree',x,y);}
+ for(let y=0;y<=20;y++)prop('bush',XL,y,{name:'Hedge',h:22,ex:'An overgrown hedge at the edge of town.'});
+ console.log('hood houses',n);}
+
 /* ---------- scenes: the Golden Lantern kitchen ---------- */
 let scene='world';
 const SC={world:{tile:tile.slice(),block:block.slice(),bmask:bmask.slice(),objs:objs.slice()}};
@@ -772,7 +811,7 @@ function drawGableRoof(b,t){const h=b.h,rh=b.gable,o=.18,x0=b.x1-o,x1=b.x2+1+o,y
 function drawFace(b,k,s,kk,t){const P0=iso(s.a[0],s.a[1]),P1=iso(s.b[0],s.b[1]),h=b.h,hk=h*KH,Wp=s.L*32;
  ctx.save();ctx.beginPath();ctx.moveTo(P0[0],P0[1]);ctx.lineTo(P1[0],P1[1]);ctx.lineTo(P1[0],P1[1]-hk);ctx.lineTo(P0[0],P0[1]-hk);ctx.closePath();ctx.fillStyle=b.wall;ctx.fill();ctx.clip();
  ctx.transform((P1[0]-P0[0])/Wp,(P1[1]-P0[1])/Wp,0,KH,P0[0],P0[1]);
- faceDecor(b,k,Wp,h,t);if(b.abandon&&!b.hin&&!b.glass)wallHole(b,k,Wp,h);if(b.abandon&&OG.lv&&!b.hin)ivyFace(b,k,Wp,h,t);const dk=(kk+1)/2;ctx.fillStyle='rgba(12,12,30,'+(.27*dk).toFixed(3)+')';ctx.fillRect(0,-h,Wp,h);ctx.fillStyle='rgba(255,236,200,'+(.05*(1-dk)).toFixed(3)+')';ctx.fillRect(0,-h,Wp,h);faceSigns(b,k,Wp,h,t);if(hoverO===b&&b.door&&b.door.side===k&&canAct(b)){const d=b.door,fh=(h-6)/b.floors,dw=Math.max(d.w,20),dh=Math.min(54,fh*.74),x=d.u*32-dw/2;ctx.save();ctx.strokeStyle='#ffd65a';ctx.lineWidth=1;ctx.shadowColor='rgba(255,200,80,.7)';ctx.shadowBlur=2;ctx.strokeRect(x-2.5,-dh-2.5,dw+5,dh+2.5);ctx.restore();}ctx.restore();
+ faceDecor(b,k,Wp,h,t);if(b.abandon&&!b.hin&&!b.glass)wallHole(b,k,Wp,h);if(b.abandon&&OG.lv&&!b.hin&&!b.noOG)ivyFace(b,k,Wp,h,t);const dk=(kk+1)/2;ctx.fillStyle='rgba(12,12,30,'+(.27*dk).toFixed(3)+')';ctx.fillRect(0,-h,Wp,h);ctx.fillStyle='rgba(255,236,200,'+(.05*(1-dk)).toFixed(3)+')';ctx.fillRect(0,-h,Wp,h);faceSigns(b,k,Wp,h,t);if(hoverO===b&&b.door&&b.door.side===k&&canAct(b)){const d=b.door,fh=(h-6)/b.floors,dw=Math.max(d.w,20),dh=Math.min(54,fh*.74),x=d.u*32-dw/2;ctx.save();ctx.strokeStyle='#ffd65a';ctx.lineWidth=1;ctx.shadowColor='rgba(255,200,80,.7)';ctx.shadowBlur=2;ctx.strokeRect(x-2.5,-dh-2.5,dw+5,dh+2.5);ctx.restore();}ctx.restore();
  ctx.strokeStyle='rgba(0,0,0,.5)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(P0[0],P0[1]-hk);ctx.lineTo(P1[0],P1[1]-hk);ctx.moveTo(P0[0],P0[1]);ctx.lineTo(P0[0],P0[1]-hk);ctx.moveTo(P1[0],P1[1]);ctx.lineTo(P1[0],P1[1]-hk);ctx.stroke();}
 
 const IVC=['#263c20','#2e4a26','#3a5a2c','#4a6a34'];
@@ -805,7 +844,7 @@ function roofHole(eA,eB,rA,rB,sd){if(hash(sd,1,78)>.4)return;const L=(a,c,k)=>[a
  ctx.fillStyle='#0b0908';ctx.beginPath();for(const p of P)ctx.lineTo(p[0],p[1]);ctx.closePath();ctx.fill();ctx.save();ctx.clip();const d=[rA[0]-eA[0],rA[1]-eA[1]],dl=Math.hypot(d[0],d[1])||1;ctx.strokeStyle='#4a3a2a';ctx.lineWidth=2;ctx.beginPath();for(let i=-2;i<=2;i++){const o=L(eA,eB,u+i*.05);ctx.moveTo(c[0]+(o[0]-L(eA,eB,u)[0])-d[0]/dl*30,c[1]+(o[1]-L(eA,eB,u)[1])-d[1]/dl*30);ctx.lineTo(c[0]+(o[0]-L(eA,eB,u)[0])+d[0]/dl*30,c[1]+(o[1]-L(eA,eB,u)[1])+d[1]/dl*30);}ctx.stroke();ctx.lineWidth=1;ctx.restore();
  ctx.strokeStyle='rgba(0,0,0,.5)';ctx.beginPath();for(const p of P)ctx.lineTo(p[0],p[1]);ctx.closePath();ctx.stroke();}
 function houseRoof(b,t){const h=b.h,rh=b.rh||28,o=.22,x0=b.x1-o,x1=b.x2+1+o,y0=b.y1-o,y1=b.y2+1+o,P=(x,y,z)=>{const p=iso(x,y);return[p[0],p[1]-z*KH];},rc=b.roof,e=h-3,L=(a,c,k)=>[a[0]+(c[0]-a[0])*k,a[1]+(c[1]-a[1])*k];
- let sli=0;const sl=(eA,eB,rA,rB,c)=>{sli++;poly(rA===rB?[eA,eB,rA]:[eA,eB,rB,rA],c,'rgba(0,0,0,.5)');ctx.strokeStyle=b.glass?'rgba(220,235,230,.25)':'rgba(0,0,0,.17)';ctx.beginPath();for(let i=1;i<6;i++){const k=i/6,p=L(eA,rA,k),q=L(eB,rB,k);ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);}ctx.stroke();if(b.abandon&&!b.glass){roofHole(eA,eB,rA,rB,b.id*11+sli);roofMoss(eA,eB,rA,rB,b.id*7+sli);}};
+ let sli=0;const sl=(eA,eB,rA,rB,c)=>{sli++;poly(rA===rB?[eA,eB,rA]:[eA,eB,rB,rA],c,'rgba(0,0,0,.5)');ctx.strokeStyle=b.glass?'rgba(220,235,230,.25)':'rgba(0,0,0,.17)';ctx.beginPath();for(let i=1;i<6;i++){const k=i/6,p=L(eA,rA,k),q=L(eB,rB,k);ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);}ctx.stroke();if(b.abandon&&!b.glass){roofHole(eA,eB,rA,rB,b.id*11+sli);if(!b.noOG)roofMoss(eA,eB,rA,rB,b.id*7+sli);}};
  if(b.hip){const xm=(b.x1+b.x2+1)/2,ym=(b.y1+b.y2+1)/2,ap=P(xm,ym,h+rh),c=[P(x0,y0,e),P(x1,y0,e),P(x1,y1,e),P(x0,y1,e)];
   for(const pass of[0,1])for(const[a,c2,nx,ny]of EDGES){const f=faceK(nx,ny);if(!!f.vis!==!!pass)continue;sl(c[a],c[c2],ap,ap,pass?(f.k<0?shade(rc,8):shade(rc,-10)):shade(rc,-22));}return;}
  const gab=(tri,f,vent)=>{poly(tri,b.glass?'rgba(120,150,140,.55)':shade(b.wall,f.k<0?-6:-20),'rgba(0,0,0,.45)');if(vent){const c=vent;poly([[c[0]-4,c[1]-6*KH],[c[0]+4,c[1]-6*KH],[c[0]+4,c[1]+4*KH],[c[0]-4,c[1]+4*KH]],'#1a1816');}};
@@ -2218,7 +2257,7 @@ function renderAll(){renderInv();if(shopOpen)renderShop();save();}
 function openShop(key){shop=SHOPS[key];shopOpen=true;document.getElementById('shopname').textContent=shop.name;shopEl.classList.add('open');setTab('inv');renderShop();chat(shop.hello);}
 function closeShop(){shopOpen=false;shop=null;shopEl.classList.remove('open');}
 document.getElementById('shopx').onclick=closeShop;
-const BUILD='0.116',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
+const BUILD='0.117',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
 
 /* ---------- save backup: download / restore ---------- */
 {const fin=document.createElement('input');fin.type='file';fin.accept='.json,application/json';fin.style.display='none';document.body.appendChild(fin);
