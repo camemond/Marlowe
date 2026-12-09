@@ -138,7 +138,7 @@ body.tour #tabs .btn{visibility:hidden}body.tour #tabs .btn.show{visibility:visi
 <div id="shop" aria-label="Shop"><div class="top"><span id="shopname">Lucky Pawn</span><button class="btn x" id="shopx" aria-label="Close shop">&times;</button></div><div class="grid" id="shopgrid"></div></div>
 <script>
 {
-const N=138,XO=8,XL=-8,XR=130,HW=32,MN=44,VY=92;let OFS=[0,0];const WE0=new Set();let RDIST=24,WDEP=null;try{const st=JSON.parse(localStorage.getItem('marlowe-settings')||'{}');if(st.rd)RDIST=st.rd;}catch(_){}const FLZ=68,BL1=new Uint8Array(N*N).fill(1),SIDEV={N:[0,-1],S:[0,1],E:[1,0],W:[-1,0]},WROOM={},RBLD={};let curRoom=null,wkGate=0,kOK=0;const WE=new Set(),eK=(a,b,c,d)=>(a<c||a===c&&b<d)?a+','+b+','+c+','+d:c+','+d+','+a+','+b;const WI=[{x1:-4,y1:28,x2:-1,y2:30,door:[-2,28]}];let HH=16,KH=1,pitch=Math.PI/6;function setPitch(e){pitch=Math.max(12*Math.PI/180,Math.min(66*Math.PI/180,e));HH=HW*Math.sin(pitch);KH=Math.cos(pitch)/Math.cos(Math.PI/6);}
+const N=138,XO=8,XL=-8,XR=130,HW=32,MN=44,VY=92;let OFS=[0,0];const WE0=new Set();let RDIST=200,WDEP=null;try{const st=JSON.parse(localStorage.getItem('marlowe-settings')||'{}');if(st.rd)RDIST=st.rd;}catch(_){}const FLZ=68,BL1=new Uint8Array(N*N).fill(1),SIDEV={N:[0,-1],S:[0,1],E:[1,0],W:[-1,0]},WROOM={},RBLD={};let curRoom=null,wkGate=0,kOK=0;const WE=new Set(),eK=(a,b,c,d)=>(a<c||a===c&&b<d)?a+','+b+','+c+','+d:c+','+d+','+a+','+b;const WI=[{x1:-4,y1:28,x2:-1,y2:30,door:[-2,28]}];let HH=16,KH=1,pitch=Math.PI/6;function setPitch(e){pitch=Math.max(12*Math.PI/180,Math.min(66*Math.PI/180,e));HH=HW*Math.sin(pitch);KH=Math.cos(pitch)/Math.cos(Math.PI/6);}
 const cv=document.getElementById('c');let ctx=cv.getContext('2d');
 const mini=document.getElementById('mini'),mctx=mini.getContext('2d');
 const hoverEl=document.getElementById('hover'),chatEl=document.getElementById('chat'),menuEl=document.getElementById('menu'),areaEl=document.getElementById('area');
@@ -2106,7 +2106,7 @@ function renderAll(){renderInv();if(shopOpen)renderShop();save();}
 function openShop(key){shop=SHOPS[key];shopOpen=true;document.getElementById('shopname').textContent=shop.name;shopEl.classList.add('open');setTab('inv');renderShop();chat(shop.hello);}
 function closeShop(){shopOpen=false;shop=null;shopEl.classList.remove('open');}
 document.getElementById('shopx').onclick=closeShop;
-const BUILD='0.90',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
+const BUILD='0.91',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
 
 /* ---------- save backup: download / restore ---------- */
 {const fin=document.createElement('input');fin.type='file';fin.accept='.json,application/json';fin.style.display='none';document.body.appendChild(fin);
@@ -2126,8 +2126,13 @@ const ERRLOG=[];addEventListener('error',e=>{ERRLOG.push((e.message||'error')+(e
  ov.querySelector('#bugsend').onclick=()=>{const d=tx.value.trim();if(!d){tx.focus();tx.placeholder='Describe the bug first.';return;}const title=('Bug: '+d.split('\n')[0]).slice(0,80);let body='**What happened**\n'+d+'\n\n**Details**\n'+details();if(body.length>6000)body=body.slice(0,6000)+'\n...';
   const url='https://github.com/camemond/Marlowe/issues/new?labels=bug&title='+encodeURIComponent(title)+'&body='+encodeURIComponent(body),a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();close();tx.value='';chat('Bug report opened on GitHub. Press Submit there to send it. Thanks.');};
  document.getElementById('bugb').onclick=e=>{e.stopPropagation();ov.style.display='flex';setTimeout(()=>tx.focus(),50);};}
-{const RDS=[['Near',16],['Medium',24],['Far',36],['Max',200]];const setRD=v=>{RDIST=v;try{localStorage.setItem('marlowe-settings',JSON.stringify({rd:v}));}catch(_){}chat('Render distance set to '+RDS.find(r=>r[1]===v)[0]+'.');};
- document.getElementById('setb').onclick=e=>{e.stopPropagation();const cur=(RDS.find(r=>r[1]===RDIST)||['Medium'])[0];dialog([{who:'narr',title:'SETTINGS',text:'Render distance: '+cur+'. Lower it if the game runs slowly. Anything past it fades to dark.'},{who:'you',title:'RENDER DISTANCE',opts:RDS.map(([n,v])=>[n+(v===RDIST?' (current)':'')+'.',()=>setRD(v)]).concat([['Close.',()=>{}]])}]);};}
+{const RDS=[['Near',16],['Medium',24],['Far',36],['Max',200]];
+ const sw=document.createElement('div');sw.id='setw';sw.style.cssText='display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;background:#2a241e;border:2px solid #6a5a48;border-radius:8px;padding:14px 16px;min-width:260px;color:#e8dcc0;font:14px Verdana,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.6)';
+ sw.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="color:#ff981f;letter-spacing:1px">SETTINGS</b><button class="btn" id="setx" style="min-width:28px">&times;</button></div><div style="margin-bottom:6px">Render distance</div><div id="setrd" style="display:flex;gap:6px"></div><div style="margin-top:8px;font-size:11px;color:#a89878">Lower it if the game runs slowly. Anything past it fades to dark.</div>';
+ document.body.appendChild(sw);const row=sw.querySelector('#setrd');
+ const paint=()=>{row.innerHTML='';for(const[n,v]of RDS){const b=document.createElement('button');b.className='btn'+(v===RDIST?' on':'');b.textContent=n;b.style.minWidth='54px';b.onclick=e=>{e.stopPropagation();RDIST=v;try{localStorage.setItem('marlowe-settings',JSON.stringify({rd:v}));}catch(_){}paint();};row.appendChild(b);}};
+ sw.addEventListener('pointerdown',e=>e.stopPropagation());sw.querySelector('#setx').onclick=e=>{e.stopPropagation();sw.style.display='none';};
+ document.getElementById('setb').onclick=e=>{e.stopPropagation();paint();sw.style.display=sw.style.display==='none'?'block':'none';};}
 /* ---------- police patrol ---------- */
 const COP_ROUTES=(()=>{const U=[[35.2,24.3],[36.2,23.6],[36.4,23],[36.2,22.9],[35.2,22.7]];return[
  [[-2,24.3],...U,[-2,22.7]],[[9.6,-2],[9.6,48]],[[11.4,48],[11.4,-2]],[[-2,24.3],[11.4,24.3],[11.4,-2]],[[9.6,-2],[9.6,22.7],[-2,22.7]],
@@ -2706,7 +2711,8 @@ function buildWalkIns(){setScene('world');const B=n=>objs.find(o=>o.kind==='b'&&
  /* the bait shack joins the new system */
  {const w=WI[0];w.id='shack';RBLD.shack='shack';if(w.dobj){w.dobj.side='N';w.dobj.dw=20/32;w.dobj.dh=Math.min(54,66*.74);w.doors=[w.dobj];}w.inner=w.inner||[];if(w.b)w.b.wi=w;}
  computeTcol();Object.assign(SC.world,{tile:tile.slice(),block:block.slice(),bmask:bmask.slice(),objs:objs.slice(),tcol:tcol.slice()});buildMc();wiEdges();
- {const D=new Uint8Array(N*N).fill(255),q=[];for(let i=0;i<N*N;i++){const t=tile[i];if(t!==WILD&&t!==VOID){D[i]=0;q.push(i);}}for(let h=0;h<q.length;h++){const c=q[h],cx=c%N,cy=(c/N)|0,d=D[c];if(d>=12)continue;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=N||ny>=N)continue;const j=ny*N+nx;if(tile[j]!==WILD||D[j]<=d+1)continue;D[j]=d+1;q.push(j);}}SC.world.wdep=D;WDEP=D;}}
+ {const bfs=seed=>{const D=new Uint8Array(N*N).fill(255),q=[];for(let i=0;i<N*N;i++)if(seed(i)){D[i]=0;q.push(i);}for(let h=0;h<q.length;h++){const c=q[h],cx=c%N,cy=(c/N)|0,d=D[c];if(d>=12)continue;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=N||ny>=N)continue;const j=ny*N+nx;if(tile[j]!==WILD||D[j]<=d+1)continue;D[j]=d+1;q.push(j);}}return D;};
+  const DB=bfs(i=>bmask[i]&&tile[i]!==VOID),DO=bfs(i=>tile[i]!==WILD&&tile[i]!==VOID),D=new Uint8Array(N*N);for(let i=0;i<N*N;i++)D[i]=tile[i]!==WILD?0:(DB[i]<=10||DO[i]<=4)?1:11;SC.world.wdep=D;WDEP=D;}}
 WROOM.lantern={enter:o=>{if(!wiSame(o,'lantern')&&!wenLocked())wiGreet(()=>dialog([{who:'wen',text:(pName()?pName()+'. ':'')+pickLine(['Sit anywhere. Or sell me fish. Do not just stand.','You again. Fish?','Busy. Talk fast.'])}]));}};
 WROOM.kitchen={leave:n=>{const w=WI.find(q=>q.id==='lantern');const f=countItem('wfish')+countItem('gfish');removeItem('wfish',99);removeItem('gfish',99);if(f){chat('You leave the kitchen fish behind.');renderInv();}if(w&&w.kdoor&&w.kdoor.open){w.kdoor.open=0;wiEdges();}}};
 WROOM.pawn={enter:o=>{if(!wiSame(o,'pawn'))wiGreet(()=>{const m=objs.find(q=>q.type==='manny'&&q.wiSrc);if(m)TREES.manny(m);});},leave:n=>{if(!wiSame(n,'pawn'))wiJobDrop();}};
