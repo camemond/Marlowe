@@ -73,6 +73,7 @@ canvas#c{display:block;position:fixed;inset:0;cursor:pointer;touch-action:none}
 .gr{display:grid;grid-template-columns:34px 34px 1fr;gap:6px;align-items:center;padding:5px 4px;border-top:1px solid rgba(0,0,0,.25)}
 .gr .lv{font-weight:700;text-align:center;text-shadow:1px 1px 0 #000}.gr .lv.ok{color:#7fd65a}.gr .lv.no{color:#ff6a5a}
 .gr img{width:30px;height:30px}.gr .nm{font-weight:700;color:#fff}.gr .ds{font-size:12px;color:#d8ccb0}.gr .soon{font-size:11px;color:#9a8f78;font-style:italic}
+.gr.rs{padding:2px 4px 2px 22px;border-top:0;grid-template-columns:24px 24px 1fr}.gr.rs img{width:22px;height:22px}.gr.rs .nm{font-weight:400;color:#f0e6cc}.gr.rh{margin-top:4px}
 .gnote{font-size:12px;color:#d8ccb0;padding:2px 4px 6px}
 .srow{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;padding:6px 4px;border-top:1px solid rgba(0,0,0,.25)}
 .srow img{width:30px;height:30px}.srow .nm{font-weight:700;color:#fff}.srow .pr{font-size:12px;color:#ffd75a}
@@ -469,14 +470,14 @@ prop('kdoor',19,22,{name:'Back door',ex:'The door out to Elm Street.'});
 computeTcol();SC.kitchen={tile:tile.slice(),block:block.slice(),bmask:bmask.slice(),objs:objs.slice(),tcol:tcol.slice()};
 /* ---------- scenes: Mr. Wen's forge, behind the kitchen freezer ---------- */
 tile.fill(VOID);block.fill(1);bmask.fill(0);objs.length=0;
-{fillT(17,16,22,21,KFLOOR);for(let y=16;y<=21;y++)for(let x=17;x<=22;x++)block[y*N+XO+x]=0;
+{fillT(17,16,22,21,CFLOOR);for(let y=16;y<=21;y++)for(let x=17;x<=22;x++)block[y*N+XO+x]=0;
  const FW={wall:'#4a3a30',roof:'#1e1c1a',noWin:1,noAC:1,noTag:1,hin:1,name:'Wall',ex:'Old brick, black with soot.'};
  bld(Object.assign({x1:16,y1:15,x2:23,y2:15,h:90},FW));bld(Object.assign({x1:16,y1:16,x2:16,y2:22,h:90},FW));
  bld(Object.assign({x1:17,y1:22,x2:23,y2:22,h:10,low:1},FW));bld(Object.assign({x1:23,y1:16,x2:23,y2:21,h:10,low:1},FW));
  prop('forge',17,16,{x2:18,name:'Forge',h:40,ex:'A brick forge. The coals are already warm.'});
  prop('anvil',20,17,{name:'Anvil',h:20,ex:'A heavy anvil, worn bright on top.'});
- prop('shelf',22,16,{name:'Tool rack',ex:'Tongs, hammers and punches, hung in neat rows.'});
- prop('wen',21,17,{name:'Mr. Wen',ex:'Mr. Wen, sleeves rolled up.'});}
+ prop('peg',20,15.99,{x2:22,name:'Tool board',h:64,block:false,ex:'Tongs, hammers, files and punches, each hung in its place.'});
+ prop('wen',21,17,{name:'Mr. Wen',ex:'Mr. Wen, sleeves rolled up.'});prop('ladder',19,16,{name:'Ladder',lh:88,ex:'A steep wooden ladder up to the kitchen.'});prop('pickroll',22,18,{name:'Lockpick roll',ex:'A leather roll of hand-filed picks.'});}
 computeTcol();SC.forge={tile:tile.slice(),block:block.slice(),bmask:bmask.slice(),objs:objs.slice(),tcol:tcol.slice()};
 /* ---------- scenes: St Agnes Chapel ---------- */
 tile.fill(VOID);block.fill(1);bmask.fill(0);objs.length=0;
@@ -918,7 +919,7 @@ function drawBuilding(b,t){const h=b.h;
 /* ---------- props ---------- */
 function fenceSeg(x0,y0,x1,y1,hg,col,n,truss){const a=iso(x0,y0),b=iso(x1,y1);hg*=KH;ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.beginPath();for(const r of[4*KH,hg-2*KH]){ctx.moveTo(a[0],a[1]-r);ctx.lineTo(b[0],b[1]-r);}ctx.stroke();
  ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=n;i++){const f=i/n,x=a[0]+(b[0]-a[0])*f,y=a[1]+(b[1]-a[1])*f;ctx.moveTo(x,y);ctx.lineTo(x,y-hg);if(truss&&i<n){const x2=a[0]+(b[0]-a[0])*(i+1)/n,y2=a[1]+(b[1]-a[1])*(i+1)/n;ctx.moveTo(x,y-4);ctx.lineTo(x2,y2-hg+2);ctx.moveTo(x,y-hg+2);ctx.lineTo(x2,y2-4);}}ctx.stroke();ctx.lineWidth=1;}
-const BOXT=new Set(['ochair','pipes','panel','gwall','gslab','stair2','wiwall','widoor','bcounter','bcooler','brods','cbnwall','cbback','cbroof','cbcar','cbtool','cbtires','qcar','forge','anvil','crag','rock','torch','cavex','rclosed','ysign','zsign','busstop','keepout','rsign','gate','wreck','debris','srubble','porch','ffence','ifence','dfount','fhole','dpile','kcount','fridge','hmarks','peg','bedroll','cans','tally','hooks','mail','stairs','candle','wchair','sheet','mantle','pframe','desk','bshelf','tshelf','gtable','beam','jdoor','stove2','cross','mapw','tub','board','fbox','freezer','stove','sink','kdoor','recycle','workbench','cloth','bench','dumpster','newsbox','crate','pallet','car','blocks','hatch','fence','recycle','scrap','bench2','pew','altar','jersey','rack','shelf','counter','bmirror','bchair','wbench','bsink','cfence','spile','carstack','bstop','rpile','mbot','mcan','cooler','stable','jbin','fcrate','xdoor','gondola','dcase','grack','tvstack','rtable','rchair','hlantern','ftank','loco','rcrate','dshelf','dbag','sewm','mrack']);
+const BOXT=new Set(['trapdoor','ladder','pickroll','ochair','pipes','panel','gwall','gslab','stair2','wiwall','widoor','bcounter','bcooler','brods','cbnwall','cbback','cbroof','cbcar','cbtool','cbtires','qcar','forge','anvil','crag','rock','torch','cavex','rclosed','ysign','zsign','busstop','keepout','rsign','gate','wreck','debris','srubble','porch','ffence','ifence','dfount','fhole','dpile','kcount','fridge','hmarks','peg','bedroll','cans','tally','hooks','mail','stairs','candle','wchair','sheet','mantle','pframe','desk','bshelf','tshelf','gtable','beam','jdoor','stove2','cross','mapw','tub','board','fbox','freezer','stove','sink','kdoor','recycle','workbench','cloth','bench','dumpster','newsbox','crate','pallet','car','blocks','hatch','fence','recycle','scrap','bench2','pew','altar','jersey','rack','shelf','counter','bmirror','bchair','wbench','bsink','cfence','spile','carstack','bstop','rpile','mbot','mcan','cooler','stable','jbin','fcrate','xdoor','gondola','dcase','grack','tvstack','rtable','rchair','hlantern','ftank','loco','rcrate','dshelf','dbag','sewm','mrack']);
 const TRAINT=new Set(['barrel','workbench','rpile','mbot','mcan','spile','stable','fcrate','rcrate','dshelf','dbag','sewm','mrack','tub','board','fbox']);
 function trainable(o){return o.kind==='p'&&((o.node&&!(o.dep>0))||TRAINT.has(o.type));}
 function sparkle(o,t){const x2=(o.x2!==undefined?o.x2:o.x1)+1,y2=(o.y2!==undefined?o.y2:o.y1)+1,hz=Math.max(10,Math.min(34,o.h||20));ctx.save();ctx.globalCompositeOperation='lighter';
@@ -978,6 +979,19 @@ function _drawProp(o,t){const cx0=iso(o.x1+.5,o.y1+.5),cx=cx0[0],cy=cx0[1],x=o.x
   const hot=performance.now()-forgeHot<30000;for(let k=0;k<(hot?10:4);k++){const ph=(t*.9+k*.137)%1,p=P3(x+1+(hash(k,3,9)-.5)*.8,y+.5,32+ph*40);circ(p[0]+Math.sin(t*5+k)*3,p[1],1.3*(1-ph),'rgba(255,200,90,'+(1-ph).toFixed(2)+')');}
   const xs=quad(x,y,x2,y+1).map(p=>p[0]),ys=quad(x,y,x2,y+1).map(p=>p[1]),l=Math.min(...xs),tp=Math.min(...ys)-90*KH;return[l,tp,Math.max(...xs)-l,Math.max(...ys)-tp];}
  case'anvil':{drawBox(x+.38,y+.38,x+.62,y+.62,0,10,['#2e3034','#3a3c40','#26282c']);drawBox(x+.15,y+.32,x+.85,y+.68,10,7,['#6a6e74','#5a5e64','#4a4e54']);if(performance.now()-forgeHot<30000&&(t%1.2)<.15){const p=P3(x+.5,y+.5,18);for(let k=0;k<6;k++)circ(p[0]+(hash(k,Math.floor(t),5)-.5)*16,p[1]-hash(k,Math.floor(t),6)*10,1.2,'#ffd070');}return[cx-14,cy-26*KH,28,30*KH];}
+ case'trapdoor':{const W2=['#6a4a2e','#7a5838','#56391f'];
+  if(o.open){poly(quad(x+.12,y+.12,x+.88,y+.88,0),'#0c0a08');for(const k of[0,1]){const z=-10-k*14;line(P3(x+.3,y+.2,z),P3(x+.3,y+.8,z),'#5a4028',2);}
+   line(P3(x+.3,y+.2,0),P3(x+.3,y+.2,-36),'#6a4a2e',2.5);line(P3(x+.7,y+.2,0),P3(x+.7,y+.2,-36),'#6a4a2e',2.5);for(let k=0;k<3;k++)line(P3(x+.3,y+.2,-6-k*10),P3(x+.7,y+.2,-6-k*10),'#7a5838',2);
+   drawBox(x+.12,y+.1,x+.88,y+.16,0,28,W2);const r=P3(x+.5,y+.08,18);ctx.strokeStyle='#2a2a2c';ctx.lineWidth=1.6;ctx.beginPath();ctx.ellipse(r[0],r[1],3.4,2.4,0,0,7);ctx.stroke();
+   if(o.mat)drawBox(x+.02,y+.9,x+.98,y+.99,0,1.5,['#26282a','#2e3032','#1e2022']);}
+  else{const g=quad(x+.12,y+.12,x+.88,y+.88,.4);poly(g,'#6a4a2e','rgba(0,0,0,.5)');for(const f of[.31,.5,.69])wline(x+f,y+.13,x+f,y+.87,'rgba(30,20,10,.55)',1,.5);
+   const r=P3(x+.5,y+.5,1);ctx.strokeStyle='#3a3a3c';ctx.lineWidth=1.8;ctx.beginPath();ctx.ellipse(r[0],r[1],4,2.2,0,0,7);ctx.stroke();
+   if(o.mat){const m=o.mat===2?.55:0;poly(quad(x+.04,y+.04+m,x+.96,y+.96,1.2),'#2a2c2e','rgba(0,0,0,.6)');for(let k=1;k<6;k++)wline(x+.06,y+.04+m+(.92-m)*k/6,x+.94,y+.04+m+(.92-m)*k/6,'rgba(0,0,0,.35)',1,1.3);}}
+  return[cx-20,cy-40*KH,40,48*KH];}
+ case'ladder':{const H=o.lh||88;for(const f of[.28,.72])drawBox(x+f-.04,y+.06,x+f+.04,y+.14,0,H,['#7a5838','#8a6848','#5a4028']);for(let z=10;z<H;z+=12)drawBox(x+.28,y+.08,x+.72,y+.12,z,2.4,['#8a6848','#9a7858','#6a4a30']);
+  const top=P3(x+.5,y+.1,H+4);const lg=ctx.createRadialGradient(top[0],top[1],2,top[0],top[1],60);lg.addColorStop(0,'rgba(255,236,190,.35)');lg.addColorStop(1,'rgba(255,236,190,0)');ctx.fillStyle=lg;ctx.fillRect(top[0]-60,top[1]-60,120,120);return[cx-20,cy-(H+20)*KH,40,(H+30)*KH];}
+ case'pickroll':{drawBox(x+.1,y+.2,x+.9,y+.8,0,16,['#4a3a2a','#5a4a3a','#3a2a1e']);const g=quad(x+.22,y+.32,x+.78,y+.68,16.2);poly(g,'#7a4e2a','rgba(0,0,0,.45)');
+  for(let k=0;k<6;k++){const u=.27+k*.09;line(P3(x+u,y+.36,16.6),P3(x+u,y+.6,16.6),k===0?'#c8ccd0':'#a9adb2',1.5);const h=P3(x+u,y+.63,16.6);circ(h[0],h[1],1.3,'#2a2a2a');}return[cx-18,cy-24*KH,36,30*KH];}
  case'cbnwall':case'cbback':case'cbroof':case'cbcar':case'cbtool':case'cbtires':{const H=78,IN=scene==='world'&&player.x>=13&&player.x<17&&player.y>=40&&player.y<43,wc=['#6a6c72','#7a7c82','#55575c'];ctx.save();
   if(o.type==='cbnwall'){if(IN)ctx.globalAlpha=.3;drawBox(13,39.86,17,40,0,H,wc);}
   else if(o.type==='cbback'){if(IN)ctx.globalAlpha=.3;drawBox(17,40,17.14,43,0,H,wc);if(faceK(1,0).vis){const X=17.15,q=(y,z)=>P3(X,y,z);poly([q(40.3,0),q(42.7,0),q(42.7,60),q(40.3,60)],'#2a2c30');poly([q(40.4,0),q(42.6,0),q(42.6,56),q(40.4,56)],'#8e9196');for(let z=5;z<56;z+=5){const a=q(40.4,z),b=q(42.6,z);line(a,b,'rgba(40,42,46,.55)',1.2);}const h1=q(41.3,4),h2=q(41.7,4);line(h1,h2,'#3a3c40',2.5);}for(let k=0;k<3;k++)drawBox(17-.02,40.3+k*.9,17,40.9+k*.9,40,12,['#c8c0a8','#d8d0b8','#a8a088']);}
@@ -1283,7 +1297,7 @@ case'barrel':{if(!skipSh){ctx.save();ctx.globalCompositeOperation='lighter';cons
  case'fhole':{const a=P3(x+.5,y-.5,0),b=P3(x+.5,y+.5-.12,0),c=P3(x+.5,y+.5+.12,0),d=P3(x+.5,y+1.5,0);ctx.strokeStyle='rgba(170,176,182,.5)';ctx.lineWidth=.7;
   const flap=(p,q,curl)=>{const p2=[p[0],p[1]-34*KH],q2=[q[0]+curl*8,q[1]-34*KH+10];poly([p,q,q2,p2],'rgba(150,156,162,.2)');ctx.beginPath();for(let k=1;k<5;k++){const f=k/5;ctx.moveTo(p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f);ctx.lineTo(p2[0]+(q2[0]-p2[0])*f,p2[1]+(q2[1]-p2[1])*f);}ctx.stroke();};
   flap(a,b,o.locked?.15:1);flap(d,c,o.locked?-.15:-1);ctx.lineWidth=1;const m=P3(x+.5,y+.5,0);line([m[0]-8,m[1]-30*KH],[m[0]+8,m[1]-34*KH],'#6a6e72',1.5);
-  if(o.locked){const L=k=>P3(x+.5,y+.5-.42+k*.84,0);ctx.strokeStyle='#4a4c50';ctx.lineWidth=1.6;for(const z of[14,20]){ctx.beginPath();for(let k=0;k<=6;k++){const p=L(k/6);const sag=Math.sin(k/6*Math.PI)*3;k?ctx.lineTo(p[0],p[1]-z*KH+sag):ctx.moveTo(p[0],p[1]-z*KH+sag);}ctx.stroke();}ctx.lineWidth=1;const pl=P3(x+.5,y+.5,14);ctx.strokeStyle='#8a8c90';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(pl[0],pl[1]+1,2.4,Math.PI,0);ctx.stroke();ctx.lineWidth=1;ctx.fillStyle='#6a6458';ctx.fillRect(pl[0]-3,pl[1]+1,6,5);ctx.fillStyle='#2a2620';ctx.fillRect(pl[0]-.5,pl[1]+2.5,1,2);}break;}
+  if(o.locked){const L=k=>P3(x+.5,y+.5-.42+k*.84,0);ctx.strokeStyle='#4a4c50';ctx.lineWidth=1.6;for(const z of[14,20]){ctx.beginPath();for(let k=0;k<=6;k++){const p=L(k/6);const sag=Math.sin(k/6*Math.PI)*3;k?ctx.lineTo(p[0],p[1]-z*KH+sag):ctx.moveTo(p[0],p[1]-z*KH+sag);}ctx.stroke();}ctx.lineWidth=1;const pad=(z,dx,rot,c)=>{const pl=P3(x+.5,y+.5,z);ctx.save();ctx.translate(pl[0]+dx,pl[1]);ctx.rotate(rot);ctx.strokeStyle='#8a8c90';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(0,1,2.4,Math.PI,0);ctx.stroke();ctx.lineWidth=1;ctx.fillStyle=c;ctx.fillRect(-3,1,6,5);ctx.fillStyle='#2a2620';ctx.fillRect(-.5,2.5,1,2);ctx.restore();};if(o.locked>=2)pad(11,1.2,.45,'#4e5458');pad(14,-.6,o.locked>=2?-.3:0,'#6a6458');}break;}
  case'dpile':{const x2=o.x2+1,y2=o.y2+1;for(let k=0;k<14;k++){const bx=x+hash(o.id,k,1)*(x2-x-1.2),by=y+hash(o.id,k,2)*(y2-y-1.2),w=.7+hash(o.id,k,3)*1.1,d=.6+hash(o.id,k,4)*.9,z=hash(o.id,k,5)<.4?14+hash(o.id,k,6)*20:0,c=k%3?['#8a857a','#6e6a62','#5a5650']:['#6a4a32','#4e3624','#3e2a1c'];drawBox(bx,by,bx+w,by+d,z,8+hash(o.id,k,7)*16,c);}
   drawBox(x+.5,y+2,x+1.6,y2-.6,0,30,['#7a6a3a','#5a4e2a','#4a4022']);const wv=quad(x+.5,y+2.2,x+1.6,y2-.8,30);ctx.fillStyle='#1a1814';for(let k=0;k<5;k++){const p=P3(x+1.6,y+2.6+k*.9,18);ctx.fillRect(p[0]-3,p[1]-5,6,5);}
   drawBox(x+2.4,y+.6,x+4.2,y+1.6,20,22,['#5a2a24','#42201c','#341a16']);drawBox(x+2.2,y+3.4,x+4.4,y+4.3,0,18,['#3a4a5a','#2a3644','#222c36']);drawBox(x+2.6,y+3.5,x+4,y+4.2,18,16,['#4a4a4a','#3a3a3a','#2e2e2e']);
@@ -1488,7 +1502,8 @@ const ITEMS={cash:{name:'Cash',stack:1,value:1,ex:'Crumpled bills.'},
  pelt:{name:'Coyote pelt',value:12,ex:'A rough coyote pelt. Manny might take it.'},
  psquare:{name:'Pocket square',value:40,ex:"A patterned pocket square from Innocent Lugumamu's jacket. Still crisp."},
  rlist:{name:"Ray's list",story:1,src:'Ray',value:0,ex:"A folded sheet in Ray's careful handwriting. Everything I need before Old Sable Road."},
- rhelm:{name:'Riot helmet',value:0,ex:'An old police riot helmet. Mr. Wen riveted a steel plate across the brow and relined it with leather.',eq:{slot:'head',def:9,req:{melee:30}}},
+ wenpicks:{name:"Mr. Wen's lockpick set",story:1,src:'Mr. Wen',value:0,ex:'Steel picks and a tension wrench in a leather roll. Mr. Wen made them in the basement under his kitchen.'},
+ ykeys:{name:'Yard key ring',story:1,src:'the yard boss',value:0,ex:"A heavy ring of keys off the yard boss's belt."},
  ltie:{name:"Lugumamu's tie",value:80,ex:'A cream tie with gold stripes. It looked better on him.'},
  fring:{name:'Silver ring',job:1,find:4,value:0,ex:'A silver ring, bent but real.'},
 
@@ -1614,7 +1629,8 @@ Object.assign(ICS,{
  stamps:g=>{for(const[x,y,c]of[[6,7,'#b8322a'],[16,7,'#2f62d0'],[6,17,'#3f9c5a'],[16,17,'#e8ae36']]){g.fillStyle='#f0e8d8';g.fillRect(x,y,10,9);g.fillStyle=c;g.fillRect(x+2,y+2,6,5);}},
  sealed:g=>{g.fillStyle='#d8ccb0';g.fillRect(5,9,22,15);g.fillStyle='#8a1a14';g.beginPath();g.arc(16,17,3.5,0,7);g.fill();}});
 ICS.rlist=g=>{g.fillStyle='#ece4cc';g.beginPath();g.moveTo(7,5);g.lineTo(25,5);g.lineTo(25,27);g.lineTo(7,27);g.closePath();g.fill();g.strokeStyle='#bcb294';g.lineWidth=1;g.beginPath();g.moveTo(16,5);g.lineTo(16,27);g.stroke();g.strokeStyle='#3a4a6a';for(const y of[10,14,18,22]){g.beginPath();g.moveTo(9,y);g.lineTo(14,y);g.moveTo(18,y);g.lineTo(23,y);g.stroke();}};
-ICS.rhelm=g=>{g.fillStyle='#23262e';g.beginPath();g.arc(16,18,11,Math.PI,0);g.lineTo(27,24);g.lineTo(5,24);g.closePath();g.fill();g.fillStyle='#9aa0a6';g.fillRect(5,12,22,3.5);g.fillStyle='rgba(170,195,215,.55)';g.fillRect(8,16,17,7);g.strokeStyle='#e8eef2';g.lineWidth=.8;g.beginPath();g.moveTo(12,16);g.lineTo(15,20);g.lineTo(14,23);g.stroke();g.fillStyle='#d0d4d8';for(const x of[7,16,25])g.fillRect(x-.8,12.8,1.6,1.6);};
+ICS.wenpicks=g=>{g.save();g.translate(16,17);g.rotate(-.35);g.fillStyle='#5a3a22';g.fillRect(-11,-4,22,11);g.fillStyle='#6e4a2c';g.fillRect(-11,-4,22,3);g.strokeStyle='#3a2414';g.lineWidth=.8;g.strokeRect(-11,-4,22,11);g.fillStyle='#c8ccd0';for(let k=0;k<5;k++){const x=-8+k*4;g.fillRect(x,-12+(k%2)*2,1.4,9);}g.fillStyle='#2a2a2a';for(let k=0;k<5;k++)g.fillRect(-8.4+k*4,-5,2.2,3);g.fillStyle='#8a5a32';g.fillRect(-12,2,24,1.4);g.restore();};
+ICS.ykeys=g=>{g.strokeStyle='#8a8e92';g.lineWidth=2.2;g.beginPath();g.arc(13,12,7,0,Math.PI*2);g.stroke();const key=(a,c)=>{g.save();g.translate(13+Math.cos(a)*7,12+Math.sin(a)*7);g.rotate(a-Math.PI/2);g.fillStyle=c;g.beginPath();g.arc(0,3,2.6,0,Math.PI*2);g.fill();g.fillRect(-.9,4,1.8,11);g.fillRect(.9,11,2.6,1.6);g.fillRect(.9,14,2,1.4);g.restore();};key(.9,'#b89a4a');key(1.6,'#9aa0a6');key(2.3,'#a88a3a');};
 ICS.gbones=ICS.rbones;ICS.dbones=ICS.cbones;ICS.ybones=ICS.cbones;
 ICS.feather=g=>{for(const[dx,c]of[[0,'#8a8a86'],[5,'#a8a49c']]){g.fillStyle=c;g.beginPath();g.ellipse(14+dx,15,3.5,10,.5,0,7);g.fill();g.strokeStyle='#e8e4dc';g.lineWidth=1;g.beginPath();g.moveTo(9+dx,25);g.lineTo(19+dx,6);g.stroke();}};
 ICS.collar=g=>{g.strokeStyle='#7a4a2a';g.lineWidth=4;g.beginPath();g.ellipse(16,16,10,7,0,0,7);g.stroke();g.fillStyle='#c8b060';g.fillRect(14,20,4,4);g.fillStyle='#b8b8b0';g.beginPath();g.arc(16,26,2.4,0,7);g.fill();};
@@ -1657,7 +1673,7 @@ function countItem(id){let n=0;for(const s of inv)if(s&&s.id===id)n+=s.n;return 
 function freeSlots(){return inv.filter(s=>!s).length;}
 function addItem(id,n){const it=ITEMS[id];if(it.stack){const s=inv.find(s=>s&&s.id===id);if(s){s.n+=n;return n;}const i=inv.indexOf(null);if(i<0)return 0;inv[i]={id,n};return n;}let a=0;for(let k=0;k<n;k++){const i=inv.indexOf(null);if(i<0)break;inv[i]={id,n:1};a++;}return a;}
 function removeItem(id,n){let r=0;for(let i=0;i<28&&r<n;i++){const s=inv[i];if(!s||s.id!==id)continue;const t=Math.min(n-r,s.n);s.n-=t;r+=t;if(s.n<=0)inv[i]=null;}return r;}
-const SHOPS={pawn:{name:'Lucky Pawn',owner:'Manny',fixed:{can:1},get rate(){return story.brass.st>=3?.5:.4;},sells:true,accepts:id=>id!=='cash'&&id!=='slip'&&id!=='turtpet'&&id!=='rhelm'&&!ITEMS[id].job&&!ITEMS[id].story,hello:'Manny: Buying or selling?',stock:[['pliers',5],['hammer',5],['knife',5],['needle',5],['thread',50],['gloves',5],['bucket',5],['kknife',1]].map(([id,n])=>({id,n,base:n})).concat([{id:'handline',n:5,base:5,price:10},{id:'rod',n:3,base:3,price:50},{id:'crowbar',n:5,base:5,price:500}])},
+const SHOPS={pawn:{name:'Lucky Pawn',owner:'Manny',fixed:{can:1},get rate(){return story.brass.st>=3?.5:.4;},sells:true,accepts:id=>id!=='cash'&&id!=='slip'&&id!=='turtpet'&&!ITEMS[id].job&&!ITEMS[id].story,hello:'Manny: Buying or selling?',stock:[['pliers',5],['hammer',5],['knife',5],['needle',5],['thread',50],['gloves',5],['bucket',5],['kknife',1]].map(([id,n])=>({id,n,base:n})).concat([{id:'handline',n:5,base:5,price:10},{id:'rod',n:3,base:3,price:50},{id:'crowbar',n:5,base:5,price:500}])},
  bait:{name:'Bait & Tackle',owner:'Gus',rate:0,sells:true,accepts:id=>false,hello:'Gus: Worms are fresh. Mostly.',stock:[['handline',10],['rod',5],['bread',200],['worms',200]].map(([id,n])=>({id,n,base:n}))},
  kwik:{name:'Kwik Stop',owner:'Dale',rate:0,sells:true,accepts:id=>false,hello:'Dale: What can I get you?',stock:[['energy',10],['ksandwich',10]].map(([id,n])=>({id,n,base:n}))},
  lenny:{name:"Lenny's tarp",owner:'Lenny',rate:0,sells:true,accepts:id=>false,hello:'Lenny: Bottles a buck. Bricks two. Cash only, no haggling.',stock:[{id:'brick',n:500,base:500,price:2},{id:'bottle',n:500,base:500,price:1}]},
@@ -1759,7 +1775,7 @@ const PERKS=[['thick','Thick Skin',1,'Enemies hit you 8% less often.',24,'d'],['
 const perkOn=new Set(),perk=id=>perkOn.has(id);
 function attackNpc(n){if(n.dead)return;interact=null;if(shopOpen)closeShop();action={type:'fight',npc:n,cd:0};player.path=[];markObj(n);}
 function dropLoot(n){if(!n.drops)return;for(const[id,q,ch]of n.drops){if(Math.random()>=ch)continue;const k=Array.isArray(q)?q[0]+Math.floor(Math.random()*(q[1]-q[0]+1)):q;const g=ITEMS[id].stack&&ground.find(g=>g.id===id&&g.x===n.tx&&g.y===n.ty&&(g.sc||'world')===scene);if(g)g.n+=k;else if(ITEMS[id].stack)ground.push({id,n:k,x:n.tx,y:n.ty,t:performance.now(),sc:scene});else for(let i=0;i<k;i++)ground.push({id,n:1,x:n.tx,y:n.ty,t:performance.now(),sc:scene});}}
-function fightTick(){const a=action,n=a.npc;if(n.dead){action=null;player.path=[];return;}if(n.wall&&!isRanged()){action=null;player.path=[];chat("You can't reach it from here.");sanctWallHint();return;}if(a.cd>0)a.cd--;
+function fightTick(){const a=action,n=a.npc;if(n.dead){action=null;player.path=[];return;}if(n.ybInv){action=null;player.path=[];chat("He's behind his crew.");return;}if(n.wall&&!isRanged()){action=null;player.path=[];chat("You can't reach it from here.");sanctWallHint();return;}if(a.cd>0)a.cd--;
  const rng=isRanged(),R=wRange(),cheb=(x,y)=>Math.max(Math.abs(x-n.tx),Math.abs(y-n.ty)),ok=rng?cheb(player.tx,player.ty)<=R&&cheb(player.tx,player.ty)>0:orthoAdj(player.tx,player.ty,n.tx,n.ty);
  if(!ok){const p=bfsTo(player.tx,player.ty,rng?(x,y)=>cheb(x,y)<=R&&cheb(x,y)>0:(x,y)=>orthoAdj(x,y,n.tx,n.ty));if(!p){chat("I can't reach that!");action=null;return;}player.path=p;return;}
  player.path=[];if(a.cd>0)return;const now=performance.now();let dmg=0,hit=false;
@@ -1768,7 +1784,7 @@ function fightTick(){const a=action,n=a.npc;if(n.dead){action=null;player.path=[
   const col={bottle:'#4a8a5a',brick:'#9a4a32',washers:'#a9adb0',nuts:'#6f767c'}[ammo.id]||'#888';ammo.n--;if(ammo.n<=0){if(ammo===equip.weapon)equip.weapon=null;else equip.ammo=null;chat('You have run out of ammo.');renderGear();}
   projs.push({x0:player.x,y0:player.y,n,t:now,col});player.punch=now;if(dmg>0){addXp('marks',dmg*4);addXp('health',Math.round(dmg*1.33*100)/100);}}
  else{const lv=lvl('melee'),acc=.5+(lv+eqStat('att')*.5-n.def)*.03,mx=Math.max(1,Math.round((1+Math.floor((lv-1)/7)+eqStat('str'))*(perk('bad')?1.25:perk('grit')?1.15:1)));hit=Math.random()<Math.max(.1,Math.min(.95,acc));dmg=Math.min(n.hp,hit?Math.floor(Math.random()*(mx+1)):0);player.punch=now;if(dmg>0){addXp('melee',dmg*4);addXp('health',Math.round(dmg*1.33*100)/100);}}
- a.cd=wSpeed();n.hp-=dmg;hits.push({e:n,dmg,t:now+(rng?300:0)});n.hbar=now;if(!n.target){n.target=true;n.cd=Math.max(n.cd,2);}
+ a.cd=wSpeed();n.hp-=dmg;if(n.type==='vet'&&story.fence.st===7&&!YB.ph&&n.hp<=n.hpMax*.25){n.hp=Math.max(1,n.hp);hits.push({e:n,dmg,t:now+(rng?300:0)});n.hbar=now;ybStart(n);return;}hits.push({e:n,dmg,t:now+(rng?300:0)});n.hbar=now;if(!n.target){n.target=true;n.cd=Math.max(n.cd,2);}
  if(n.hp<=0){n.dead=n.respawn||25;n.dying=now+(rng?300:0);n.target=false;action=null;storyKill(n);if(n.boss)setTimeout(()=>chat('Innocent Lugumamu straightens his tie, steps back into the dark, and is gone. He will be back.','w'),700);}}
 function npcFree(x,y,n,chase){if(x<XL||y<0||x>=XR||y>=N||block[y*N+XO+x])return false;if((n.sc||'world')==='world'&&(x>=35&&x<=42&&y>=31&&y<=38||x>=40))return false;if(x===player.tx&&y===player.ty)return false;if(npcs.some(o=>o!==n&&!o.dead&&o.tx===x&&o.ty===y))return false;
  if(chase)return Math.max(Math.abs(x-n.sx),Math.abs(y-n.sy))<=8;return x>=n.ar.x1&&x<=n.ar.x2&&y>=n.ar.y1&&y<=n.ar.y2;}
@@ -1780,7 +1796,7 @@ function npcTick(){const now=performance.now(),dmul=1-Math.min(.6,eqStat('def')*
  if(n.target){if(Math.max(Math.abs(n.tx-player.tx),Math.abs(n.ty-player.ty))>10){n.target=false;continue;}if(n.cd>0)n.cd--;
   if(orthoAdj(n.tx,n.ty,player.tx,player.ty)){if(n.cd<=0){n.cd=n.speed;n.atk=now;const dmg=Math.random()<n.acc*dmul*pm?Math.floor(Math.random()*(n.max+1)):0;hp=Math.max(0,hp-dmg);hits.push({e:player,dmg,t:now});player.hbar=now;renderSkills();
    if(hp<=0){playerDie();continue;}if(!action&&!player.path.length&&!interact)action={type:'fight',npc:n,cd:1};}}
-  else{const c=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[n.tx+dx,n.ty+dy]).filter(([x,y])=>npcFree(x,y,n,true)).sort((a,b)=>(Math.abs(a[0]-player.tx)+Math.abs(a[1]-player.ty))-(Math.abs(b[0]-player.tx)+Math.abs(b[1]-player.ty)));if(c.length&&Math.abs(c[0][0]-player.tx)+Math.abs(c[0][1]-player.ty)<Math.abs(n.tx-player.tx)+Math.abs(n.ty-player.ty)){n.tx=c[0][0];n.ty=c[0][1];}}}
+  else if(!n.ybCrew){const c=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[n.tx+dx,n.ty+dy]).filter(([x,y])=>npcFree(x,y,n,true)).sort((a,b)=>(Math.abs(a[0]-player.tx)+Math.abs(a[1]-player.ty))-(Math.abs(b[0]-player.tx)+Math.abs(b[1]-player.ty)));if(c.length&&Math.abs(c[0][0]-player.tx)+Math.abs(c[0][1]-player.ty)<Math.abs(n.tx-player.tx)+Math.abs(n.ty-player.ty)){n.tx=c[0][0];n.ty=c[0][1];}}}
  else if(Math.random()<(n.body==='human'?.07:.12)){const d=DIRS[Math.floor(Math.random()*4)],x=n.tx+d[0],y=n.ty+d[1];if(npcFree(x,y,n,false)){n.tx=x;n.ty=y;}}}}
 function updateNpcs(){const a=Math.min(1,tickAcc/TICK);for(const n of npcs){const ox=n.x;n.x=n.px+.5+(n.tx-n.px)*a;n.y=n.py+.5+(n.ty-n.py)*a;const s0=iso(n.px+.5,n.py+.5),s1=iso(n.tx+.5,n.ty+.5);let tx=s1[0]-s0[0];if(n.target&&Math.abs(tx)<.5){const pp=iso(player.x,player.y);tx=pp[0]-s1[0];}if(Math.abs(tx)>.5)n.face=tx>0?1:-1;}}
 function drawRat(n,t){if(n.wall){ctx.save();ctx.translate(0,-12*KH);const r=drawRat2(n,t);ctx.restore();if(r)r[1]-=12*KH;return r;}return drawRat2(n,t);}
@@ -1857,7 +1873,7 @@ const aName=id=>{const it=ITEMS[id],n=it.name.toLowerCase();return it.some?'some
 function nearRectAt(o,x,y){const x2=o.x2===undefined?o.x1:o.x2,y2=o.y2===undefined?o.y1:o.y2,dx=Math.max(o.x1-x,0,x-x2),dy=Math.max(o.y1-y,0,y-y2);return Math.max(dx,dy)<=1&&(dx||dy);}
 function reqPop(t){dialog([{who:'narr',title:'REQUIREMENTS',text:t}]);}
 function goJob(o,f){if(nearRectAt(o,player.tx,player.ty))f(o);else approach(o,()=>f(o));}
-function actOf(ho){return ho.go?(ho.go.verb||'Enter '):ho.type==='qcar'?'Pick-lock ':ho.type==='tub'?'Take-fish ':ho.type==='board'?'Gut-fish ':ho.type==='fbox'?'Box-fish ':ho.type==='kdoor'?'Leave ':ho.kitchen?'Enter-kitchen ':ho.node?NODES[ho.node].verb+' ':ho.wi?'Enter ':ho.make?'Use ':ho.bank?'Bank ':ho.rest?'Enter ':ho.calloway?'Visit ':ho.inst?'Enter ':ho.type==='rpile'?'Take-returns ':ho.type==='mbot'?'Feed-bottles ':ho.type==='mcan'?'Feed-cans ':ho.type==='spile'?'Gather-scrap ':ho.type==='stable'?'Sort-scrap ':ho.type==='fcrate'?'Hand-in ':ho.type==='xdoor'?(ho.to?'Open ':'Leave '):ho.type==='cooler'?'Search ':ho.type==='rcrate'?'Take-broken ':ho.type==='dshelf'?'Shelve ':ho.type==='dbag'?'Take-clothes ':ho.type==='sewm'?'Mend ':ho.type==='mrack'?'Hang-up ':(ho.type==='workbench'&&!ho.make&&hasBroken())?'Repair ':ho.wi?'Enter ':ho.type==='stair2'?(player.fl?'Climb-down ':'Climb-up '):ho.wiLou?'Haircut ':ho.wsit?'Sit ':ho.type==='widoor'?(ho.open?'Enter ':'Open '):ho.sit?'Sit ':ho.blockade?'Examine ':ho.kind==='npc'?'Attack ':ho.kind==='fs'?'Catch ':ho.kind==='gi'?'Take ':ho.head?'Talk-to ':ho.vendor?'Trade ':ho.talk?'Talk-to ':'Walk here ';}
+function actOf(ho){return ho.go?(ho.go.verb||'Enter '):ho.type==='qcar'?(story.fence.st===4?'Pick-lock ':'Examine '):ho.type==='fhole'&&story.fence.st===5?'Pick-lock ':ho.type==='fhole'&&story.fence.st===8?'Unlock ':ho.type==='tub'?'Take-fish ':ho.type==='board'?'Gut-fish ':ho.type==='fbox'?'Box-fish ':ho.type==='kdoor'?'Leave ':ho.kitchen?'Enter-kitchen ':ho.node?NODES[ho.node].verb+' ':ho.wi?'Enter ':ho.make?'Use ':ho.bank?'Bank ':ho.rest?'Enter ':ho.calloway?'Visit ':ho.inst?'Enter ':ho.type==='rpile'?'Take-returns ':ho.type==='mbot'?'Feed-bottles ':ho.type==='mcan'?'Feed-cans ':ho.type==='spile'?'Gather-scrap ':ho.type==='stable'?'Sort-scrap ':ho.type==='fcrate'?'Hand-in ':ho.type==='xdoor'?(ho.to?'Open ':'Leave '):ho.type==='cooler'?'Search ':ho.type==='rcrate'?'Take-broken ':ho.type==='dshelf'?'Shelve ':ho.type==='dbag'?'Take-clothes ':ho.type==='sewm'?'Mend ':ho.type==='mrack'?'Hang-up ':(ho.type==='workbench'&&!ho.make&&hasBroken())?'Repair ':ho.wi?'Enter ':ho.type==='stair2'?(player.fl?'Climb-down ':'Climb-up '):ho.wiLou?'Haircut ':ho.wsit?'Sit ':ho.type==='widoor'?(ho.open?'Enter ':'Open '):ho.sit?'Sit ':ho.blockade?'Examine ':ho.kind==='npc'?'Attack ':ho.kind==='fs'?'Catch ':ho.kind==='gi'?'Take ':ho.head?'Talk-to ':ho.vendor?'Trade ':ho.talk?'Talk-to ':'Walk here ';}
 const canAct=o=>!!o&&o.kind!=='pl'&&actOf(o)!=='Walk here ';
 function approach(o,fn){interact=null;if(shopOpen)closeShop();closePanes();action={type:'approach',o,fn};player.path=[];markObj(o);}
 function approachTick(){const a=action,o=a.o;if(nearRectAt(o,player.tx,player.ty)){if(player.route.length>1)return;action=null;player.path=[];a.fn();return;}const p=bfsTo(player.tx,player.ty,(x,y)=>nearRectAt(o,x,y));if(!p){chat("I can't reach that!");action=null;return;}player.path=p;}
@@ -2050,11 +2066,12 @@ function leftClick(mx,my){if(csit)return;const o=pickAt(mx,my);
  if(o&&o.type==='workbench'&&!o.make){chat("This bench is for Manny's repair work. Sal's Chop Shop on Main Street has a bench anyone can use.");return;}if(o&&o.make){walkTo(o.x1,o.y1);interact={o,act:'make'};markObj(o);return;}
  if(o&&o.kind==='fs'){fishAt(o);markObj(o);return;}if(o&&o.kind==='gi'){takeItem(o.g);markObj(o);return;}if(o&&o.head){talkTo(o);markObj(o);return;}if(o&&o.kind==='b'&&o.wi&&o.wi.doors&&o.wi.doors[0]){wiDoorGo(o.wi.doors[0]);markObj(o);return;}if(o&&o.type==='stair2'){stairUse(o);markObj(o);return;}if(o&&o.wiLou){walkTo(o.x1+1,o.y1);interact={o,act:'haircut'};markObj(o);return;}if(o&&o.wsit){walkTo(o.x2+1,o.y1);interact={o,act:'wsit'};markObj(o);return;}if(o&&o.type==='widoor'){wiDoorGo(o);markObj(o);return;}if(o&&o.vendor&&!o.talkFirst){tradeWith(o);markObj(o);return;}if(o&&o.talk){talkTo(o);markObj(o);return;}
  if(o&&o.sit){walkTo(o.sx,o.sy);interact={o,act:'csit'};markObj(o);return;}
+ if(o&&o.type==='fhole'&&fenceHoleAct(o)){markObj(o);return;}
  if(o&&o.blockade){chat(o.bmsg||BLOCK_MSG);markObj(o);return;}
  if(o&&o.kind==='b'&&o.calloway){callowayMenu(o);return;}
  if(o&&o.kind==='b'&&o.inst){walkTo(o.doorTile[0],o.doorTile[1]);interact={o,act:'inst'};markTile(o.doorTile[0],o.doorTile[1]);return;}
  if(o&&o.kind==='b'&&o.name==='Lucky Pawn'){walkTo(o.doorTile[0],o.doorTile[1]);interact={o,act:'inst'};o.inst='pawnfloor';markTile(o.doorTile[0],o.doorTile[1]);return;}
- if(o&&o.type==='qcar'){goJob(o,lockOpen);return;}
+ if(o&&o.type==='qcar'){if(story.fence.st===4)goJob(o,practiceLock);else practiceLock(o);return;}
  if(o&&o.type==='cooler'){walkTo(o.x1,o.y1+1);interact={o,act:'cooler'};markObj(o);return;}
  if(o&&['rpile','mbot','mcan','spile','stable','fcrate'].includes(o.type)){if(nearRectAt(o,player.tx,player.ty))jobStart(o);else approach(o,()=>jobStart(o));return;}
  if(o&&(['rcrate','dshelf','dbag','sewm','mrack'].includes(o.type)||(o.type==='workbench'&&!o.make&&hasBroken()))){if(nearRectAt(o,player.tx,player.ty))jobStart2(o);else approach(o,()=>jobStart2(o));return;}
@@ -2071,7 +2088,7 @@ function openMenu(mx,my){const o=pickAt(mx,my),opts=[];menuO=o;
  if(useSel!==null&&o)opts.push(['Use '+ITEMS[inv[useSel].id].name+' -> ',o.kind==='gi'?{t:o.name,c:'or'}:o.talk?{t:o.name,c:'ye'}:o.name,()=>useOn(o)]);
  if(o&&['rcrate','dshelf','dbag','sewm','mrack','workbench'].includes(o.type)&&!(o.type==='workbench'&&o.make))opts.push([{rcrate:'Take-broken ',dshelf:'Shelve ',dbag:'Take-clothes ',sewm:'Mend ',mrack:'Hang-up ',workbench:'Repair '}[o.type],o.name,()=>{if(o.type==='workbench'&&!hasBroken()){chat('You have nothing to repair. Take broken goods from the crate.');return;}goJob(o,jobStart2);}]);
  if(o&&['rpile','mbot','mcan','spile','stable','fcrate'].includes(o.type))opts.push([{rpile:'Take-returns ',mbot:'Feed-bottles ',mcan:'Feed-cans ',spile:'Gather-scrap ',stable:'Sort-scrap ',fcrate:'Hand-in '}[o.type],o.name,()=>goJob(o,jobStart)]);
- if(o&&o.type==='qcar')opts.push(['Pick-lock ',o.name,()=>goJob(o,lockOpen)]);
+ if(o&&o.type==='qcar'&&story.fence.st===4)opts.push(['Pick-lock ',o.name,()=>goJob(o,practiceLock)]);if(o&&o.type==='fhole'&&(story.fence.st===5||story.fence.st===8))opts.push([story.fence.st===5?'Pick-lock ':'Unlock ',o.name,()=>fenceHoleAct(o)]);
  if(o&&o.sit)opts.push(['Sit ',o.name,()=>{walkTo(o.sx,o.sy);interact={o,act:'csit'};}]);
  if(o&&o.kind==='b'&&o.inst)opts.push(['Enter ',o.name,()=>{walkTo(o.doorTile[0],o.doorTile[1]);interact={o,act:'inst'};}]);
  if(o&&o.type==='xdoor')opts.push([o.to?'Open ':'Leave ',o.name,()=>{const st=o.stand||[o.x1,o.y1-1];walkTo(st[0],st[1]);interact={o,act:'xleave'};}]);
@@ -2262,7 +2279,7 @@ function renderAll(){renderInv();if(shopOpen)renderShop();save();}
 function openShop(key){shop=SHOPS[key];shopOpen=true;document.getElementById('shopname').textContent=shop.name;shopEl.classList.add('open');setTab('inv');renderShop();chat(shop.hello);}
 function closeShop(){shopOpen=false;shop=null;shopEl.classList.remove('open');}
 document.getElementById('shopx').onclick=closeShop;
-const BUILD='0.120',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
+const BUILD='0.121',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
 
 /* ---------- save backup: download / restore ---------- */
 {const fin=document.createElement('input');fin.type='file';fin.accept='.json,application/json';fin.style.display='none';document.body.appendChild(fin);
@@ -2402,7 +2419,7 @@ const hintSeen=new Set();const hintBye={};function jobHint(id,cond,lines){hintBy
 const byeHint=id=>()=>{if(hintBye[id])dialog(hintBye[id]);};
 /* ---------- storylines ---------- */
 const CROOK_NEED={sunfish:10,kknife:1,ice:1};
-let story={crook:{st:0,h:{sunfish:0,kknife:0,ice:0}},rts:{st:0,h:{f:[0,0,0,0],d:[0,0,0],n:[0,0,0,0]}},brass:{st:0,h:{cb:0,bench:0,wl:0}},thread:{st:0,h:{name:''}},sanct:{st:0,h:{k:0,bur:0,wall:0,rag:0,bot:0,wh:0,wl:0,cop:0,fl:0}},fence:{st:0,h:{j:0,w:0}}};
+let story={crook:{st:0,h:{sunfish:0,kknife:0,ice:0}},rts:{st:0,h:{f:[0,0,0,0],d:[0,0,0],n:[0,0,0,0]}},brass:{st:0,h:{cb:0,bench:0,wl:0}},thread:{st:0,h:{name:''}},sanct:{st:0,h:{k:0,bur:0,wall:0,rag:0,bot:0,wh:0,wl:0,cop:0,fl:0}},fence:{st:0,h:{j:0,w:0,p:0}}};
 const wenLocked=()=>story.crook.st!==2;
 function crookLeft(){const h=story.crook.h,o=[];for(const k in CROOK_NEED){const r=CROOK_NEED[k]-h[k];if(r>0)o.push(k==='kknife'?'a kitchen knife':k==='ice'?'a bag of ice':r+' raw '+k);}return o;}
 function crookTalk(){const c=story.crook;
@@ -2436,7 +2453,7 @@ function storyDone(name,rewards,who){const ov=document.createElement('div');ov.i
 /* ---------- beginner storylines: Return to Sender, Brass Tacks, Thread of Truth, Sanctuary ---------- */
 const RUTH_LOOK={skin:'#d8b8a0',hair:'long',hairC:'#3a3a40',beard:'none',beardC:'#000000',top:'blazer',topC:'#5a5a60',top2:'#e8e4dc',legs:'chinos',legC:'#3a3a40',shoes:'boots',shoeC:'#1a1a1a',hat:'beanie',hatC:'#3a3a40',chain:0,shades:0};
 const JUNE_LOOK={skin:'#e0bc9a',hair:'long',hairC:'#6a4a2a',beard:'none',beardC:'#000000',top:'puffer',topC:'#3a4a5a',top2:'#6a9ab0',legs:'trackp',legC:'#5a8aa0',shoes:'sneakers',shoeC:'#e8e4dc',hat:'none',hatC:'#1e1e22',chain:0,shades:0};
-const STFIN={crook:2,rts:3,brass:3,thread:4,sanct:4,fence:4};
+const STFIN={crook:2,rts:3,brass:3,thread:4,sanct:4,fence:11};
 const RTS_CANS=[[7,33,'ltrwen','Under the coffee grounds: an envelope, water-stained, addressed to the Golden Lantern.'],[19,20,'ltrdee','A postcard, face down. Palm trees. Addressed to Ida.'],[14,27,'ltrman','A stiff envelope with a window. Lucky Pawn, attention Manny.'],[20,27,'ltrsab','Hand-addressed. No street number. Just a name and Sable City.']];
 const GARDEN={x1:2,x2:5,y1:11,y2:13};
 let juneOn=0;
@@ -2447,14 +2464,14 @@ function syncName(){HEADN.you=pName()?pName().toUpperCase():'YOU';}
 const hasBandana=()=>countItem('bandana')>0||(equip.head&&equip.head.id==='bandana');
 const bankHas=id=>bank.some(b=>b&&b.id===id);
 function applyStoryVis(){try{const r=(SC.world?SC.world.objs:objs).find(o=>o.type==='ray');if(r)r.talk=starterDone()?["Hm? Oh. Didn't see you there."]:['You look lost.'];}catch(_){}const set=(sc,type,hid)=>{const S=SC[sc];if(!S)return;const o=S.objs.find(q=>q.type===type);if(!o)return;o.hidden=hid?1:0;if(o.block!==false){const v=hid?0:1;for(let y=o.y1;y<=o.y2;y++)for(let x=o.x1;x<=o.x2;x++){S.block[y*N+XO+x]=v;if(scene===sc)block[y*N+XO+x]=v;}}};
- set('world','ruth',story.sanct.st>=2);set('world','mailbin',story.rts.st<3);set('thrift','june',!juneOn);{const jc=(SC.world?SC.world.objs:objs).find(q=>q.type==='june'&&q.wiSrc);if(jc)jc.sh=juneOn?0:1;}}
+ set('world','ruth',story.sanct.st>=2);{const fh=(SC.world?SC.world.objs:objs).find(q=>q.type==='fhole');if(fh){const f=story.fence.st;fh.locked=f<6?2:f<9?1:0;}}set('world','mailbin',story.rts.st<3);set('thrift','june',!juneOn);{const jc=(SC.world?SC.world.objs:objs).find(q=>q.type==='june'&&q.wiSrc);if(jc)jc.sh=juneOn?0:1;}}
 function stChange(){save();renderStory();applyStoryVis();}
 function giveOrDrop(id,n){if(ITEMS[id].stack&&countItem(id)){addItem(id,n);return;}for(let k=0;k<(ITEMS[id].stack?1:n);k++){if(freeSlots()>0)addItem(id,ITEMS[id].stack?n:1);else ground.push({id,n:ITEMS[id].stack?n:1,x:player.tx,y:player.ty,sc:scene});}renderInv();}
 
 /* story items: Destroy instead of Drop */
 function storyDestroy(i){const s=inv[i];if(!s)return;const it=ITEMS[s.id];
  dialog([{who:'narr',title:'DESTROY ITEM',text:'Destroy the '+it.name+'? You can get another from '+it.src+'.'},{who:'you',title:'DESTROY THE '+it.name.toUpperCase()+'?',opts:[['Destroy it.',()=>{if(!inv[i]||inv[i].id!==s.id)return;inv[i]=null;storyLost(s.id);chat('You destroy the '+it.name+'. You can get another from '+it.src+'.');renderInv();stChange();}],['Keep it.',()=>{}]]}]);}
-function storyLost(id){const k=RTS_CANS.findIndex(c=>c[2]===id);if(k>=0)story.rts.h.f[k]=0;if(id==='tcrowbar')story.brass.h.cb=0;if(id==='mjacket'&&story.thread.st===3)story.thread.st=2;}
+function storyLost(id){const k=RTS_CANS.findIndex(c=>c[2]===id);if(k>=0)story.rts.h.f[k]=0;if(id==='tcrowbar')story.brass.h.cb=0;if(id==='mjacket'&&story.thread.st===3)story.thread.st=2;if(id==='ykeys'&&story.fence.st===8)story.fence.st=7;}
 
 /* gathering hook: guaranteed story finds. Returns true when the normal loot roll is skipped. */
 function storyGather(o,d){const R=story.rts,S=story.sanct,B=story.brass;
@@ -2468,7 +2485,7 @@ const storyHold=o=>rtsCan(o)>=0;
 function storyMade(id){const B=story.brass,T=story.thread;
  if(id==='washers'&&B.st===1&&!B.h.wl){B.h.wl=1;save();setTimeout(()=>dialog([sayM('Now hooks. Ten of them. Bend them, don\'t snap them.')]),400);}
  if(id==='mjacket'&&T.st===2){T.st=3;chat('You set the patch inside the sleeve and stitch around the tear. From the outside you can barely see it.');action=null;stChange();if(scene==='thrift'||curRoom==='thrift')juneWhenFree(1400);}}
-function storyKill(n){const S=story.sanct;
+function storyKill(n){ybKilled(n);const S=story.sanct;
  if(n.wall&&S.st===1&&!S.h.wall){S.h.wall=1;chat(equip.weapon&&equip.weapon.id==='bottle'||!equip.weapon?'The bottle catches it square. It drops off the wall into the garden.':'You knock it off the wall. It drops into the garden.');stChange();}
  else if(n.sstory&&S.st===1){if(n.sidx!==undefined)S.h.dm=(S.h.dm||0)|(1<<n.sidx);S.h.k++;if(S.h.k===1)setTimeout(()=>dialog([{who:'ruth',text:"Don't leave them lying there. Bury them by the back wall. The soil's soft."}]),500);else if(S.h.k===2&&!S.h.wall)setTimeout(()=>{S.h.wh=1;dialog([{who:'ruth',text:"Good. Now that fat one up on the fence. You'll never reach it from down there."},{who:'ruth',text:"We've got plenty of bottles stored in the recycling. Here, equip these and throw them at it."}]);ruthBottles();},700);save();}
  if(n.dropAt){const a=n.tx,b=n.ty;n.tx=n.dropAt[0];n.ty=n.dropAt[1];dropLoot(n);n.tx=a;n.ty=b;}else dropLoot(n);}
@@ -2578,11 +2595,18 @@ function storyJournal(id){const st=story[id].st,J=[];const P=(t,d)=>J.push([t,!!
  if(id==='sanct'){const S=story.sanct;if(st===0){P('I can start this storyline by talking to Sister Ruth outside St Agnes Chapel.');P('Requirements: none.');return J;}
   P('Rats have overrun the St Agnes garden, and someone left a bloodied rag on the chapel steps.',st>=2);P('Bury rat remains in the garden soil ('+Math.min(3,S.h.bur)+'/3)',S.h.bur>=3);P('Get the rat off the garden wall. Something thrown might reach it.',S.h.wall);P('Get rid of the rag where nobody will look.',S.h.rag);
   if(st>=2)P('Sit a while inside St Agnes.',st>=3);if(st>=3)P('Turn on a Nerve perk.',st>=4);if(st>=4)P('The garden is clear. Sister Ruth sits in the front pew now.');return J;}
- if(id==='fence'){const F=story.fence;if(st===0){if(!starterDone()){P('Finish every starter storyline. Someone in town has something on his mind.');return J;}P('Ray has something on his mind. Talk to him by the fountain.');return J;}
+ if(id==='fence'){const F=story.fence;if(st===0){if(!starterDone()){P('Finish '+STORY5+'. Someone in town has something on his mind.');return J;}P('Ray has something on his mind. Talk to him by the fountain.');return J;}
   P("Ray has been seeing smoke past the fence at night. He thinks someone is living on Old Sable Road, and wants his last letter carried through. He wrote me a list of everything I need, then told me to see Mr. Wen.",st>=2);
   if(st===1){for(const r of fenceRows())if(!r.adv)P(r.label+(r.desc?' ('+r.desc+')':''),r.ok);if(F.h.w)P("Mr. Wen says he doesn't know what I'm talking about. Ray said to show up ready.");}
   if(st>=2)P('Mr. Wen finally looked at me properly. He wants 3 steel, 2 rubber and 2 leather scrap. He would not say why.',st>=3);
-  if(st>=3)P('Mr. Wen made me a riot helmet in a forge hidden behind the kitchen freezer. Ray and Mr. Wen both say I am ready, but today is not the day. Maybe tomorrow.');return J;}
+  if(st>=3)P('Mr. Wen took me down a trap door in his kitchen to a forge in the basement and made me a lockpick set.',1);if(st===3)P('Show Ray the picks.');
+  if(st>=4){P("Ray wants two clean picks on Dale's old junker behind the Kwik Stop ("+Math.min(2,F.h.p||0)+'/2). Once could be luck.',st>=5||F.h.p>=2);if(st===4&&F.h.p>=2)P('Tell Ray.');}
+  if(st>=5)P('Pick the padlock on the hole in the fence at the back of the rail yard. Five pins.',st>=6);
+  if(st>=6)P('A second padlock was hanging under the first, cut for a key. Tell Ray.',st>=7);
+  if(st>=7)P("Ray says the yard boss carries a ring of keys on his belt, and calls his crew when a fight turns. Get the key ring.",st>=8);
+  if(st>=8)P('Unlock the second padlock on the fence.',st>=9);
+  if(st>=9)P('The fence is open. Tell Ray.',st>=10);
+  if(st>=10)P("Ray says today isn't the day to explore Old Sable Road.");return J;}
  return J;}
 
 /* ---------- The Hole in the Fence ---------- */
@@ -2597,7 +2621,7 @@ const FENCE_GEAR=[['knuckles','2 brass from the old pipe pile next to the bank (
 const starterDone=()=>['crook','rts','brass','thread','sanct'].every(k=>story[k].st>=STFIN[k]);
 const owned=id=>countItem(id)>0||bankHas(id)||Object.values(equip).some(e=>e&&e.id===id);
 function fenceJob(b){const h=story.fence.h;if(h.j&b)return;h.j|=b;save();if(story.fence.st===1){const r=FENCE_JOBS.find(x=>x[0]===b);if(r)chat("That's a "+r[1]+" hand-in off Ray's list.",'w');}}
-function fenceRows(){const F=story.fence,R=[];R.push({ok:1,label:'All five starter storylines',desc:'Done.'});
+function fenceRows(){const F=story.fence,R=[];R.push({ok:1,label:'Storylines: '+STORY5,desc:'Done.'});
  for(const[b,nm,ds]of FENCE_JOBS)R.push({ok:!!(F.h.j&b),label:'One hand-in: '+nm,desc:ds});
  for(const[k,l]of FENCE_LV)R.push({ok:lvl(k)>=l,label:SKN[k]+' '+l,desc:'Currently '+lvl(k)+'.'});
  for(const[id,ds]of FENCE_GEAR)R.push({ok:owned(id),label:ITEMS[id].name,desc:ds,icon:id});
@@ -2606,7 +2630,7 @@ function fenceRows(){const F=story.fence,R=[];R.push({ok:1,label:'All five start
  return R;}
 const fenceReady=()=>fenceRows().every(r=>r.adv||r.ok||r.label.startsWith('For Mr. Wen'));
 function openRayList(){document.getElementById('guidename').textContent="Ray's list";guideList.textContent='';const n=document.createElement('div');n.className='gnote';n.textContent="Ray's handwriting, neat as a mail route. Bring all of it to Mr. Wen at the Golden Lantern.";guideList.appendChild(n);
- for(const r of fenceRows()){const d=document.createElement('div');d.className='gr';const lv=document.createElement('div');lv.className='lv '+(r.adv?'':r.ok?'ok':'no');lv.textContent=r.adv?'•':r.ok?'✓':'✗';const im=document.createElement('div');if(r.icon&&ICON[r.icon]){const i=document.createElement('img');i.src=ICON[r.icon].url;i.alt='';im.appendChild(i);}
+ for(const r of rayListRows()){const d=document.createElement('div');d.className='gr'+(r.hdr?' rh':' rs');const lv=document.createElement('div');lv.className='lv '+(r.adv?'':r.ok?'ok':'no');lv.textContent=r.adv?'•':r.ok?'✓':'✗';const im=document.createElement('div');if(r.icon&&ICON[r.icon]){const i=document.createElement('img');i.src=ICON[r.icon].url;i.alt='';im.appendChild(i);}
   const tx=document.createElement('div');const a=document.createElement('div');a.className='nm';a.textContent=r.label;tx.appendChild(a);if(r.desc){const b=document.createElement('div');b.className='ds';b.textContent=r.desc;tx.appendChild(b);}d.append(lv,im,tx);guideList.appendChild(d);}
  closePanes();guideEl.classList.add('open');}
 const RAY_GEAR=[ray('Brass knuckles. Two brass. There\'s old brass drainpipe running down the walls in the alley between Rosie\'s and the Kwik Stop. You\'ll need Salvage 30 and a hacksaw to cut it.'),
@@ -2634,9 +2658,19 @@ function fenceMissing(){const m=[];const F=story.fence;
  for(const[id,ds]of FENCE_GEAR)if(!owned(id))m.push(ray('No '+ITEMS[id].name.toLowerCase()+' yet. '+ds));
  if(!m.length)return[ray("That's everything. Go see Mr. Wen.")];
  const out=m.slice(0,4);if(m.length>4)out.push(ray('And '+(m.length-4)+' more. It\'s all on the list.'));return out;}
+function fenceRayLate(){const F=story.fence,D=(l,f)=>()=>dialog(l,f);
+ if(F.st===3)return[['Mr. Wen made me a set of picks.',D([{who:'you',text:'Mr. Wen made me a set of picks. Down in a basement under his kitchen.'},ray('Let me see.'),{who:'narr',text:'Ray unrolls the leather and turns one of the picks over in the light.'},ray("Sable City work. I haven't seen picks like these in thirty years."),ray("A basement. Twenty years I've known him. Huh."),ray("Picks won't do you any good if you don't know how to use them. Dale's old junker is still sitting behind the Kwik Stop. Nobody's coming back for it."),ray("Go work the driver's door. Twice, clean. Once could be luck."),ray('Feel for each pin. Lift it too far or not far enough and they all drop. Then you start again.')],()=>{F.st=4;F.h.p=0;stChange();})]];
+ if(F.st===4){if((F.h.p||0)<2)return[["About Dale's junker.",D([ray(pickLine(["How many clean picks? You're at "+(F.h.p||0)+' of 2.',"Behind the Kwik Stop. Driver's door. Take your time.","Twice, clean. Then come see me."]))])]];
+  return[['I opened the junker twice. Clean.',D([{who:'you',text:"I opened Dale's junker twice. Clean both times."},ray('Good. Then you know enough for the fence.'),ray("Where the chain-link's been cut at the back of the rail yard, somebody hung a padlock on it. Same kind of lock as the junker. One more pin."),ray("Miss one and they all drop, same as before. Nobody's watching back there. Take as long as you need.")],()=>{F.st=5;stChange();})]];}
+ if(F.st===5)return[['About the fence.',D([ray(pickLine(['Five pins. Take your time.','Back of the rail yard, where the chain-link is cut.',"Miss one and start again. It's only a lock."]))])]];
+ if(F.st===6)return[['There was a second padlock.',D([{who:'you',text:'I picked the padlock on the fence. There was a second one hanging under it. That one takes a key.'},ray('Hm. Somebody wanted that fence shut for good.'),ray("The rail yard crew works that end of the lot. Their boss carries a ring of keys on his belt. I've seen it."),ray("He won't hand it over. And he won't fight alone. When it starts going badly for him, he calls his crew."),ray('Eat well. Bring your ammo. Take them one at a time.')],()=>{F.st=7;stChange();})]];
+ if(F.st===7)return[['About the yard boss.',D([ray(pickLine(['Key ring on his belt. He calls his crew when it turns.','Bring food. More than you think.','One at a time. Keep your back to something.']))])]];
+ if(F.st===8)return[['About the key ring.',D([ray('You have his keys? Then go open that lock.')])]];
+ if(F.st===9)return[['The fence is open.',D([{who:'you',text:'The second padlock is off. The fence is open.'},{who:'narr',text:'Ray looks past you, toward the trees.'},ray('Smoke again last night. Same spot.'),ray('You did good. Better than I figured.'),ray("But that road doesn't forgive anyone who's tired, and you've had a long few days. Today isn't the day to explore Old Sable Road."),ray("Get some rest. The letter's waited this long.")],()=>{F.st=10;stChange();})]];
+ return[['About the road.',D([ray(pickLine(['Smoke again last night. Same spot.',"Letter's still in my coat."])),ray("Today isn't the day. Soon.")])]];}
 function fenceRayOpts(){const F=story.fence;
  if(F.st===0&&starterDone())return[["Your eyes have been glued to that forest for days. What's going on?",fenceOffer]];
- if(F.st>=3)return[['About the road.',()=>dialog([ray(pickLine(['Smoke again last night. Same spot.','Letter\'s still in my coat.'])),ray('Wen made you that helmet? Then you\'re ready. I can see it.'),ray("But today isn't the day. Maybe tomorrow.")])]];
+ if(F.st>=3)return fenceRayLate();
  if(F.st>=1){const o=[['Go over the list again.',()=>dialog([ray("All right. The gear, piece by piece."),...RAY_GEAR])],['What am I missing?',()=>dialog(fenceMissing())]];
   if(!countItem('rlist')&&!bankHas('rlist'))o.push(['I lost the list.',()=>dialog([ray('Lucky I write twice. Here.'),{who:'narr',text:'Ray hands you another copy.'}],()=>{giveOrDrop('rlist',1);renderInv();})]);
   return[['About the smoke past the fence.',()=>dialog([ray(pickLine(['Smoke again last night. Same spot.',"Letter's still in my coat. Waiting on you.","How's the list coming?"])),{who:'you',opts:o.concat([['Never mind.',()=>{}]])}])]];}
@@ -2651,14 +2685,75 @@ function fenceWen(){const F=story.fence;
   dialog([{who:'you',text:'Ray sent me.'},{who:'narr',text:'He sets down his pen and looks at you for a long time.'},sayWn('Show me.'),{who:'narr',text:'Mr. Wen walks around you slowly.'},sayWn('Knuckles. Brass. Filed clean. Good.'),sayWn('Jacket. Stitches tight. It will stop a knife, maybe two.'),sayWn('Gloves, mask, slingshot. Fine. Fine.'),{who:'narr',text:'He taps the side of your head.'},sayWn('This. This is soft. On that road, this is what gets you killed.'),{who:'you',text:'So you do know about the road.'},sayWn('I know nothing. I remember a little. Different thing.'),sayWn('Bring me three steel. Two rubber. Two leather scrap.'),{who:'you',text:'What for?'},sayWn('You ask a lot of questions for someone who wants my help. Bring them. Then we see.')],()=>{F.st=2;stChange();});return;}
  if(F.st===2){if(countItem('steel')>=3&&countItem('rubber')>=2&&countItem('lscrap')>=2){dialog([{who:'you',text:'I brought what you asked for.'},sayWn('Supplies. Good. Come.')],forgeScene);return;}
   dialog([sayWn("Three steel. Two rubber. Two leather scrap. I don't say it again."),{who:'you',opts:[['Where do I find them?',()=>dialog([sayWn('Steel, the dead cars. Rubber, the dumpster behind the Calloway. Leather, same dumpster. You know this already. Ray wrote you a list.')])],['I\'m on it.',()=>{}]]}]);return;}
- if(F.st>=3){dialog([sayWn(pickLine(['Helmet fits? Good.','You keep the visor clean.','You tell nobody about the back room.'])),sayWn('You are ready. But today is not the day. Maybe tomorrow.')]);}}
+ if(F.st>=3){if(!owned('wenpicks')&&F.st<9){dialog([{who:'you',text:'I lost the picks.'},{who:'narr',text:'Mr. Wen sighs, goes into the kitchen and comes back with another leather roll.'},sayWn('Last time. Good steel is not free.')],()=>{giveOrDrop('wenpicks',1);renderInv();});return;}
+  dialog([sayWn(pickLine(['You keep the picks dry. Rust ruins them.','You tell nobody about the basement.','Picks are for locks. Ray can show you what to do with them.']))]);}}
+/* ---------- The Hole in the Fence, 0.121: lockpick set, practice, padlocks, yard boss ---------- */
+const STORY5="Crook's Assistant, Return to Sender, Brass Tacks, Thread of Truth and Sanctuary";
+const RLIST=[["Brass Knuckles (Fabrication 30, Sal's bench)",'knuckles',[['brass',2,"Brass scrap – drainpipes in the alley between Rosie's and the Kwik Stop (Salvage 30, hacksaw)"],['hammer',1,'Hammer – Lucky Pawn']]],
+ ["Hacksaw (Fabrication 25, Sal's bench)",'hacksaw',[['iron',2,'Iron scrap – off the rail yard scrappers']]],
+ ['Padded Jacket (Crafting 30)','jacket',[['canvas',2,'Canvas – rail yard shipping container (Rummaging 30)'],['cloth',2,'Cloth – any dumpster'],['needle',1,'Needle – Lucky Pawn'],['thread',1,'Thread – Lucky Pawn']]],
+ ['Ski Mask (Crafting 20)','mask',[['cloth',2,'Cloth – any dumpster']]],
+ ['Leather Gloves (Crafting 15)','lgloves',[['lscrap',3,'Leather scraps – Calloway dumpster (Rummaging 15)']]],
+ ['Wrist-rocket (Crafting 30)','rocket',[['rubber',2,'Rubber strip – Calloway dumpster or the junk pile south of Lucky Pawn'],['coil',1,'Copper wire coil – see below'],['steel',1,'Steel scrap – wrecked cars (Salvage 10, crowbar)']]],
+ ["Copper Wire Coil (Fabrication 15, Sal's bench)",'coil',[['copper',2,'Copper scrap – electrical boxes behind the Calloway (Salvage 15, crowbar)']]],
+ ["Steel Nuts (Fabrication 10, Manny's bench)",'nuts',[['steel',1,'Steel scrap – one makes 15. Bring as many as you can carry.']]]];
+const haveN=id=>countItem(id)+((bank.find(b=>b.id===id)||{}).n||0);
+function rayListRows(){const F=story.fence,R=[],st=['crook','rts','brass','thread','sanct'];
+ R.push({hdr:1,label:'Storylines',ok:starterDone()});for(const s of STORIES)if(st.includes(s.id))R.push({sub:1,label:s.name,ok:story[s.id].st>=STFIN[s.id]});
+ R.push({hdr:1,label:'One hand-in at each job',ok:FENCE_JOBS.every(([b])=>F.h.j&b)});for(const[b,nm,ds]of FENCE_JOBS)R.push({sub:1,label:nm,desc:ds.split('.')[0],ok:!!(F.h.j&b)});
+ R.push({hdr:1,label:'Levels',ok:FENCE_LV.every(([k,l])=>lvl(k)>=l)});for(const[k,l]of FENCE_LV)R.push({sub:1,label:SKN[k]+' '+l,desc:'Currently '+lvl(k)+'.',ok:lvl(k)>=l});
+ for(const[h,id,mats]of RLIST){const has=owned(id);R.push({hdr:1,label:h,ok:has,icon:id});for(const[m,n,d]of mats){const t=d.split(' – ');R.push({sub:1,label:n+'x '+t[0],desc:t.slice(1).join(' – '),ok:has||haveN(m)>=n,icon:m});}}
+ R.push({hdr:1,adv:1,label:'Ammo and food',desc:'Bring plenty of the best ammo you can make, and as much good food as you can carry.'});
+ if(F.st>=2)R.push({hdr:1,label:'For Mr. Wen: 3 steel, 2 rubber, 2 leather scrap',desc:'He would not say why.',ok:F.st>=3||countItem('steel')>=3&&countItem('rubber')>=2&&countItem('lscrap')>=2});
+ return R;}
+/* the junker behind Kwik Stop and the fence padlocks */
+const hasPicks=()=>countItem('wenpicks')>0;
+function practiceLock(o){const F=story.fence;if(F.st!==4){chat("An old sedan. Dale's junker. Nobody's coming back for it.");return;}if(!hasPicks()){chat("You need Mr. Wen's lockpick set.");return;}
+ lockOpen(o,{title:"Dale's junker · driver's door",tool:"Mr. Wen's picks",n:4,start:'You crouch by the driver\'s door and work a pick into the lock.',openMsg:"The lock turns. The driver's door opens.",
+  onOpen:()=>{F.h.p=Math.min(2,(F.h.p||0)+1);stChange();chat(F.h.p+' of 2 clean picks.'+(F.h.p>=2?' Ray will want to hear about this.':' You push the door shut and lock it again.'),'w');if(F.h.p>=2)setTimeout(lockClose,1600);}});}
+function fenceHoleAct(o){const F=story.fence;
+ if(F.st===5){if(!hasPicks()){chat("You need Mr. Wen's lockpick set.");return true;}goJob(o,()=>lockOpen(o,{title:'Hole in the fence · padlock',tool:"Mr. Wen's picks",n:5,start:'You take hold of the padlock and work a pick into it.',openMsg:'The shackle pops open.',
+   onOpen:()=>{setTimeout(()=>{lockClose();F.st=6;stChange();applyStoryVis();dialog([{who:'narr',text:'The padlock drops into the grass. The chain doesn\'t move.'},{who:'narr',text:'A second padlock was hanging underneath the first. Its keyway is cut for a key, not a pick.'},{who:'you',text:'Ray should hear about this.'}]);},900);}}));return true;}
+ if(F.st===6||F.st===7){chat('One padlock left. It takes a key, not a pick.');return true;}
+ if(F.st===8){goJob(o,()=>{removeItem('ykeys',1);renderInv();F.st=9;stChange();applyStoryVis();dialog([{who:'narr',text:'The third key on the ring turns. The second padlock opens and the chain slides loose.'},{who:'narr',text:'Old Sable Road is right there, dark under the trees.'},{who:'you',text:"Ray should hear about this before I go anywhere."}]);});return true;}
+ if(F.st===9){chat('The chain hangs loose. Ray should hear about this before you go anywhere.');return true;}
+ if(F.st>=10){chat("Not today. Ray's right. Old Sable Road can wait.");return true;}
+ return false;}
+/* the yard boss: whistle at a quarter health, his crew one at a time, then the key ring */
+const YB={ph:0,crew:[],i:0,z0:0};
+function ybHud(t){let d=document.getElementById('ybc');if(!d){d=document.createElement('div');d.id='ybc';d.style.cssText='position:fixed;left:50%;top:64px;transform:translateX(-50%);background:rgba(20,16,12,.82);border:2px solid #5a4630;color:#ffd24a;font:bold 15px Verdana,sans-serif;padding:5px 14px;border-radius:4px;z-index:40;pointer-events:none;text-shadow:1px 1px 0 #000';document.body.appendChild(d);}d.style.display=t?'block':'none';if(t)d.textContent=t;}
+function ybStart(v){const F=story.fence;if(YB.ph||F.st!==7)return;YB.ph=1;YB.v=v;v.passive=1;v.ybInv=1;v.target=false;action=null;player.path=[];
+ YB.crew=npcs.filter(n=>n.type==='scrap'&&(n.sc||'world')==='world').slice(0,3);
+ const rally=[[v.tx-1,v.ty+1],[v.tx+1,v.ty+1],[v.tx,v.ty+2]];YB.crew.forEach((n,k)=>{n.hp=n.hpMax;n.dead=0;n.dying=0;n.ybCrew=1;n.passive=1;n.target=false;n.ybGoal=rally[k];});
+ YB.z0=zoom;if(savedPitch===null)savedPitch=pitch;document.body.classList.add('cut');cine={pt:[v.x,v.y-.3],marks:[],zoom:2.4,pitch:34*Math.PI/180};
+ dialog([{who:'narr',text:'The yard boss staggers back, pulls a whistle from under his collar and blows it hard.'}],()=>{cine={pt:[37.5,9],marks:[],zoom:.95,pitch:44*Math.PI/180};
+  dialog([{who:'narr',text:'Shouts from across the yard. His crew drops what they are carrying and comes running.'}],()=>{cine=null;zoom=YB.z0;restorePitch=true;document.body.classList.remove('cut');YB.ph=2;YB.i=0;ybNext();});});}
+function ybNext(){const n=YB.crew[YB.i];if(!n){YB.ph=3;ybHud(null);const v=YB.v;v.passive=0;v.ybInv=0;v.target=true;v.cd=2;chat('The yard boss spits, wipes his mouth and comes at you again.','w');return;}
+ n.passive=0;n.ybGoal=null;n.target=true;n.cd=2;ybHud('Yard crew '+(YB.i+1)+' / '+YB.crew.length);}
+function ybReset(){if(!YB.ph)return;const v=YB.v;if(v){v.passive=0;v.ybInv=0;v.target=false;if(!v.dead)v.hp=v.hpMax;}for(const n of YB.crew){n.passive=0;n.ybCrew=0;n.ybGoal=null;n.target=false;if(n.dead>200)n.dead=25;}YB.ph=0;YB.crew=[];ybHud(null);if(cine&&document.body.classList.contains('cut')&&!chap&&!shopv){cine=null;document.body.classList.remove('cut');restorePitch=true;}}
+function ybStep(n,gx,gy){const key=(x,y)=>x+','+y,seen=new Map([[key(n.tx,n.ty),null]]),q=[[n.tx,n.ty]];let hit=null;
+ for(let h=0;h<q.length&&h<900;h++){const[x,y]=q[h];if(Math.abs(x-gx)+Math.abs(y-gy)<=1){hit=[x,y];break;}for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,k=key(nx,ny);if(seen.has(k)||nx<XL||ny<0||nx>=XR||ny>=N||block[ny*N+XO+nx]||(nx===player.tx&&ny===player.ty)||npcs.some(o=>o!==n&&!o.dead&&o.tx===nx&&o.ty===ny))continue;seen.set(k,[x,y]);q.push([nx,ny]);}}
+ if(!hit||(hit[0]===n.tx&&hit[1]===n.ty))return;let c=hit;while(seen.get(key(c[0],c[1]))&&!(seen.get(key(c[0],c[1]))[0]===n.tx&&seen.get(key(c[0],c[1]))[1]===n.ty))c=seen.get(key(c[0],c[1]));n.tx=c[0];n.ty=c[1];}
+function ybTick(){const F=story.fence;if(F.st===7&&countItem('ykeys')){F.st=8;stChange();chat('You have the yard boss\'s key ring. The second padlock on the fence takes a key.','w');}
+ if(!YB.ph)return;const v=YB.v;if(scene!=='world'||Math.max(Math.abs(player.tx-v.tx),Math.abs(player.ty-v.ty))>14){ybReset();chat('You back off. The yard boss and his crew go back to work.');return;}
+ for(const n of YB.crew){if(n.dead)continue;if(n.ybGoal)ybStep(n,n.ybGoal[0],n.ybGoal[1]);else if(n.target&&!orthoAdj(n.tx,n.ty,player.tx,player.ty))ybStep(n,player.tx,player.ty);}
+ if(YB.ph===2){const n=YB.crew[YB.i];if(n&&n.dead){n.dead=Math.max(n.dead,100000);YB.i++;ybNext();}}}
+function ybKilled(n){const F=story.fence;if(n.type==='vet'&&YB.ph===3&&F.st===7){ybReset();for(const c of npcs)if(c.type==='scrap'&&c.dead>200)c.dead=25;ground.push({id:'ykeys',n:1,x:n.tx,y:n.ty,t:performance.now()+1e12,sc:'world'});setTimeout(()=>chat('The yard boss goes down. A heavy key ring slides off his belt into the gravel.','w'),400);}}
+/* the forge: down through the trap door in Mr. Wen's kitchen */
 function forgeScene(){const F=story.fence;if(F.st!==2)return;removeItem('steel',3);removeItem('rubber',2);removeItem('lscrap',2);renderInv();action=null;interact=null;player.path=[];
- const prev={sc:scene,x:player.tx,y:player.ty};fadeTo=1;
- setTimeout(()=>{setScene('forge');player.tx=19;player.ty=20;player.x=19.5;player.y=20.5;player.route=[[19.5,20.5]];player.path=[];camW.x=19.8;camW.y=18.5;forgeHot=performance.now();fadeTo=0;
-  dialog([{who:'narr',text:'Mr. Wen puts his shoulder to the chest freezer and slides it aside. Behind it is a narrow door you have never seen.'},{who:'narr',text:'A small back room. A brick forge, an anvil, tools hung in neat rows. Everything is clean. The coals are already warm.'},{who:'narr',text:'He takes down a dusty police riot helmet from a high shelf. The visor is cracked and the old lining is rotten.'},{who:'narr',text:'He heats the steel, hammers it into a curved plate, and rivets it across the brow. Sparks jump off the anvil.'},{who:'narr',text:'He cuts the rubber into a gasket for the visor and relines the inside with the leather. He turns it over once in the firelight.'},
-   sayWn('Riot helmet. Police. From before.'),sayWn("The plate stops what the mask doesn't. The leather keeps your head from ringing. The rubber keeps the visor tight."),{who:'you',text:'Where did you learn to do this?'},sayWn('Sable City. A long time ago. I made these for men who kept the peace there.'),sayWn('Then there was no more peace. So I made dumplings.')],
-   ()=>{fadeTo=1;setTimeout(()=>{setScene(prev.sc);player.tx=prev.x;player.ty=prev.y;player.x=prev.x+.5;player.y=prev.y+.5;player.route=[[player.x,player.y]];player.path=[];camW.x=player.x;camW.y=player.y;fadeTo=0;giveOrDrop('rhelm',1);chat('Mr. Wen hands you a riot helmet.','w');F.st=3;stChange();renderInv();
-    dialog([{who:'you',text:'Does this mean you\'ll help with the road?'},sayWn('It means you have a helmet. Wear it.'),sayWn('You are ready. I can see. But today is not the day. Maybe tomorrow.'),sayWn('And you tell nobody about the back room.')]);},650);});},650);}
+ const prev={sc:scene,x:player.tx,y:player.ty},td=SC.world.objs.find(o=>o.type==='trapdoor'),z0=zoom;if(savedPitch===null)savedPitch=pitch;
+ const back=()=>{fadeTo=1;setTimeout(()=>{setScene(prev.sc);player.tx=prev.x;player.ty=prev.y;player.x=prev.x+.5;player.y=prev.y+.5;player.route=[[player.x,player.y]];player.path=[];if(td){td.open=0;td.mat=1;}cine=null;zoom=z0;restorePitch=true;document.body.classList.remove('cut');camW.x=player.x;camW.y=player.y;fadeTo=0;
+  giveOrDrop('wenpicks',1);chat("Mr. Wen hands you a lockpick set.",'w');F.st=3;stChange();renderInv();
+  dialog([{who:'you',text:"Does this mean you'll help with the road?"},sayWn('It means you have picks. Ray can show you what to do with them.'),sayWn('And you tell nobody about the basement.')]);},650);};
+ const down=()=>{fadeTo=1;setTimeout(()=>{setScene('forge');player.tx=19;player.ty=20;player.x=19.5;player.y=20.5;player.route=[[19.5,20.5]];player.path=[];camW.x=20;camW.y=18;cine={pt:[20,18],marks:[],zoom:1.6,pitch:44*Math.PI/180};forgeHot=performance.now();fadeTo=0;
+  dialog([{who:'narr',text:'A small brick basement. A forge in the corner, an anvil, tools hung in neat rows. Everything is clean. The coals are already warm.'},{who:'narr',text:'He heats the steel, draws it thin and files out a row of picks and a tension wrench. Sparks jump off the anvil.'},{who:'narr',text:'He cuts the rubber into grips for the handles, then stitches the leather into a roll-up case and slides each pick into its own pocket.'},
+   sayWn('Picks. A wrench. Good steel, not the soft junk.'),sayWn("The rubber is so your hands don't slip. The leather is so they don't rattle in your pocket."),{who:'you',text:'Where did you learn to do this?'},sayWn('Sable City. A long time ago. I made these for men who opened doors for the law.'),sayWn('Then there was no more law. So I made dumplings.'),{who:'narr',text:'He ties the roll shut and holds it out.'}],back);},650);};
+ if(!td||prev.sc!=='world'){down();return;}
+ document.body.classList.add('cut');cine={pt:[2.5,17.3],marks:[],zoom:2.2,pitch:48*Math.PI/180};
+ dialog([{who:'narr',text:'Mr. Wen takes the supplies without a word and walks into the kitchen.'}],()=>{td.mat=2;
+  dialog([{who:'narr',text:'He kicks back the rubber mat in front of the stove. Underneath is a wooden trap door with an iron ring.'}],()=>{td.open=1;td.mat=1;
+   dialog([{who:'narr',text:'He pulls the ring, lifts the door and climbs down a steep ladder. You follow.'}],down);});});}
+
 let forgeHot=0;
 
 /* ---------- instance travel, Wen's move ---------- */
@@ -2741,7 +2836,6 @@ function drawAvatar(g,L,st){const sh=(c,a)=>shade(c,a),R=(x,y,w,h,c)=>{g.fillSty
   case'dreads':cap(1);break;case'cornrows':cap(1);g.strokeStyle=sh(hr,-35);g.lineWidth=.7;g.beginPath();for(let i=0;i<4;i++){g.moveTo(-5+i*2.6,-46);g.lineTo(-6+i*2.6,-41);}g.stroke();break;
   case'bun':cap(1);C(-4.5,-47.5,2.6,hr);break;case'long':cap(1);R(-6.4,-44,12.8,2.5,hr);break;}
  if(eq.head&&eq.head.id==='mask'){C(0,-41,6.6,'#1e1e20');if(!back)R(.5,-43,6,2.4,L.skin);}
- else if(eq.head&&eq.head.id==='rhelm'){g.fillStyle='#23262e';g.beginPath();g.arc(0,-42,7.4,Math.PI,0);g.lineTo(7.4,-38);g.lineTo(-7.4,-38);g.closePath();g.fill();R(-7.6,-46.4,15.2,2.2,'#9aa0a6');if(!back){R(1,-44,6.8,5.6,'rgba(170,195,215,.42)');g.strokeStyle='rgba(235,240,245,.8)';g.lineWidth=.5;g.beginPath();g.moveTo(3,-44);g.lineTo(4.6,-41.5);g.lineTo(4,-38.6);g.stroke();}}
  else if(eq.head)R(-6.5,-44,13,3,'#b8322a');
  else if(L.hat!=='none'){const c=L.hatC;if(L.hat==='beanie'){g.fillStyle=c;g.beginPath();g.arc(0,-43,6.8,Math.PI,0);g.fill();R(-6.8,-44.5,13.6,2.8,sh(c,-18));}
   else if(L.hat==='snap'){g.fillStyle=c;g.beginPath();g.arc(0,-43.5,6.5,Math.PI,0);g.fill();R(-6.5,-44.5,13,2,c);R(3,-44.5,7,1.8,sh(c,-20));}
@@ -2837,7 +2931,7 @@ function buildWalkIns(){setScene('world');const B=n=>objs.find(o=>o.kind==='b'&&
   const kd=wiDoor(w,3,17,'E',{inR:{x1:1,y1:15,x2:3,y2:19},gate:kitchenGate,name:'Kitchen door',ex:"Mr. Wen's kitchen. Workers only.",omsg:'You push through the kitchen door.'});inn(w,kd);w.doors.pop();w.kdoor=kd;
   w.parts.push({x:4,y1:15,y2:19,gap:17,door:kd});wiRun(w,1,15,6,19,WH,LW,[['E',17]]);wiSeg(w,4,15,4,17,WH,LW);wiSeg(w,4,18,4,20,WH,LW);
   const L='lantern',K='kitchen';inn(w,wiClone(L,'ftank',4,15));inn(w,wiClone(L,'counter',5,16,{x2:6}));const wn=inn(w,wiClone(L,'wen',6,15,{inn:1,over:1}));if(wn)wn.sh=1;inn(w,wiClone(L,'hlantern',4,17,{block:false}));for(const wy of[19,18,16,15])inn(w,prop('hlantern',6,wy,{block:false,nopick:1,name:'Lantern',ox:.86,z:58}));inn(w,wiClone(L,'rtable',4,19));inn(w,wiClone(L,'rchair',4,18,{back:'n'}));inn(w,wiClone(L,'rchair',5,19,{rot:'E'}));inn(w,wiClone(L,'rtable',6,19));inn(w,wiClone(L,'rchair',6,18,{back:'n'}));
-  inn(w,wiClone(K,'tub',1,15));inn(w,wiClone(K,'board',2,15));inn(w,wiClone(K,'fbox',3,15));inn(w,wiClone(K,'freezer',1,16));inn(w,wiClone(K,'stove',1,18,{y2:19}));inn(w,wiClone(K,'sink',3,18));inn(w,wiClone(K,'sacks',3,19));inn(w,wiClone(K,'kcook',2,18,{over:1}));}
+  inn(w,wiClone(K,'tub',1,15));inn(w,wiClone(K,'board',2,15));inn(w,wiClone(K,'fbox',3,15));inn(w,wiClone(K,'freezer',1,16));inn(w,wiClone(K,'stove',1,18,{y2:19}));inn(w,wiClone(K,'sink',3,18));inn(w,wiClone(K,'sacks',3,19));inn(w,wiClone(K,'kcook',2,18,{over:1}));inn(w,prop('trapdoor',2,17,{block:false,mat:1,name:'Kitchen mat',ex:'A rubber mat in front of the stove. It has been kicked flat a thousand times.'}));}
  /* Lucky Pawn: 5x7 with the back room behind; bank moves 1 south */
  {let bk=B('Marlowe Savings');bk=wiRsz(bk,1,36,6,40,1);for(let x=0;x<=7;x++)setT(x,35,LOT);
   let b=B('Lucky Pawn');wiClear(2,28,6,34);b=wiRsz(b,2,28,6,34);wiOpen(b,2,28,6,34,TFLOOR);
@@ -2897,7 +2991,7 @@ buildWalkIns();
  glovesGiven=d&&d.wg?1:0;if(d&&d.tut&&!glovesGiven)setTimeout(()=>{if(glovesGiven)return;glovesGiven=1;if(!countItem('gloves')&&!bankHas('gloves')&&!(equip.hands&&equip.hands.id==='gloves')){giveOrDrop('gloves',1);renderInv();chat('Ray left you a pair of work gloves. "You\'re going to be getting your hands dirty."','w');}save();},1500);
  if(scene==='world'&&player.tx>=36){const seen=new Uint8Array(N*N),q=[19*N+XO+21];seen[q[0]]=1;while(q.length){const c=q.pop(),cx=c%N-XO,cy=(c/N)|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=cx+dx,ny=cy+dy;if(nx<XL||ny<0||nx>=XR||ny>=N)continue;const i=ny*N+XO+nx;if(!seen[i]&&!block[i]){seen[i]=1;q.push(i);}}}if(!seen[player.ty*N+XO+player.tx]){player.tx=39;player.ty=HOLEY;player.x=39.5;player.y=HOLEY+.5;player.route=[[player.x,player.y]];setTimeout(()=>chat('Someone has chained the hole in the fence shut. You squeezed back through just before the padlock closed.','w'),1200);}}
  if(scene==='world'&&block[player.ty*N+XO+player.tx]){let done=0;for(let r=1;r<10&&!done;r++)for(let dy=-r;dy<=r&&!done;dy++)for(let dx=-r;dx<=r&&!done;dx++){const x=player.tx+dx,y=player.ty+dy;if(!block[y*N+XO+x]){player.tx=x;player.ty=y;player.x=x+.5;player.y=y+.5;player.route=[[player.x,player.y]];done=1;}}}
- renderInv();renderSkills();setTab('inv');wenSet(story.crook.st===2);applyStoryVis();syncName();})();
+ {for(let k=0;k<inv.length;k++)if(inv[k]&&inv[k].id==='rhelm')inv[k]=null;for(let k=bank.length-1;k>=0;k--)if(bank[k]&&bank[k].id==='rhelm')bank.splice(k,1);for(const k in equip)if(equip[k]&&equip[k].id==='rhelm')equip[k]=null;if(story.fence.st>=3&&!owned('wenpicks')&&!(story.fence.st>=9))giveOrDrop('wenpicks',1);if(story.fence.st===8&&!owned('ykeys'))story.fence.st=7;}renderInv();renderSkills();setTab('inv');wenSet(story.crook.st===2);applyStoryVis();syncName();})();
 
 /* ---------- St Agnes Chapel: glass, light, visit ---------- */
 const GLC=['#d8443c','#2f62d0','#e8ae36','#3f9c5a','#8e52c4','#e2703a','#4aa6d4','#c83a6a'];
@@ -3050,7 +3144,7 @@ function churchOut(){const c=csit;cine=null;restorePitch=true;zoom=c.zoom;setAng
  csit=null;setTimeout(()=>dialog([{who:'narr',title:"ST COLUMBA'S",text:'You sit in the ruined church for a while. Moonlight comes down through what is left of the glass, and the dust turns slowly in it. The quiet steadies you. Your nerve is fully restored. '+msg}]),900);renderSkills();save();setTimeout(()=>{fadeTo=0;},250);}
 /* ---------- loop ---------- */
 const TICK=0.6;let tickAcc=0,ticks=0;
-function gameTick(){ticks++;roadTick();if(action&&action.type&&action.type[0]==='k'&&action.type!=='kitchen')kTick();if(action&&action.type==='fish')fishTick();else if(action&&action.type==='cook')cookTick();else if(action&&action.type==='fight')fightTick();else if(action&&action.type==='gather')gatherTick();else if(action&&action.type==='make')makeTick();else if(action&&action.type==='approach')approachTick();npcTick();perkTick();storyTick();for(const o of objs)if(o.dep>0)o.dep--;if(ticks%100===0&&hp<lvl('health')){hp++;renderSkills();}if(interact&&!player.path.length)doInteract();if(ticks%50===0)restock();if(ticks%10===0)save();const n=player.run?2:1;player.route=[[player.tx+.5,player.ty+.5]];for(let k=0;k<n&&player.path.length;k++){const st=player.path.shift();player.tx=st[0];player.ty=st[1];player.route.push([st[0]+.5,st[1]+.5]);}}
+function gameTick(){ticks++;roadTick();if(action&&action.type&&action.type[0]==='k'&&action.type!=='kitchen')kTick();if(action&&action.type==='fish')fishTick();else if(action&&action.type==='cook')cookTick();else if(action&&action.type==='fight')fightTick();else if(action&&action.type==='gather')gatherTick();else if(action&&action.type==='make')makeTick();else if(action&&action.type==='approach')approachTick();npcTick();perkTick();storyTick();ybTick();for(const o of objs)if(o.dep>0)o.dep--;if(ticks%100===0&&hp<lvl('health')){hp++;renderSkills();}if(interact&&!player.path.length)doInteract();if(ticks%50===0)restock();if(ticks%10===0)save();const n=player.run?2:1;player.route=[[player.tx+.5,player.ty+.5]];for(let k=0;k<n&&player.path.length;k++){const st=player.path.shift();player.tx=st[0];player.ty=st[1];player.route.push([st[0]+.5,st[1]+.5]);}}
 function update(dt){petUpdate(dt);wiUpdate();const kr=(keysHeld.has('q')||keysHeld.has('arrowleft')?-1:0)+(keysHeld.has('e')||keysHeld.has('arrowright')?1:0);const rd=(chap||cine)?0:rotDir+kr;camRV+=(rd*2.2-camRV)*Math.min(1,dt*(rd?4.5:10));if(Math.abs(camRV)>.002)setAng(ang+camRV*dt);else camRV=0;if(camPY||camPP){const kk=Math.min(1,dt*20),a=camPY*kk,b=camPP*kk;setAng(ang+a);setPitch(pitch+b);camPY-=a;camPP-=b;if(Math.abs(camPY)<1e-4)camPY=0;if(Math.abs(camPP)<1e-4)camPP=0;}const kt=(keysHeld.has('w')||keysHeld.has('arrowup')?1:0)-(keysHeld.has('s')||keysHeld.has('arrowdown')?1:0),td=(chap||cine)?0:tiltDir+kt;camTV+=(td*1.1-camTV)*Math.min(1,dt*(td?4.5:10));if(Math.abs(camTV)>.002)setPitch(pitch+camTV*dt);else camTV=0;tickAcc+=dt;while(tickAcc>=TICK){tickAcc-=TICK;gameTick();}
  const r=player.route;if(r.length>1){const a=Math.min(1,tickAcc/TICK),seg=(r.length-1)*a,i=Math.min(r.length-2,Math.floor(seg)),f=seg-i,A=r[i],B=r[i+1];player.x=A[0]+(B[0]-A[0])*f;player.y=A[1]+(B[1]-A[1])*f;
   const s0=iso(A[0],A[1]),s1=iso(B[0],B[1]);if(Math.abs(s1[0]-s0[0])>.5)player.face=s1[0]>s0[0]?1:-1;player.back=s1[1]<s0[1]-.3;player.walk+=dt*(player.run?15:10);}
@@ -3213,15 +3307,15 @@ function lockDraw(s,g,now){
  g.restore();
 }
 // Practice lock on the old sedan: unlimited tries, no tools or levels needed. A miss drops all the pins.
-function lockOpen(o){
+function lockOpen(o,cfg){cfg=cfg||{};
  const w=lockBuild();
  if(!w.dataset.wired){w.dataset.wired=1;
   w.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(e.target.tagName==='BUTTON'){lockClose();return;}lockHit();});
   addEventListener('keydown',e=>{if(!LK)return;if(e.key==='Escape'){lockClose();e.preventDefault();}else if(e.key===' '||e.key==='Enter'){lockHit();e.preventDefault();e.stopPropagation();}},true);}
  interact=null;action=null;player.path=[];
  const now=performance.now();
- LK={o,title:"Old sedan · driver's door · Practice",tool:'Unlimited tries',n:4,set:0,lift:0,green:4,tensionOn:false,msg:null,drop:null,open:false,t0:now,period:1.5,until:0,raf:0,big:innerWidth<520};
- w.style.display='block';chat('You crouch by the driver\'s door and work a pick into the lock.');
+ LK={o,cfg,title:cfg.title||"Old sedan · driver's door · Practice",tool:cfg.tool||'Unlimited tries',n:cfg.n||4,set:0,lift:0,green:4,tensionOn:false,msg:null,drop:null,open:false,t0:now,period:1.5,until:0,raf:0,big:innerWidth<520};
+ w.style.display='block';chat(cfg.start||'You crouch by the driver\'s door and work a pick into the lock.');
  const loop=t=>{if(!LK)return;LK.raf=requestAnimationFrame(loop);
   if(player.path.length||player.route.length>1||!nearRectAt(o,player.tx,player.ty)){lockClose();return;}
   if(LK.until&&t>=LK.until){LK.until=0;LK.drop=null;LK.frozen=null;LK.t0=t;if(LK.open){LK.open=false;LK.set=0;}LK.msg=null;}
@@ -3231,7 +3325,7 @@ function lockOpen(o){
 function lockHit(){const s=LK;if(!s||s.until)return;const now=performance.now(),L=lockLift(s,now);
  s.frozen=L;
  if(Math.abs(L-15)<=s.green){s.set++;s.frozen=15;
-  if(s.set>=s.n){s.open=true;s.msg="The lock turns. The driver's door opens.";s.msgCol='#5fd05a';s.until=now+2200;chat("The lock turns and the sedan's door opens. You push it shut to try again.");}
+  if(s.set>=s.n){s.open=true;s.msg=s.cfg.openMsg||"The lock turns. The driver's door opens.";s.msgCol='#5fd05a';s.until=now+2200;if(s.cfg.onOpen)s.cfg.onOpen();else chat("The lock turns and the sedan's door opens. You push it shut to try again.");}
   else{s.frozen=null;s.t0=now;s.msg=null;}
   return;}
  const hi=L>15;

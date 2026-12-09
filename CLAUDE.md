@@ -34,7 +34,8 @@ Marlowe is Cam's isometric crime-sim game inspired by Old School RuneScape. The 
 - The Hole in the Fence walkthrough: project `6dd3ad87-4e95-4a9c-9657-d2df3e1e5418`.
 - Road to Sable City design doc (fence storyline background).
 
-## Where things stand (0.120)
+## Where things stand (0.121)
+- **Done in 0.121:** The Hole in the Fence up to Ray's "today isn't the day" (fence st 0-10, `STFIN.fence=11` so it isn't counted complete; search `The Hole in the Fence, 0.121`). The riot helmet (`rhelm`) is gone; load purges it and gives `wenpicks` to saves at st>=3. Mr. Wen takes you down a kitchen trap door (`trapdoor` prop at lantern (2,17)) to the `forge` basement and makes Mr. Wen's lockpick set. st3 Ray → st4 practice on the qcar (Pick-lock only at st4, `h.p` up to 2 clean picks) → st5 fence padlock (5 pins, `fenceHoleAct`) → st6 second padlock, talk to Ray → st7 yard boss fight (`YB`, `ybStart` at 25% hp: whistle cutscene, crew one at a time with `#ybc` counter, then the boss; drops `ykeys`) → st8 unlock → st9 talk to Ray → st10 paused. `lockOpen(o,cfg)` takes n/title/tool/start/openMsg/onOpen. Ray's list is `rayListRows()` with the five storylines named. Larceny XP is not granted yet (no skill).
 - **Done in 0.120:** yard vegetation in the neighborhood: shrubs along house walls (about half the tiles next to a house), bushes and the odd tree 2 tiles out. All are `block:false` so they never cut off a door or walk.
 - **Done in 0.119:** more trees in that strip (about 1 in 2 tiles, 2 in 3 in the middle column).
 - **Done in 0.118:** the woods strip behind the Lantern and church is now a loose line of trees and brush on grass (about 1 in 3 tiles, a bit thicker in the middle column), walkable between trees. It was WILD and too dense.
