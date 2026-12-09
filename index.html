@@ -234,7 +234,7 @@ function prop(type,x,y,o){if(OFS[0]||OFS[1]){x+=OFS[0];y+=OFS[1];if(o){if(o.x2!=
 [[3,21],[14,21],[19,21],[24,21],[29,21],[3,25],[13,25],[22,25],[30,25],[8,3],[12,9],[8,14],[12,31],[8,36],[30,6],[30,15],[30,33],[14,12],[29,12],[14,20],[29,20],[36,25]].forEach(([x,y],i)=>prop('lamp',x,y,i===3?{flicker:1,ex:'This one flickers. Nobody has come to fix it.'}:{}));
 [[16,16,1],[27,16,1],[17,10],[25,10],[14,1],[19,0],[24,1],[28,2],[39,2],[1,23-0],[38,12,0,1],[35,30,0,1],[39,36],[13,5],[26,0]].forEach(([x,y,pl,bare])=>{if(block[y*N+XO+x]||tile[y*N+XO+x]===ROAD)return;prop(bare?'bare':'tree',x,y,{planter:!!pl});});
 fillT(12,40,16,42,LOT);for(const[x,y]of[[-6,4],[-3,9],[-7,13],[-4,17],[-7,42],[-5,2],[-8,30],[-3,43]])prop('tree',x,y);{const SN={name:"Sal's Chop Shop",ex:"Sal's garage. The door is up and the bench is free to use."};{const nw=prop('cbnwall',13,39,Object.assign({x2:16,h:78,block:false},SN));nw.y1=nw.y2=39.999;const bw=prop('cbback',17,40,Object.assign({y2:42,h:78,block:false},SN));bw.x1=bw.x2=16.999;}prop('cbroof',13,40,Object.assign({x2:16,y2:42,h:78,block:false,kb:50},SN));prop('cbcar',13,41,{x2:15,h:60,name:'Sedan on a lift',ex:'A green sedan up on the lift with its wheels hanging. Somebody is taking it apart one piece at a time.'});prop('cbtool',16,41,{rot:'W',h:26,name:'Tool chest',ex:'A red rolling tool chest. Every drawer is locked.'});prop('cbtires',16,40,{h:20,name:'Tires',ex:'A stack of bald tires.'});fillT(-4,28,-1,30,TFLOOR);{const w=WI[0];w.b=objs.find(o=>o.kind==='b'&&o.name==='Bait & Tackle');for(const sd of['N','S','W','E']){const o=prop('wiwall',w.x1,w.y1,{block:false,w,side:sd,wh:60,nopick:1,name:'Wall',ex:'Plywood.'});if(sd==='N'){o.x2=w.x2;o.y1=o.y2=w.y1-.001;}else if(sd==='S'){o.x2=w.x2;o.y1=o.y2=w.y2+.999;}else if(sd==='W'){o.y2=w.y2;o.x1=o.x2=w.x1-.001;}else{o.y2=w.y2;o.x1=o.x2=w.x2+.999;}}; const d=prop('widoor',w.door[0],w.door[1]-1,{block:false,w,dx:w.door[0],dy:w.door[1],h:40,name:'Shack door',ex:'A plywood door with a little bell over it.'});d.y1=d.y2=w.door[1]-.001;w.dobj=d;; w.inner=[prop('bcounter',-4,29,{x2:-3,h:24,name:'Counter',ex:'A plywood counter. A cash register and a tackle box sit on it.'}),prop('bcooler',-3,30,{h:18,name:'Bait cooler',ex:'LIVE BAIT, it says on the lid. It is moving a little.'}),prop('brods',-1,30,{h:56,name:'Rod rack',ex:'Cheap rods, all leaning the same way.'}),prop('gus',-4,30,{vendor:'bait',over:1,stand:[-3,28],name:'Gus',h:50,talk:['Worms are fresh. Mostly.','Sunfish bite on bread. Catfish want worms.','Canal looks dead. It is not.','Shut the door behind you, the cold gets out.'],ex:'Gus. He has run this shack since before the canal went bad.'})];wiEdges();};prop('workbench',16,42,{make:'fab',name:'Workbench',ex:"Sal's workbench. Anyone can use it. Bring a hammer."});}
-[[16,21],[19,20],[26,26],[13,27]].forEach(([x,y])=>prop('trash',x,y));
+[[15,20],[19,20],[28,27],[14,27]].forEach(([x,y])=>prop('trash',x,y));
 prop('dumpster',22,34,{face:'E'});
 prop('hydrant',12,20);prop('hydrant',8,26);prop('trash',7,33);
 const BLOCK_MSG='The road east is blocked. Concrete barriers and rubble. No way through, not yet.';
@@ -247,8 +247,8 @@ prop('crate',7,30);prop('pallet',7,31);prop('tire',7,38);prop('cart',30,32);prop
 prop('car',24,37,{y2:38});prop('blocks',28,37,{y2:38});prop('qcar',26,33,{y2:34,name:'Old sedan',ex:'A two-tone sedan parked nose-in behind the Kwik Stop. It is in far better shape than the wrecks around it, and locked tight.'});prop('hatch',4,24,{x2:5});
 prop('cat',17,27,{block:false});
 prop('barrel',31,28);
-prop('recycle',18,7);prop('recycle',24,7);prop('recycle',22,27);
-prop('dumpster',13,32,{face:'W',node:'cdump',name:'Calloway dumpster',ex:'A dumpster behind the Calloway. People dump whole apartments in here.'});
+prop('recycle',18,7);prop('recycle',24,7);prop('recycle',23,27);
+prop('dumpster',23,36,{face:'E',node:'cdump',name:'Calloway dumpster',ex:'A dumpster against the Calloway\'s stair tower. People dump whole apartments in here.'});
 prop('junk',7,32);
 prop('scrap',21,32);prop('scrap',35,10);prop('bike',31,3);prop('bike',12,13);prop('panel',22,38);prop('spikes',36,13);prop('spikes',38,33);prop('pipes',12,37);
 prop('tree',19,6,{planter:true});prop('cloth',20,5,{x2:23,block:false});
@@ -256,7 +256,7 @@ prop('dumpster',23,2,{face:'N'});prop('trash',16,2);
 const MANNY_TALK=(["Buying or selling? Either way, don't waste my time.","Need gear? I've got the basics.","I buy anything. I don't ask where it came from."]);
 prop('ruth',7,7,{head:'ruth',name:'Sister Ruth',h:50,talk:['Morning.'],ex:'Sister Ruth. She keeps St Agnes running on her own, mostly with a broom.'});
 prop('trash',7,10,{ex:'A trash can by the garden gate.'});
-prop('trash',21,27,{ex:"A trash can on the corner by Rosie's."});
+prop('trash',20,27,{ex:"A trash can on the corner by Rosie's."});
 prop('mailbin',7,34,{node:'mailbin',name:'Mail sorting bin',h:26,block:false,ex:"Ray's old sorting bin. Folks still drop things in it out of habit."});
 const GUS_LOOK={skin:'#d8a882',hair:'buzz',hairC:'#9a9a94',beard:'stubble',beardC:'#9a9a94',top:'puffer',topC:'#5a6a3a',top2:'#4a5a2e',legs:'cargo',legC:'#4a4236',shoes:'boots',shoeC:'#3a2a1e',hat:'snap',hatC:'#c8b878',chain:0,shades:0},LENNY_LOOK={skin:'#c99a76',hair:'long',hairC:'#6a6a64',beard:'longb',beardC:'#7a7670',top:'puffer',topC:'#4a4a3a',top2:'#3a3a2e',legs:'cargo',legC:'#3a3226',shoes:'sneakers',shoeC:'#5a5248',hat:'beanie',hatC:'#5a2a24',chain:0,shades:0};
 prop('bedroll',28,8,{x2:29,col:'#4a4a3a',block:false,name:'Bedroll',ex:'A bedroll on a flattened cardboard box, pillow end against the wall. Lenny\'s spot.'});prop('lrod',32,8,{block:false,name:'Fishing rod',ex:'Lenny\'s rod, lashed to the railing with a bootlace. The line runs out to a bobber that hasn\'t moved in an hour.'});prop('lenny',29,8,{sitting:1,sx:-.25,sy:.55,vendor:'lenny',name:'Lenny',h:50,talk:['Bottles a buck. Bricks two.','Canal gives, canal takes.','You want throwing stock, I got throwing stock.','Don\'t step on the bedroll.'],ex:'Lenny. He lives on the canal walk and sells what the city throws away.'});
@@ -650,7 +650,7 @@ function decal(ty,x,y,t,g){const r=hash(x,y,1),r2=hash(x,y,2);
   if(x===10&&(y<21||y>27))wline(x+.5,y+.15,x+.5,y+.6,'rgba(205,185,95,.55)',2);}
  else if(ty===PLAZA){const g=.07;poly([iso(x+g,y+g),iso(x+1-g,y+g),iso(x+1-g,y+1-g),iso(x+g,y+1-g)],r<.05?'#76664c':null,'rgba(255,240,220,.18)');
   if(r2<.1){const p=iso(x+.5,y+.5);ctx.strokeStyle='#5d6e3a';ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(p[0]-2,p[1]-4);ctx.moveTo(p[0],p[1]);ctx.lineTo(p[0]+2,p[1]-5);ctx.stroke();}}
- else if(ty===WATER){const dz=cdz(x,y);if(dz){ctx.save();ctx.translate(0,dz);}for(let k=0;k<2;k++){const a=((t*.08+hash(x,y,50+k))%1)*.7;wline(x+a,y+.3+k*.4,x+a+.25,y+.3+k*.4,'rgba(180,210,200,.22)',1.5);}
+ else if(ty===WATER){const dz=cdz(x,y);if(dz){ctx.save();ctx.translate(0,dz);for(let k=0;k<3;k++){const a=((t*.22+hash(x,y,50+k))%1),u=.18+k*.3+hash(y,x,k)*.08,al=Math.sin(a*Math.PI)*.26;wline(x+u,y+a*.75,x+u,y+a*.75+.25,'rgba(180,210,200,'+al.toFixed(3)+')',1.4);}}else for(let k=0;k<2;k++){const a=((t*.08+hash(x,y,50+k))%1)*.7;wline(x+a,y+.3+k*.4,x+a+.25,y+.3+k*.4,'rgba(180,210,200,.22)',1.5);}
   if(r<.05){const p=iso(x+.5,y+.5);ell(p[0],p[1],3,1.5,'#6b7a46');}if(dz)ctx.restore();}
  else if(ty===BRIDGE){poly(g,null,'rgba(0,0,0,.2)');
   for(const[a,b]of[[.15,.15],[.85,.15],[.15,.85],[.85,.85]]){const p=iso(x+a,y+b);circ(p[0],p[1],1,'#3e4146');}
@@ -677,15 +677,19 @@ function drawGround(t,bx0,by0,bx1,by1){for(const n of npcs)if((n.sc||'world')!==
   if(ty===WILD||(ty===GRASS&&x>=41&&scene==='world')){const v=toView(x+.5,y+.5);DEF.push([v[0]+v[1],ty,x,y,g]);}else decal(ty,x,y,t,g);}
  DEF.sort((a,b)=>a[0]-b[0]);for(const d of DEF)decal(d[1],d[2],d[3],t,d[4]);DEF.length=0;
  // canal walls + bridge deck edges
+ for(let y=0;y<N;y++)for(let x=32;x<=34;x++){if(tile[y*N+XO+x]!==WATER)continue;for(const dy of[-1,1]){if(tile[(y+dy)*N+XO+x]!==BRIDGE)continue;const e=dy>0?y+1:y,f1=e-dy*.22,f2=e-dy*.5;poly(quad(x,Math.min(e,f1),x+1,Math.max(e,f1)),'rgba(6,10,12,.42)');poly(quad(x,Math.min(f1,f2),x+1,Math.max(f1,f2)),'rgba(6,10,12,.2)');}}
  for(let y=0;y<N;y++)for(let x=32;x<=34;x++){if(tile[y*N+XO+x]!==WATER)continue;for(const[dx,dy]of DIRS.slice(0,4)){const nx=x+dx,ny=y+dy;if(nx<XL||ny<0||nx>=XR||ny>=N||tile[ny*N+XO+nx]===WATER)continue;const v=rotVec(-dx,-dy);if(v[0]+v[1]<=1e-4)continue;
   let a,b;if(dx===-1){a=[x,y];b=[x,y+1];}else if(dx===1){a=[x+1,y];b=[x+1,y+1];}else if(dy===-1){a=[x,y];b=[x+1,y];}else{a=[x,y+1];b=[x+1,y+1];}
   const p=iso(a[0],a[1]),q=iso(b[0],b[1]),br=tile[ny*N+XO+nx]===BRIDGE,D=(y<=50?CANAL_D:12)*KH,dn=(pt,d)=>[pt[0],pt[1]+d],lt=v[0]>v[1];
-  if(br){poly([p,q,dn(q,D),dn(p,D)],'#1c2022');poly([p,q,dn(q,12*KH),dn(p,12*KH)],'#3c3f44');continue;}
+  if(br){poly([p,q,dn(q,D),dn(p,D)],'#0e1214');poly([dn(p,D*.72),dn(q,D*.72),dn(q,D),dn(p,D)],'#16292a');
+   for(let k=0;k<3;k++){const ph=((t*.5+k/3+x*.37)%1),yy=D*(.74+.24*ph);ctx.strokeStyle='rgba(170,205,195,'+(.28*(1-ph)).toFixed(3)+')';ctx.lineWidth=1;ctx.beginPath();const u0=.15+hash(x,k,7)*.5,a0=[p[0]+(q[0]-p[0])*u0,p[1]+(q[1]-p[1])*u0+yy],a1=[p[0]+(q[0]-p[0])*(u0+.22),p[1]+(q[1]-p[1])*(u0+.22)+yy];ctx.moveTo(a0[0],a0[1]);ctx.lineTo(a1[0],a1[1]);ctx.stroke();}
+   poly([p,q,dn(q,12*KH),dn(p,12*KH)],'#3c3f44');poly([dn(p,12*KH),dn(q,12*KH),dn(q,14*KH),dn(p,14*KH)],'rgba(0,0,0,.5)');continue;}
   poly([p,q,dn(q,D),dn(p,D)],lt?'#55514a':'#6a655c');
   poly([p,q,dn(q,3*KH),dn(p,3*KH)],lt?'#77726a':'#8a857b');
   if(D>20*KH){ctx.strokeStyle='rgba(0,0,0,.16)';ctx.lineWidth=1;ctx.beginPath();for(const f of[.3,.55,.8]){const pp=dn(p,D*f),qq=dn(q,D*f);ctx.moveTo(pp[0],pp[1]);ctx.lineTo(qq[0],qq[1]);}ctx.stroke();
    poly([dn(p,D*.62),dn(q,D*.62),dn(q,D),dn(p,D)],'rgba(28,40,34,.45)');poly([dn(p,D*.82),dn(q,D*.82),dn(q,D),dn(p,D)],'rgba(20,30,28,.5)');
    ctx.strokeStyle='rgba(190,215,205,'+(.18+.08*Math.sin(t*1.7+x+y)).toFixed(3)+')';ctx.lineWidth=1.2;ctx.beginPath();const w1=dn(p,D+1),w2=dn(q,D+1);ctx.moveTo(w1[0],w1[1]);ctx.lineTo(w2[0],w2[1]);ctx.stroke();ctx.lineWidth=1;}}}
+ for(let y=0;y<N;y++)for(let x=32;x<=34;x++){const i=y*N+XO+x;if(tile[i]!==BRIDGE)continue;const g=quad(x,y,x+1,y+1);ctx.fillStyle=tcol[i];ctx.strokeStyle=tcol[i];ctx.beginPath();ctx.moveTo(g[0][0],g[0][1]);for(let k=1;k<4;k++)ctx.lineTo(g[k][0],g[k][1]);ctx.closePath();ctx.fill();ctx.stroke();poly(g,null,'rgba(0,0,0,.2)');for(const[a,b]of[[.15,.15],[.85,.15],[.15,.85],[.85,.85]]){const pp=iso(x+a,y+b);circ(pp[0],pp[1],1,'#3e4146');}if(y===23)wline(x+.15,y+.5,x+.6,y+.5,'rgba(205,185,95,.45)',2);}
  // shadows (sun from the south-west)
  ctx.fillStyle='rgba(20,18,32,.22)';
  for(const o of objs){if(o.kind==='b'){const k=o.h/32*KH,pts=[];for(const[a,b]of[[o.x1,o.y1],[o.x2+1,o.y1],[o.x2+1,o.y2+1],[o.x1,o.y2+1]]){pts.push(iso(a,b));pts.push(iso(a+k*.42,b-k*.32));}const hl=hull(pts);ctx.beginPath();ctx.moveTo(hl[0][0],hl[0][1]);for(const p of hl)ctx.lineTo(p[0],p[1]);ctx.closePath();ctx.fill();}
@@ -831,9 +835,19 @@ function roofSigns(b,t,front){const h=b.h,ins=.32;
   const pw=tw+22,x0=(Wp-pw)/2,ph=fs+11,pb=-8,pt=pb-ph;
   ctx.fillStyle='#2c2824';for(const u of[x0+10,x0+pw/2-1.5,x0+pw-13]){ctx.fillRect(u,pb,3,8);}
   if(!front){ctx.fillStyle='#24211e';ctx.fillRect(x0,pt,pw,ph);ctx.strokeStyle='#3e3934';ctx.lineWidth=2;ctx.strokeRect(x0,pt,pw,ph);ctx.lineWidth=1.2;ctx.beginPath();for(let u=x0;u<x0+pw-1;u+=ph){ctx.moveTo(u,pb);ctx.lineTo(Math.min(u+ph,x0+pw),pt);}ctx.stroke();ctx.lineWidth=1;ctx.restore();continue;}
-  ctx.fillStyle='#1c1814';ctx.fillRect(x0,pt,pw,ph);ctx.strokeStyle='#8a6a3a';ctx.lineWidth=2;ctx.strokeRect(x0,pt,pw,ph);ctx.lineWidth=1;
-  ctx.textBaseline='alphabetic';ctx.save();ctx.shadowColor='#ffcf7a';ctx.shadowBlur=8;ctx.fillStyle='#ffe2a8';ctx.fillText(tx,x0+11,pb-6);ctx.restore();
-  for(let i=0;i<pw-6;i+=9){circ(x0+4+i,pt+3,1.2,'#ffd27a');circ(x0+4+i,pb-2.5,1.2,'#ffd27a');}
+  /* weathered: sagging panel, peeling paint, rust runs, dead bulbs, a few dark or flickering letters, one hanging letter */
+  const kc=k.charCodeAt(0),H=(i,j)=>hash(b.id*17+kc,i,j);ctx.save();ctx.translate(x0+pw/2,pb);ctx.rotate((H(1,1)-.5)*.05);ctx.translate(-(x0+pw/2),-pb);
+  ctx.fillStyle='#1c1814';ctx.beginPath();const cut=6+H(2,2)*5;ctx.moveTo(x0,pt);ctx.lineTo(x0+pw-cut,pt);ctx.lineTo(x0+pw,pt+cut);ctx.lineTo(x0+pw,pb);ctx.lineTo(x0,pb);ctx.closePath();ctx.fill();
+  for(let j=0;j<7;j++){const u=x0+H(j,3)*(pw-10),w=4+H(j,4)*10,hh=3+H(j,5)*(ph-6);ctx.fillStyle=j%2?'rgba(90,70,50,.35)':'rgba(40,32,24,.5)';ctx.fillRect(u,pt+H(j,6)*(ph-hh),w,hh);}
+  ctx.strokeStyle='#7a5a32';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x0,pb);ctx.lineTo(x0,pt);ctx.lineTo(x0+pw*(.45+H(3,3)*.2),pt);ctx.moveTo(x0+pw*(.72+H(4,4)*.1),pt);ctx.lineTo(x0+pw-cut,pt);ctx.moveTo(x0+pw,pt+cut+3);ctx.lineTo(x0+pw,pb);ctx.lineTo(x0+pw*.3,pb);ctx.stroke();ctx.lineWidth=1;
+  ctx.textBaseline='alphabetic';let cx=x0+11;const hang=1+Math.floor(H(5,5)*(tx.length-2));
+  for(let i=0;i<tx.length;i++){const ch=tx[i],cw=ctx.measureText(ch).width;if(ch!==' '){const r=H(i,8);let st=r<.2?'dead':r<.28?'flick':'lit';if(i===hang)st='dead';if(st==='flick'&&Math.sin(t*9+i*3)+Math.sin(t*2.3+i)<-.4)st='dead';
+    ctx.save();if(i===hang){ctx.translate(cx,pb-6-fs*.75);ctx.rotate(.32);ctx.translate(-cx,-(pb-6-fs*.75)+2);}
+    if(st==='dead'){ctx.fillStyle='#6e5c3e';ctx.fillText(ch,cx,pb-6);}else{ctx.shadowColor='#ffcf7a';ctx.shadowBlur=st==='flick'?4:7;ctx.fillStyle=st==='flick'?'#e8c890':'#ffe2a8';ctx.fillText(ch,cx,pb-6);}ctx.restore();}
+   cx+=cw;}
+  for(let i=0,n=0;i<pw-6;i+=9,n++){for(const[yy,row]of[[pt+3,0],[pb-2.5,1]]){const r=H(n,10+row);if(r<.3)continue;circ(x0+4+i,yy,1.2,r<.45?'#4a3e2a':'#ffd27a');}}
+  ctx.restore();
+  for(let j=0;j<4;j++){const u=x0+8+H(j,12)*(pw-16),len=4+H(j,13)*7;ctx.fillStyle='rgba(120,62,30,.55)';ctx.fillRect(u,pb-1,1.5,len);ctx.fillStyle='rgba(120,62,30,.3)';ctx.fillRect(u+1.5,pb-1,1,len*.6);}
   const dk=(f.k+1)/2;ctx.fillStyle='rgba(12,12,30,'+(.18*dk).toFixed(3)+')';ctx.fillRect(x0,pt,pw,ph);
   ctx.restore();}}
 function drawBuilding(b,t){const h=b.h;
@@ -2165,7 +2179,7 @@ function renderAll(){renderInv();if(shopOpen)renderShop();save();}
 function openShop(key){shop=SHOPS[key];shopOpen=true;document.getElementById('shopname').textContent=shop.name;shopEl.classList.add('open');setTab('inv');renderShop();chat(shop.hello);}
 function closeShop(){shopOpen=false;shop=null;shopEl.classList.remove('open');}
 document.getElementById('shopx').onclick=closeShop;
-const BUILD='0.101',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
+const BUILD='0.102',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
 
 /* ---------- save backup: download / restore ---------- */
 {const fin=document.createElement('input');fin.type='file';fin.accept='.json,application/json';fin.style.display='none';document.body.appendChild(fin);
@@ -2340,7 +2354,7 @@ function storyDone(name,rewards,who){const ov=document.createElement('div');ov.i
 const RUTH_LOOK={skin:'#d8b8a0',hair:'long',hairC:'#3a3a40',beard:'none',beardC:'#000000',top:'blazer',topC:'#5a5a60',top2:'#e8e4dc',legs:'chinos',legC:'#3a3a40',shoes:'boots',shoeC:'#1a1a1a',hat:'beanie',hatC:'#3a3a40',chain:0,shades:0};
 const JUNE_LOOK={skin:'#e0bc9a',hair:'long',hairC:'#6a4a2a',beard:'none',beardC:'#000000',top:'puffer',topC:'#3a4a5a',top2:'#6a9ab0',legs:'trackp',legC:'#5a8aa0',shoes:'sneakers',shoeC:'#e8e4dc',hat:'none',hatC:'#1e1e22',chain:0,shades:0};
 const STFIN={crook:2,rts:3,brass:3,thread:4,sanct:4,fence:4};
-const RTS_CANS=[[7,33,'ltrwen','Under the coffee grounds: an envelope, water-stained, addressed to the Golden Lantern.'],[19,20,'ltrdee','A postcard, face down. Palm trees. Addressed to Ida.'],[13,27,'ltrman','A stiff envelope with a window. Lucky Pawn, attention Manny.'],[21,27,'ltrsab','Hand-addressed. No street number. Just a name and Sable City.']];
+const RTS_CANS=[[7,33,'ltrwen','Under the coffee grounds: an envelope, water-stained, addressed to the Golden Lantern.'],[19,20,'ltrdee','A postcard, face down. Palm trees. Addressed to Ida.'],[14,27,'ltrman','A stiff envelope with a window. Lucky Pawn, attention Manny.'],[20,27,'ltrsab','Hand-addressed. No street number. Just a name and Sable City.']];
 const GARDEN={x1:2,x2:5,y1:11,y2:13};
 let juneOn=0;
 const sayR=t=>({who:'ruth',text:t}),sayM=t=>({who:'manny',text:t}),sayD=t=>({who:'dee',text:t}),sayJ=t=>({who:'june',text:t}),sayW=t=>({who:'wen',text:t}),sayY=t=>({who:'you',text:t});
