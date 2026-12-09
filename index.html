@@ -418,7 +418,7 @@ const WARM=[{x:66.5,y:21.5,z:20,r:3.4,k:'fire'},{x:83.5+.36,y:65.5,z:58,r:3.2,k:
   if(bulb){const[cx,cy,r]=bulb;for(let y=Math.floor(cy-r-2);y<=cy+r+2;y++)for(let x=Math.floor(cx-r-2);x<=cx+r+2;x++){const d=Math.hypot(x+.5-cx,y+.5-cy);if(d<=r+1&&soft(T(x,y)))setT2(x,y,SIDE);if(d<=r&&(soft(T(x,y))||T(x,y)===SIDE))setT2(x,y,ROAD);}}};
  lane([[-12,21.5],[-12.4,16],[-14,11.8],[-18,9.6],[-24,10.4],[-29.5,9.8]],[-32,10,2.6]);
  /* a strip of woods, 3 tiles deep, behind the Golden Lantern and St Agnes */
- for(let y=0;y<=20;y++)for(let x=-3;x<=-1;x++){const i=ix(x,y),h=hash(x,y,961),k=hash(x,y,962);block[i]=0;if(h<(x===-2?.42:.26))prop(k<.14?'bare':k<.36?'bush':'tree',x,y,k>=.14&&k<.36?{name:'Brush',h:22,ex:'Brush growing between the trees.'}:{name:'Tree',ex:'A loose line of trees between the shops and the houses behind them.'});}
+ for(let y=0;y<=20;y++)for(let x=-3;x<=-1;x++){const i=ix(x,y),h=hash(x,y,961),k=hash(x,y,962);block[i]=0;if(h<(x===-2?.68:.48))prop(k<.14?'bare':k<.36?'bush':'tree',x,y,k>=.14&&k<.36?{name:'Brush',h:22,ex:'Brush growing between the trees.'}:{name:'Tree',ex:'A loose line of trees between the shops and the houses behind them.'});}
  /* houses, two-family and three-family homes; a few stand empty */
  const ST=[{house:1,noAC:1,h:58,siding:1,wall:'#9aaab4',roof:'#454a50',rh:24,dc:'#7a2a22',name:'House',ex:'A low ranch house. The curtains are drawn.'},
   {house:1,noAC:1,h:104,floors:2,brick:1,wall:'#8a4a3a',roof:'#3a3836',hip:1,rh:30,trim:'#e8e2d4',dc:'#2a3a2a',name:'House',ex:'A brick two-story house. The porch light is on.'},
@@ -2257,7 +2257,7 @@ function renderAll(){renderInv();if(shopOpen)renderShop();save();}
 function openShop(key){shop=SHOPS[key];shopOpen=true;document.getElementById('shopname').textContent=shop.name;shopEl.classList.add('open');setTab('inv');renderShop();chat(shop.hello);}
 function closeShop(){shopOpen=false;shop=null;shopEl.classList.remove('open');}
 document.getElementById('shopx').onclick=closeShop;
-const BUILD='0.118',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
+const BUILD='0.119',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
 
 /* ---------- save backup: download / restore ---------- */
 {const fin=document.createElement('input');fin.type='file';fin.accept='.json,application/json';fin.style.display='none';document.body.appendChild(fin);
