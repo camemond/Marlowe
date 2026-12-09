@@ -190,7 +190,7 @@ fillT(9,21,11,27,ROAD);
 fillT(14,12,29,20,PLAZA);fillT(20,10,22,11,PLAZA);fillT(18,5,24,7,PLAZA);fillT(21,8,21,9,PLAZA);   // the square + path to the hall
 fillT(32,0,34,43,WATER);fillT(32,21,34,27,BRIDGE);  // canal + bridge
 fillT(2,11,5,13,SOIL);                               // community garden
-fillT(13,33,29,33,LOT);fillT(21,28,22,32,LOT);fillT(23,34,30,38,LOT); // alleys + parking lot
+fillT(13,33,29,33,LOT);fillT(21,28,22,32,LOT);fillT(23,34,29,38,LOT);fillT(30,34,30,38,SIDE);fillT(29,25,29,32,LOT); // alleys + parking lot
 
 const PAL={[WILD]:[38,48,30],[OLDRD]:[60,60,62],[SFLOOR]:[176,176,168],[TFLOOR]:[122,88,58],[BFLOOR]:[214,208,196],[CFLOOR]:[78,72,66],[CARPET]:[104,34,32],[KFLOOR]:[132,72,58],[VOID]:[20,19,15],[GRASS]:[92,106,60],[DIRT]:[118,102,72],[SIDE]:[150,146,136],[ROAD]:[70,70,74],[PLAZA]:[142,124,106],[WATER]:[48,78,80],[BRIDGE]:[96,100,106],[LOT]:[84,81,77],[SOIL]:[88,64,44],[GRAVEL]:[116,110,100]};
 const AMP={[WILD]:12,[OLDRD]:9,[SFLOOR]:5,[TFLOOR]:12,[BFLOOR]:4,[CFLOOR]:10,[CARPET]:9,[KFLOOR]:10,[VOID]:0,[GRASS]:18,[DIRT]:12,[SIDE]:8,[ROAD]:6,[PLAZA]:14,[WATER]:4,[BRIDGE]:6,[LOT]:9,[SOIL]:8,[GRAVEL]:12};
@@ -228,18 +228,18 @@ const NAMES={lamp:'Streetlamp',tree:'Tree',bare:'Dead tree',bench:'Bench',trash:
 const HGT={lamp:72,tree:62,bare:58,bench:20,trash:20,dumpster:28,hydrant:16,mailbox:26,newsbox:18,payphone:44,busstop:56,cone:14,crate:20,pallet:8,tire:8,cart:16,keepout:34,car:34,blocks:30,hatch:32,manny:52,barrel:34,wen:50,cloth:40,recycle:24,junk:20,workbench:24,scrap:16,bike:22,panel:30,spikes:10,pipes:18,ray:50,kcook:50,tub:20,board:26,fbox:22,freezer:26,stove:28,sink:26,kdoor:36,sacks:16,cat:16,fence:16,pew:24,altar:30,bucket:12,plaster:4,jersey:22,rubble:14,rclosed:40,rack:42,shelf:46,counter:30,bmirror:60,bchair:40,wbench:24,bsink:22,tmirror:56,manq:52,bpole:42,dee:50,lou:50,cfence:34,spile:46,carstack:32,bstop:18,ysign:52,rpile:16,mbot:52,mcan:52,cooler:56,stable:28,jbin:30,fcrate:22,xdoor:54,dale:50,dcase:30,grack:48,tvstack:44,rtable:20,rchair:26,hlantern:4,ftank:38,gondola:34,loco:46,rcrate:20,dshelf:40,dbag:16,sewm:30,mrack:42,zsign:58};
 function prop(type,x,y,o){if(OFS[0]||OFS[1]){x+=OFS[0];y+=OFS[1];if(o){if(o.x2!==undefined)o.x2+=OFS[0];if(o.y2!==undefined)o.y2+=OFS[1];}}return add(Object.assign({kind:'p',type,x1:x,y1:y,name:NAMES[type],ex:EX[type],h:HGT[type]},o||{}));}
 
-[[3,21],[14,21],[19,21],[24,21],[29,21],[3,25],[13,25],[22,25],[29,25],[8,3],[12,9],[8,14],[12,31],[8,36],[30,6],[30,15],[30,33],[14,12],[29,12],[14,20],[29,20],[36,25]].forEach(([x,y],i)=>prop('lamp',x,y,i===3?{flicker:1,ex:'This one flickers. Nobody has come to fix it.'}:{}));
+[[3,21],[14,21],[19,21],[24,21],[29,21],[3,25],[13,25],[22,25],[30,25],[8,3],[12,9],[8,14],[12,31],[8,36],[30,6],[30,15],[30,33],[14,12],[29,12],[14,20],[29,20],[36,25]].forEach(([x,y],i)=>prop('lamp',x,y,i===3?{flicker:1,ex:'This one flickers. Nobody has come to fix it.'}:{}));
 [[16,16,1],[27,16,1],[17,10],[25,10],[14,1],[19,0],[24,1],[28,2],[39,2],[1,23-0],[38,12,0,1],[35,30,0,1],[39,36],[13,5],[26,0]].forEach(([x,y,pl,bare])=>{if(block[y*N+x]||tile[y*N+x]===ROAD)return;prop(bare?'bare':'tree',x,y,{planter:!!pl});});
 [[17,14],[25,14],[17,18],[25,18],[31,10],[31,35]].forEach(([x,y])=>prop('bench',x,y));
 [[16,21],[19,20],[26,26],[13,27]].forEach(([x,y])=>prop('trash',x,y));
-prop('dumpster',22,34,{face:'E'});prop('dumpster',29,34);
+prop('dumpster',22,34,{face:'E'});
 prop('hydrant',12,20);prop('hydrant',8,26);prop('trash',2,33);prop('pallet',5,34);
 const BLOCK_MSG='The road east is blocked. Concrete barriers and rubble. No way through, not yet.';
 for(let y=21;y<=27;y++)prop('jersey',39,y,{blockade:1,ex:'Concrete barriers across the road east. Someone sprayed SABLE on one, with an arrow. Someone else crossed it out.'});
 [[38,21],[38,23]].forEach(([x,y])=>prop('rubble',x,y,{blockade:1,ex:'Broken concrete and bent rebar, dumped in front of the barriers.'}));
 prop('rclosed',38,25,{blockade:1,ex:'ROAD CLOSED. The sign is bent nearly in half.'});
 prop('mailbox',12,16);prop('newsbox',24,27);prop('payphone',25,27);prop('busstop',21,21);
-prop('cone',26,35);prop('cone',30,37);prop('cone',15,22,{block:false});
+prop('cone',26,35);prop('cone',15,22,{block:false});
 prop('crate',7,30);prop('pallet',7,31);prop('tire',7,38);prop('cart',30,32);prop('keepout',35,18);
 prop('car',23,37,{y2:38});prop('blocks',28,37,{y2:38});prop('qcar',26,33,{y2:34,name:'Old sedan',ex:'A two-tone sedan parked nose-in behind the Kwik Stop. It is in far better shape than the wrecks around it, and locked tight.'});prop('hatch',4,24,{x2:5});
 prop('cat',17,27,{block:false});
@@ -1773,7 +1773,7 @@ function footprint(o){if(o.kind==='npc')return[o.tx,o.ty,o.tx,o.ty];if(o.kind===
 const TREES={
  dale:o=>daleTalk(o),
  dee:o=>deeGreet(),
- ray:o=>{if(rayStory())return;const T=tourScenes(),go=(k)=>()=>runScenes(T[k].concat(T.outro.slice(0,0)));dialog([ray(pickLine(pName()?(story.rts.st===3?['Still got that last letter, '+pName()+'. Waiting on the road to open.','Back again, '+pName()+'.']:['Back again, '+pName()+'.','Need a hand, '+pName()+'?','Good to see you, '+pName()+'.']):story.rts.st===3?['Still got that last letter. Waiting on the road to open.','Back again.']:['You look lost.','Need a hand?','Back again.'])),{who:'you',opts:[...rayOpts(),['Show me around again.',()=>dialog([ray(pickLine(['Where do you want to start?','What do you want to see?'])),{who:'you',title:'SHOW ME AROUND',opts:[['The whole tour.',()=>runScenes([].concat(T.basics,T.fishcook,T.fight,T.gather,T.make,T.outro,T.east))],['The bank and the pawn shop.',go('basics')],['Fishing and cooking.',go('fishcook')],['Fighting, nerve and the chapel.',go('fight')],['Rummaging and salvage.',go('gather')],['Fabrication and crafting.',go('make')],["What's past the barricade?",go('east')],['Never mind.',()=>{}]]}])]]}]);},
+ ray:o=>{if(rayStory())return;const T=tourScenes(),go=(k)=>()=>runScenes(T[k].concat(T.outro.slice(0,0)));dialog([ray(story.fence.st===0&&starterDone()?"Hm? Oh. Didn't see you there.":pickLine(pName()?(story.rts.st===3?['Still got that last letter, '+pName()+'. Waiting on the road to open.','Back again, '+pName()+'.']:['Back again, '+pName()+'.','Need a hand, '+pName()+'?','Good to see you, '+pName()+'.']):story.rts.st===3?['Still got that last letter. Waiting on the road to open.','Back again.']:['You look lost.','Need a hand?','Back again.'])),{who:'you',opts:[...rayOpts(),['Show me around again.',()=>dialog([ray(pickLine(['Where do you want to start?','What do you want to see?'])),{who:'you',title:'SHOW ME AROUND',opts:[['The whole tour.',()=>runScenes([].concat(T.basics,T.fishcook,T.fight,T.gather,T.make,T.outro,T.east))],['The bank and the pawn shop.',go('basics')],['Fishing and cooking.',go('fishcook')],['Fighting, nerve and the chapel.',go('fight')],['Rummaging and salvage.',go('gather')],['Fabrication and crafting.',go('make')],["What's past the barricade?",go('east')],['Never mind.',()=>{}]]}])]]}]);},
  wen:o=>{if(rtsDeliver('wen'))return;if(wenLocked()){crookTalk();return;}const sl=countItem('slip'),greet=(pName()?pName()+'. ':'')+(job?'You have my order. '+job.have+' of '+job.need+' '+fName(job.fish)+'.':pickLine(['What do you want.','Busy. Talk fast.','You again.'])),wh=jobHint('wen',lvl('fishing')<20||lvl('cooking')<20,[...(lvl('fishing')<20?[{who:'wen',text:'Get better at fishing. Fishing 20, then I give you orders.'}]:[]),...(lvl('cooking')<20?[{who:'wen',text:'Learn to cook properly. Cooking 20, maybe I let you in my kitchen.'}]:[])]);
   const opts=[[job?'About your fish order.':'I want fishing work.',()=>{const said=capture(wenWork);dialog((said.length?said:['...']).map(t=>({who:'wen',text:t})));}],
    ['I want kitchen work.',()=>{if(lvl('cooking')<20)dialog([{who:'wen',text:'Kitchen is for workers. Come back at Cooking 20.'}]);else dialog([{who:'wen',text:'Fine. Inside.'}],enterKitchen);}],
@@ -2056,7 +2056,7 @@ function renderAll(){renderInv();if(shopOpen)renderShop();save();}
 function openShop(key){shop=SHOPS[key];shopOpen=true;document.getElementById('shopname').textContent=shop.name;shopEl.classList.add('open');setTab('inv');renderShop();chat(shop.hello);}
 function closeShop(){shopOpen=false;shop=null;shopEl.classList.remove('open');}
 document.getElementById('shopx').onclick=closeShop;
-const BUILD='0.85',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
+const BUILD='0.86',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
 
 /* ---------- save backup: download / restore ---------- */
 {const fin=document.createElement('input');fin.type='file';fin.accept='.json,application/json';fin.style.display='none';document.body.appendChild(fin);
@@ -2233,7 +2233,7 @@ const nmd=(named,plain)=>pName()?named.replace(/\$N/g,pName()):plain;
 function syncName(){HEADN.you=pName()?pName().toUpperCase():'YOU';}
 const hasBandana=()=>countItem('bandana')>0||(equip.head&&equip.head.id==='bandana');
 const bankHas=id=>bank.some(b=>b&&b.id===id);
-function applyStoryVis(){const set=(sc,type,hid)=>{const S=SC[sc];if(!S)return;const o=S.objs.find(q=>q.type===type);if(!o)return;o.hidden=hid?1:0;if(o.block!==false){const v=hid?0:1;for(let y=o.y1;y<=o.y2;y++)for(let x=o.x1;x<=o.x2;x++){S.block[y*N+x]=v;if(scene===sc)block[y*N+x]=v;}}};
+function applyStoryVis(){try{const r=(SC.world?SC.world.objs:objs).find(o=>o.type==='ray');if(r)r.talk=starterDone()?["Hm? Oh. Didn't see you there."]:['You look lost.'];}catch(_){}const set=(sc,type,hid)=>{const S=SC[sc];if(!S)return;const o=S.objs.find(q=>q.type===type);if(!o)return;o.hidden=hid?1:0;if(o.block!==false){const v=hid?0:1;for(let y=o.y1;y<=o.y2;y++)for(let x=o.x1;x<=o.x2;x++){S.block[y*N+x]=v;if(scene===sc)block[y*N+x]=v;}}};
  set('world','ruth',story.sanct.st>=2);set('world','mailbin',story.rts.st<3);set('thrift','june',!juneOn);}
 function stChange(){save();renderStory();applyStoryVis();}
 function giveOrDrop(id,n){if(ITEMS[id].stack&&countItem(id)){addItem(id,n);return;}for(let k=0;k<(ITEMS[id].stack?1:n);k++){if(freeSlots()>0)addItem(id,ITEMS[id].stack?n:1);else ground.push({id,n:ITEMS[id].stack?n:1,x:player.tx,y:player.ty,sc:scene});}renderInv();}
@@ -2408,7 +2408,7 @@ const RAY_GEAR=[ray('Brass knuckles. Two brass. There\'s a pile of old brass pip
  ray('And ammunition. Steel nuts are the best you can make. One steel makes fifteen at Manny\'s bench. Bring as many as you can carry. More than you think.'),
  ray("Same with food. Cook the best fish you can and fill your pockets. Nobody's selling sandwiches out there."),
  ray('Needles, thread and hammers are all at Lucky Pawn.')];
-function fenceOffer(){dialog([{who:'you',text:"You look like something's on your mind."},ray("That obvious? Sit down a minute."),ray("Couple nights now I've been up late. Can't sleep, so I watch the street. Past the fence, out in the trees on Old Sable Road, there's smoke. Thin, but it's there. Every night."),ray("Nobody's lived out there in years. But somebody is keeping a fire going."),ray('You remember that last letter. The one addressed to "Pop" in Sable City. I\'ve been carrying it since the road closed. Never figured I\'d get the chance.'),ray("If somebody can live out there, somebody can get through. And if they can, so can that letter."),ray("I'm too old to walk that road. You're not. Will you hear me out?"),
+function fenceOffer(){dialog([{who:'you',text:"Your eyes have been glued to that forest for days. What's going on?"},ray("That obvious? Sit down a minute."),ray("Couple nights now I've been up late. Can't sleep, so I watch the street. Past the fence, out in the trees on Old Sable Road, there's smoke. Thin, but it's there. Every night."),ray("Nobody's lived out there in years. But somebody is keeping a fire going."),ray('You remember that last letter. The one addressed to "Pop" in Sable City. I\'ve been carrying it since the road closed. Never figured I\'d get the chance.'),ray("If somebody can live out there, somebody can get through. And if they can, so can that letter."),ray("I'm too old to walk that road. You're not. Will you hear me out?"),
  {who:'you',opts:[["I'll hear you out.",fenceList],['Not right now, Ray.',()=>dialog([ray("Fair enough. The smoke's not going anywhere. Neither am I.")])]]}]);}
 function fenceList(){dialog([ray("Here's the thing. That road isn't safe, and I won't send you out there in a hoodie with your fists up."),
  ray("First, you need to know this town. Work one job for everybody who hires. Mr. Wen's fish orders and his kitchen. Dale's returns at Kwik Stop. Manny's scrap runs and his repair bench. Ida's mending at the Calloway. One hand-in each."),
@@ -2422,7 +2422,7 @@ function fenceMissing(){const m=[];const F=story.fence;
  if(!m.length)return[ray("That's everything. Go see Mr. Wen.")];
  const out=m.slice(0,4);if(m.length>4)out.push(ray('And '+(m.length-4)+' more. It\'s all on the list.'));return out;}
 function fenceRayOpts(){const F=story.fence;
- if(F.st===0&&starterDone())return[["You look like something's on your mind.",fenceOffer]];
+ if(F.st===0&&starterDone())return[["Your eyes have been glued to that forest for days. What's going on?",fenceOffer]];
  if(F.st>=3)return[['About the road.',()=>dialog([ray(pickLine(['Smoke again last night. Same spot.','Letter\'s still in my coat.'])),ray('Wen made you that helmet? Then you\'re ready. I can see it.'),ray("But today isn't the day. Maybe tomorrow.")])]];
  if(F.st>=1){const o=[['Go over the list again.',()=>dialog([ray("All right. The gear, piece by piece."),...RAY_GEAR])],['What am I missing?',()=>dialog(fenceMissing())]];
   if(!countItem('rlist')&&!bankHas('rlist'))o.push(['I lost the list.',()=>dialog([ray('Lucky I write twice. Here.'),{who:'narr',text:'Ray hands you another copy.'}],()=>{giveOrDrop('rlist',1);renderInv();})]);
