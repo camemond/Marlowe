@@ -34,7 +34,8 @@ Marlowe is Cam's isometric crime-sim game inspired by Old School RuneScape. The 
 - The Hole in the Fence walkthrough: project `6dd3ad87-4e95-4a9c-9657-d2df3e1e5418`.
 - Road to Sable City design doc (fence storyline background).
 
-## Where things stand (0.108)
+## Where things stand (0.109)
+- **Done in 0.109:** Report a bug moved into the Settings window (`#setbug`). It clicks the hidden `#bugb`, which still holds the bug-report handler.
 - **Done in 0.108:**
   - The chop shop office can be entered. The post-build re-block of Sal's footprint now skips it when `cs.wi` is set.
   - Waiting chairs (`wbench`, rot W) stand with their backs to the front (west) wall. Sal stands at (16,44) behind his desk (15,44-45) by the east wall.
