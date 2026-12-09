@@ -1728,7 +1728,7 @@ const aName=id=>{const it=ITEMS[id],n=it.name.toLowerCase();return it.some?'some
 function nearRectAt(o,x,y){const x2=o.x2===undefined?o.x1:o.x2,y2=o.y2===undefined?o.y1:o.y2,dx=Math.max(o.x1-x,0,x-x2),dy=Math.max(o.y1-y,0,y-y2);return Math.max(dx,dy)<=1&&(dx||dy);}
 function reqPop(t){dialog([{who:'narr',title:'REQUIREMENTS',text:t}]);}
 function goJob(o,f){if(nearRectAt(o,player.tx,player.ty))f(o);else approach(o,()=>f(o));}
-function actOf(ho){return ho.go?(ho.go.verb||'Enter '):ho.type==='tub'?'Take-fish ':ho.type==='board'?'Gut-fish ':ho.type==='fbox'?'Box-fish ':ho.type==='kdoor'?'Leave ':ho.kitchen?'Enter-kitchen ':ho.node?NODES[ho.node].verb+' ':ho.wi?'Enter ':ho.make?'Use ':ho.bank?'Bank ':ho.rest?'Enter ':ho.calloway?'Visit ':ho.inst?'Enter ':ho.type==='rpile'?'Take-returns ':ho.type==='mbot'?'Feed-bottles ':ho.type==='mcan'?'Feed-cans ':ho.type==='spile'?'Gather-scrap ':ho.type==='stable'?'Sort-scrap ':ho.type==='fcrate'?'Hand-in ':ho.type==='xdoor'?(ho.to?'Open ':'Leave '):ho.type==='cooler'?'Search ':ho.type==='rcrate'?'Take-broken ':ho.type==='dshelf'?'Shelve ':ho.type==='dbag'?'Take-clothes ':ho.type==='sewm'?'Mend ':ho.type==='mrack'?'Hang-up ':(ho.type==='workbench'&&!ho.make&&hasBroken())?'Repair ':ho.wi?'Enter ':ho.type==='stair2'?(player.fl?'Climb-down ':'Climb-up '):ho.wiLou?'Haircut ':ho.wsit?'Sit ':ho.type==='widoor'?(ho.open?'Enter ':'Open '):ho.sit?'Sit ':ho.blockade?'Examine ':ho.kind==='npc'?'Attack ':ho.kind==='fs'?'Catch ':ho.kind==='gi'?'Take ':ho.head?'Talk-to ':ho.vendor?'Trade ':ho.talk?'Talk-to ':'Walk here ';}
+function actOf(ho){return ho.go?(ho.go.verb||'Enter '):ho.type==='qcar'?'Pick-lock ':ho.type==='tub'?'Take-fish ':ho.type==='board'?'Gut-fish ':ho.type==='fbox'?'Box-fish ':ho.type==='kdoor'?'Leave ':ho.kitchen?'Enter-kitchen ':ho.node?NODES[ho.node].verb+' ':ho.wi?'Enter ':ho.make?'Use ':ho.bank?'Bank ':ho.rest?'Enter ':ho.calloway?'Visit ':ho.inst?'Enter ':ho.type==='rpile'?'Take-returns ':ho.type==='mbot'?'Feed-bottles ':ho.type==='mcan'?'Feed-cans ':ho.type==='spile'?'Gather-scrap ':ho.type==='stable'?'Sort-scrap ':ho.type==='fcrate'?'Hand-in ':ho.type==='xdoor'?(ho.to?'Open ':'Leave '):ho.type==='cooler'?'Search ':ho.type==='rcrate'?'Take-broken ':ho.type==='dshelf'?'Shelve ':ho.type==='dbag'?'Take-clothes ':ho.type==='sewm'?'Mend ':ho.type==='mrack'?'Hang-up ':(ho.type==='workbench'&&!ho.make&&hasBroken())?'Repair ':ho.wi?'Enter ':ho.type==='stair2'?(player.fl?'Climb-down ':'Climb-up '):ho.wiLou?'Haircut ':ho.wsit?'Sit ':ho.type==='widoor'?(ho.open?'Enter ':'Open '):ho.sit?'Sit ':ho.blockade?'Examine ':ho.kind==='npc'?'Attack ':ho.kind==='fs'?'Catch ':ho.kind==='gi'?'Take ':ho.head?'Talk-to ':ho.vendor?'Trade ':ho.talk?'Talk-to ':'Walk here ';}
 const canAct=o=>!!o&&o.kind!=='pl'&&actOf(o)!=='Walk here ';
 function approach(o,fn){interact=null;if(shopOpen)closeShop();closePanes();action={type:'approach',o,fn};player.path=[];markObj(o);}
 function approachTick(){const a=action,o=a.o;if(nearRectAt(o,player.tx,player.ty)){if(player.route.length>1)return;action=null;player.path=[];a.fn();return;}const p=bfsTo(player.tx,player.ty,(x,y)=>nearRectAt(o,x,y));if(!p){chat("I can't reach that!");action=null;return;}player.path=p;}
@@ -1923,6 +1923,7 @@ function leftClick(mx,my){if(csit)return;const o=pickAt(mx,my);
  if(o&&o.kind==='b'&&o.calloway){callowayMenu(o);return;}
  if(o&&o.kind==='b'&&o.inst){walkTo(o.doorTile[0],o.doorTile[1]);interact={o,act:'inst'};markTile(o.doorTile[0],o.doorTile[1]);return;}
  if(o&&o.kind==='b'&&o.name==='Lucky Pawn'){walkTo(o.doorTile[0],o.doorTile[1]);interact={o,act:'inst'};o.inst='pawnfloor';markTile(o.doorTile[0],o.doorTile[1]);return;}
+ if(o&&o.type==='qcar'){goJob(o,lockOpen);return;}
  if(o&&o.type==='cooler'){walkTo(o.x1,o.y1+1);interact={o,act:'cooler'};markObj(o);return;}
  if(o&&['rpile','mbot','mcan','spile','stable','fcrate'].includes(o.type)){if(nearRectAt(o,player.tx,player.ty))jobStart(o);else approach(o,()=>jobStart(o));return;}
  if(o&&(['rcrate','dshelf','dbag','sewm','mrack'].includes(o.type)||(o.type==='workbench'&&!o.make&&hasBroken()))){if(nearRectAt(o,player.tx,player.ty))jobStart2(o);else approach(o,()=>jobStart2(o));return;}
@@ -1939,6 +1940,7 @@ function openMenu(mx,my){const o=pickAt(mx,my),opts=[];menuO=o;
  if(useSel!==null&&o)opts.push(['Use '+ITEMS[inv[useSel].id].name+' -> ',o.kind==='gi'?{t:o.name,c:'or'}:o.talk?{t:o.name,c:'ye'}:o.name,()=>useOn(o)]);
  if(o&&['rcrate','dshelf','dbag','sewm','mrack','workbench'].includes(o.type)&&!(o.type==='workbench'&&o.make))opts.push([{rcrate:'Take-broken ',dshelf:'Shelve ',dbag:'Take-clothes ',sewm:'Mend ',mrack:'Hang-up ',workbench:'Repair '}[o.type],o.name,()=>{if(o.type==='workbench'&&!hasBroken()){chat('You have nothing to repair. Take broken goods from the crate.');return;}goJob(o,jobStart2);}]);
  if(o&&['rpile','mbot','mcan','spile','stable','fcrate'].includes(o.type))opts.push([{rpile:'Take-returns ',mbot:'Feed-bottles ',mcan:'Feed-cans ',spile:'Gather-scrap ',stable:'Sort-scrap ',fcrate:'Hand-in '}[o.type],o.name,()=>goJob(o,jobStart)]);
+ if(o&&o.type==='qcar')opts.push(['Pick-lock ',o.name,()=>goJob(o,lockOpen)]);
  if(o&&o.sit)opts.push(['Sit ',o.name,()=>{walkTo(o.sx,o.sy);interact={o,act:'csit'};}]);
  if(o&&o.kind==='b'&&o.inst)opts.push(['Enter ',o.name,()=>{walkTo(o.doorTile[0],o.doorTile[1]);interact={o,act:'inst'};}]);
  if(o&&o.type==='xdoor')opts.push([o.to?'Open ':'Leave ',o.name,()=>{const st=o.stand||[o.x1,o.y1-1];walkTo(st[0],st[1]);interact={o,act:'xleave'};}]);
@@ -2119,7 +2121,7 @@ function renderAll(){renderInv();if(shopOpen)renderShop();save();}
 function openShop(key){shop=SHOPS[key];shopOpen=true;document.getElementById('shopname').textContent=shop.name;shopEl.classList.add('open');setTab('inv');renderShop();chat(shop.hello);}
 function closeShop(){shopOpen=false;shop=null;shopEl.classList.remove('open');}
 document.getElementById('shopx').onclick=closeShop;
-const BUILD='0.96',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
+const BUILD='0.97',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
 
 /* ---------- save backup: download / restore ---------- */
 {const fin=document.createElement('input');fin.type='file';fin.accept='.json,application/json';fin.style.display='none';document.body.appendChild(fin);
@@ -2952,6 +2954,142 @@ function frame(now){dlgFrame(now);const dt=Math.min(.05,(now-last)/1000);last=no
  drawMini();requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 if(!tutDone)setTimeout(()=>{if(scene!=='world')leaveKitchen();camW.x=player.x;camW.y=player.y;startTutorial();},900);
+// Side-view lock screen (practice version on the old sedan). Draw code shared by renders and the game.
+const LKW=600,LKH=340;
+let LK=null;
+function lockBuild(){
+ let w=document.getElementById('lockw');if(w)return w;
+ w=document.createElement('div');w.id='lockw';
+ w.style.cssText='display:none;position:fixed;left:50%;bottom:54%;transform:translateX(-50%);z-index:65;width:min(600px,96vw);background:#2a241e;border:2px solid #6a5a48;border-radius:8px;box-shadow:0 0 0 2px #120f0a,0 8px 30px rgba(0,0,0,.7);overflow:hidden;cursor:pointer;touch-action:manipulation';
+ const c=document.createElement('canvas');c.id='lockc';c.width=LKW*2;c.height=LKH*2;c.style.cssText='display:block;width:100%;height:auto';
+ const x=document.createElement('button');x.textContent='✕';x.setAttribute('aria-label','Close');x.className='btn';
+ x.style.cssText='position:absolute;right:6px;top:6px;min-width:30px;height:26px;padding:0;font-size:13px';
+ w.append(c,x);document.body.appendChild(w);return w;
+}
+function lockLift(s,now){ // 0..30, 15 = shear line
+ if(s.frozen!=null)return s.frozen;
+ const t=(now-s.t0)/1000;return 15-15*Math.cos(2*Math.PI*t/s.period);
+}
+function lkRR(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
+function lockDraw(s,g,now){
+ const F=s.big?1.45:1,fnt=(b,px)=>(b?'bold ':'')+Math.round(px*F)+'px Verdana,sans-serif';
+ g.save();g.setTransform(2,0,0,2,0,0);
+ g.fillStyle='#2a241e';g.fillRect(0,0,LKW,LKH);
+ // header
+ g.fillStyle='#ff981f';g.font=fnt(1,15);g.textBaseline='middle';g.textAlign='left';
+ g.shadowColor='#000';g.shadowOffsetX=1;g.shadowOffsetY=1;
+ g.fillText(s.title,14,20);
+ g.fillStyle='#c8b890';g.font=fnt(1,11);g.textAlign='right';if(!s.big)g.fillText(s.tool,LKW-46,20);
+ g.shadowColor='transparent';
+ g.fillStyle='#6a5a48';g.fillRect(0,39,LKW,2);
+ // lock body
+ const bx=26,by=62,bw=412,bh=222;
+ let gr=g.createLinearGradient(0,by,0,by+bh);gr.addColorStop(0,'#d9b862');gr.addColorStop(1,'#93732c');
+ g.fillStyle=gr;lkRR(g,bx,by,bw,bh,14);g.fill();g.strokeStyle='#4a3818';g.lineWidth=3;g.stroke();
+ // plug
+ const py=192,ph=64;
+ gr=g.createLinearGradient(0,py,0,py+ph);gr.addColorStop(0,'#e2c474');gr.addColorStop(1,'#b8953e');
+ g.fillStyle=gr;lkRR(g,52,py,362,ph,30);g.fill();g.strokeStyle='#5a4420';g.lineWidth=2;g.stroke();
+ g.fillStyle='#2a2014';g.fillRect(60,py+22,344,16); // keyway
+ const SH=py; // shear line y
+ const L=s.lift; // current lift
+ const xs=[];for(let i=0;i<s.n;i++)xs.push(118+i*(250/(s.n-1)));
+ for(let i=0;i<s.n;i++){
+  const cx=xs[i],cw=34,x0=cx-cw/2;
+  g.fillStyle='#2e2414';g.fillRect(x0,84,cw,py+20-84);
+  const isSet=i<s.set,cur=i===s.set&&!s.open;
+  let lift=isSet?15:(cur?L:0);
+  if(s.drop&&s.drop.pins.includes(i)){lift=s.drop.lift;}
+  // spring
+  const top=88,drvTop=SH-70+15-lift-0; // driver top
+  g.strokeStyle='#9aa0a8';g.lineWidth=2;g.beginPath();
+  const sy0=top,sy1=drvTop-1,turns=6;
+  for(let k=0;k<=turns*2;k++){const yy=sy0+(sy1-sy0)*k/(turns*2);const xx=cx+(k%2?-10:10);k?g.lineTo(xx,yy):g.moveTo(cx,yy);}g.stroke();
+  // driver pin (steel)
+  const dTop=SH-55-lift+15-15,dBot=dTop+70; // driver bottom = SH+15-lift
+  const dB=SH+15-lift;
+  gr=g.createLinearGradient(x0,0,x0+cw,0);gr.addColorStop(0,'#c4c8ce');gr.addColorStop(.5,'#9ea3ab');gr.addColorStop(1,'#6e737b');
+  g.fillStyle=gr;lkRR(g,x0+4,dB-70,cw-8,70,4);g.fill();
+  // key pin (brass): sits on the pick when current, falls back when set
+  const kLift=isSet?0:lift,kT=SH+15-kLift;
+  gr=g.createLinearGradient(x0,0,x0+cw,0);gr.addColorStop(0,'#f0d27e');gr.addColorStop(1,'#b48c38');
+  g.fillStyle=gr;lkRR(g,x0+4,kT+1,cw-8,30,4);g.fill();
+  g.strokeStyle='#6a5020';g.lineWidth=1;g.stroke();
+  if(cur){g.strokeStyle='#ffd84a';g.lineWidth=2.5;lkRR(g,x0+3,dB-71,cw-6,72+31,5);g.stroke();
+   g.fillStyle='#ffd84a';g.beginPath();g.moveTo(cx-8,66);g.lineTo(cx+8,66);g.lineTo(cx,77);g.closePath();g.fill();}
+  if(isSet){g.strokeStyle='#5fd05a';g.lineWidth=3;g.beginPath();g.moveTo(cx-7,74);g.lineTo(cx-2,79);g.lineTo(cx+8,68);g.stroke();}
+  if(s.drop&&s.drop.pins.includes(i)){g.fillStyle='rgba(230,60,40,.35)';g.fillRect(x0,84,cw,py+20-84);}
+  if(s.open){g.strokeStyle='#5fd05a';g.lineWidth=3;g.beginPath();g.moveTo(cx-7,74);g.lineTo(cx-2,79);g.lineTo(cx+8,68);g.stroke();}
+ }
+ // shear line
+ g.strokeStyle='rgba(255,248,220,.85)';g.lineWidth=1.5;g.setLineDash([7,5]);g.beginPath();g.moveTo(40,SH);g.lineTo(bx+bw-12,SH);g.stroke();g.setLineDash([]);
+ // tension wrench (left)
+ g.fillStyle='#7d8188';g.fillRect(6,py+34,58,6);g.fillRect(58,py+24,6,16);
+ // hook pick (right), tip under current pin
+ const ci=Math.min(s.set,s.n-1),tipX=xs[ci],tipY=s.open?py+30:SH+15-L+31;
+ g.strokeStyle='#d0d4da';g.lineWidth=4;g.lineCap='round';g.beginPath();
+ g.moveTo(452,py+30);g.lineTo(tipX+22,py+32);g.quadraticCurveTo(tipX+4,py+32,tipX,Math.min(tipY,py+30));g.stroke();g.lineCap='butt';
+ g.fillStyle='#3a3c42';lkRR(g,440,py+22,40,16,4);g.fill();
+ // labels
+ g.fillStyle='rgba(40,28,10,.7)';g.font='10px Verdana,sans-serif';g.textAlign='center';
+ g.fillText('shear line',232,py+50);
+ // meter
+ const mx=476,mw=34,my=74,mh=196;
+ g.fillStyle='#ff981f';g.font=fnt(1,12);g.textAlign='center';
+ g.fillText(s.open?'Open':'Pin '+Math.min(s.set+1,s.n),mx+mw/2,my-12);
+ g.fillStyle='#16120d';lkRR(g,mx,my,mw,mh,5);g.fill();g.strokeStyle='#6a5a48';g.lineWidth=1.5;g.stroke();
+ const yOf=v=>my+mh-(v/30)*mh;
+ const gz=s.green;g.fillStyle='#2f7a34';g.fillRect(mx+2,yOf(15+gz),mw-4,yOf(15-gz)-yOf(15+gz));
+ g.fillStyle='#5fd05a';g.fillRect(mx+2,yOf(15+gz*.45),mw-4,yOf(15-gz*.45)-yOf(15+gz*.45));
+ if(!s.open){const myy=yOf(L);g.fillStyle=s.drop?'#ff5040':'#ffd84a';g.fillRect(mx-6,myy-2,mw+12,4);}
+ g.fillStyle='#a89878';g.font=fnt(0,10);g.fillText('green = set',mx+mw/2,my+mh+14);
+ // tension
+ if(s.tensionOn){
+  const tx=540,tw=20;g.fillStyle='#ff981f';g.font=fnt(1,12);g.fillText('Tension',tx+tw/2,my-12);
+  g.fillStyle='#16120d';lkRR(g,tx,my,tw,mh,4);g.fill();g.strokeStyle='#6a5a48';g.stroke();
+  const f=s.tension/s.tensionMax,fh=(mh-4)*f;g.fillStyle=f>.34?'#d08a30':'#d04a30';g.fillRect(tx+2,my+mh-2-fh,tw-4,fh);
+  g.fillStyle='#16120d';for(let k=1;k<s.tensionMax;k++){g.fillRect(tx+2,my+mh-2-(mh-4)*k/s.tensionMax-1,tw-4,2);}
+  g.fillStyle='#a89878';g.font=fnt(0,10);g.fillText(s.tension+' of '+s.tensionMax,tx+tw/2,my+mh+14);
+ }
+ // footer
+ g.fillStyle='#6a5a48';g.fillRect(0,296,LKW,2);
+ g.textAlign='left';g.font=fnt(1,12);
+ if(s.msg){g.fillStyle=s.msgCol||'#ff5040';g.fillText(s.msg,14,319);}
+ else{g.fillStyle='#4a3f30';lkRR(g,14,306,50*F,26,4);g.fill();g.strokeStyle='#120f0a';g.stroke();
+  g.fillStyle='#ffff00';g.textAlign='center';g.fillText('Click',14+25*F,319);
+  g.fillStyle='#e8dcc0';g.textAlign='left';g.font=fnt(0,12);g.fillText(s.big?'in the green':'when the marker is in the green',22+50*F,319);}
+ g.textAlign='right';g.fillStyle=s.open?'#5fd05a':'#9fd89a';g.font=fnt(1,12);
+ g.fillText(s.set+' of '+s.n+' set',LKW-14,319);
+ g.restore();
+}
+// Practice lock on the old sedan: unlimited tries, no tools or levels needed. A miss drops the last set pin.
+function lockOpen(o){
+ const w=lockBuild();
+ if(!w.dataset.wired){w.dataset.wired=1;
+  w.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(e.target.tagName==='BUTTON'){lockClose();return;}lockHit();});
+  addEventListener('keydown',e=>{if(!LK)return;if(e.key==='Escape'){lockClose();e.preventDefault();}else if(e.key===' '||e.key==='Enter'){lockHit();e.preventDefault();e.stopPropagation();}},true);}
+ interact=null;action=null;player.path=[];
+ const now=performance.now();
+ LK={o,title:"Old sedan · driver's door · Practice",tool:'Unlimited tries',n:4,set:0,lift:0,green:4,tensionOn:false,msg:null,drop:null,open:false,t0:now,period:1.5,until:0,raf:0,big:innerWidth<520};
+ w.style.display='block';chat('You crouch by the driver\'s door and work a pick into the lock.');
+ const loop=t=>{if(!LK)return;LK.raf=requestAnimationFrame(loop);
+  if(player.path.length||player.route.length>1||!nearRectAt(o,player.tx,player.ty)){lockClose();return;}
+  if(LK.until&&t>=LK.until){LK.until=0;LK.drop=null;LK.frozen=null;LK.t0=t;if(LK.open){LK.open=false;LK.set=0;}LK.msg=null;}
+  LK.big=innerWidth<520;LK.lift=lockLift(LK,t);lockDraw(LK,document.getElementById('lockc').getContext('2d'),t);};
+ LK.raf=requestAnimationFrame(loop);
+}
+function lockHit(){const s=LK;if(!s||s.until)return;const now=performance.now(),L=lockLift(s,now);
+ s.frozen=L;
+ if(Math.abs(L-15)<=s.green){s.set++;s.frozen=15;
+  if(s.set>=s.n){s.open=true;s.msg="The lock turns. The driver's door opens.";s.msgCol='#5fd05a';s.until=now+2200;chat("The lock turns and the sedan's door opens. You push it shut to try again.");}
+  else{s.frozen=null;s.t0=now;s.msg=null;}
+  return;}
+ const hi=L>15;
+ if(s.set>0){s.set--;s.drop={pins:[s.set],lift:0};s.msg=(hi?'Too far. ':'Not far enough. ')+'Pin '+(s.set+1)+' slipped back down.';}
+ else{s.drop={pins:[0],lift:0};s.msg=hi?'Too far. Try again.':'Not far enough. Try again.';}
+ s.msgCol='#ff5040';s.until=now+700;}
+function lockClose(){if(!LK)return;cancelAnimationFrame(LK.raf);LK=null;const w=document.getElementById('lockw');if(w)w.style.display='none';}
+
 }
 </script>
 </body></html>
