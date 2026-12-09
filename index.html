@@ -2121,7 +2121,7 @@ function renderAll(){renderInv();if(shopOpen)renderShop();save();}
 function openShop(key){shop=SHOPS[key];shopOpen=true;document.getElementById('shopname').textContent=shop.name;shopEl.classList.add('open');setTab('inv');renderShop();chat(shop.hello);}
 function closeShop(){shopOpen=false;shop=null;shopEl.classList.remove('open');}
 document.getElementById('shopx').onclick=closeShop;
-const BUILD='0.97',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
+const BUILD='0.98',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
 
 /* ---------- save backup: download / restore ---------- */
 {const fin=document.createElement('input');fin.type='file';fin.accept='.json,application/json';fin.style.display='none';document.body.appendChild(fin);
@@ -3062,7 +3062,7 @@ function lockDraw(s,g,now){
  g.fillText(s.set+' of '+s.n+' set',LKW-14,319);
  g.restore();
 }
-// Practice lock on the old sedan: unlimited tries, no tools or levels needed. A miss drops the last set pin.
+// Practice lock on the old sedan: unlimited tries, no tools or levels needed. A miss drops all the pins.
 function lockOpen(o){
  const w=lockBuild();
  if(!w.dataset.wired){w.dataset.wired=1;
@@ -3085,8 +3085,8 @@ function lockHit(){const s=LK;if(!s||s.until)return;const now=performance.now(),
   else{s.frozen=null;s.t0=now;s.msg=null;}
   return;}
  const hi=L>15;
- if(s.set>0){s.set--;s.drop={pins:[s.set],lift:0};s.msg=(hi?'Too far. ':'Not far enough. ')+'Pin '+(s.set+1)+' slipped back down.';}
- else{s.drop={pins:[0],lift:0};s.msg=hi?'Too far. Try again.':'Not far enough. Try again.';}
+ const had=s.set;s.drop={pins:Array.from({length:Math.max(1,had)},(_,i)=>i),lift:0};s.set=0;
+ s.msg=(hi?'Too far. ':'Not far enough. ')+(had?'The pins all dropped. Start again.':'Try again.');
  s.msgCol='#ff5040';s.until=now+700;}
 function lockClose(){if(!LK)return;cancelAnimationFrame(LK.raf);LK=null;const w=document.getElementById('lockw');if(w)w.style.display='none';}
 

@@ -34,6 +34,6 @@ Marlowe is Cam's isometric crime-sim game inspired by Old School RuneScape. The 
 - The Hole in the Fence walkthrough: project `6dd3ad87-4e95-4a9c-9657-d2df3e1e5418`.
 - Road to Sable City design doc (fence storyline background).
 
-## Where things stand (0.97)
-- **Done in 0.97:** practice lock on the old sedan behind the Kwik Stop (`qcar`). Left-click shows Pick-lock, the player walks over and `lockOpen(o)` opens `#lockw`. You click when the marker is in the green (`lockHit`). It has 4 pins and unlimited tries, with no tools, levels or XP; this is for Cam's testing only. A miss drops the last set pin. Walking away or pressing Esc closes it (`lockClose`). The drawing is `lockDraw(s,g,now)`. It still supports a tension bar (`tensionOn`) for story locks later. It is not in Ray's tour because it's a test feature.
+## Where things stand (0.98)
+- **Done in 0.97:** practice lock on the old sedan behind the Kwik Stop (`qcar`). Left-click shows Pick-lock, the player walks over and `lockOpen(o)` opens `#lockw`. You click when the marker is in the green (`lockHit`). It has 4 pins and unlimited tries, with no tools, levels or XP; this is for Cam's testing only. A miss drops all set pins (Cam's choice, 0.98). Walking away or pressing Esc closes it (`lockClose`). The drawing is `lockDraw(s,g,now)`. It still supports a tension bar (`tensionOn`) for story locks later. It is not in Ray's tour because it's a test feature.
 - **Later:** the Larceny skill, the second half of The Hole in the Fence (yard boss key ring, two crossed padlocks, cinematic option A where scrappers must not clip through the shipping container), and Innocent Lugumamu's boss mechanics.
