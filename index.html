@@ -261,7 +261,7 @@ prop('mailbin',7,34,{node:'mailbin',name:'Mail sorting bin',h:26,block:false,ex:
 const GUS_LOOK={skin:'#d8a882',hair:'buzz',hairC:'#9a9a94',beard:'stubble',beardC:'#9a9a94',top:'puffer',topC:'#5a6a3a',top2:'#4a5a2e',legs:'cargo',legC:'#4a4236',shoes:'boots',shoeC:'#3a2a1e',hat:'snap',hatC:'#c8b878',chain:0,shades:0},LENNY_LOOK={skin:'#c99a76',hair:'long',hairC:'#6a6a64',beard:'longb',beardC:'#7a7670',top:'puffer',topC:'#4a4a3a',top2:'#3a3a2e',legs:'cargo',legC:'#3a3226',shoes:'sneakers',shoeC:'#5a5248',hat:'beanie',hatC:'#5a2a24',chain:0,shades:0};
 prop('bedroll',30,8,{col:'#4a4a3a',block:false,name:'Bedroll',ex:'A bedroll on a flattened cardboard box. Lenny\'s spot.'});prop('lenny',31,9,{vendor:'lenny',name:'Lenny',h:50,talk:['Bottles a buck. Bricks two.','Canal gives, canal takes.','You want throwing stock, I got throwing stock.','Don\'t step on the bedroll.'],ex:'Lenny. He lives on the canal walk and sells what the city throws away.'});
 prop('ray',22,20,{head:'ray',name:'Ray',ex:'Ray. He carried mail on these streets for thirty years and knows every one of them.',talk:['You look lost.']});
-prop('wen',7,17,{head:'wen',vendor:'wen',talk:['What.','Busy.','No fish, no talk.','You want work? Fishing 20. Then ask.','Fresh fish only. Canal fish. Not that garbage from the store.']});
+prop('wen',7,18,{head:'wen',vendor:'wen',talk:['What.','Busy.','No fish, no talk.','You want work? Fishing 20. Then ask.','Fresh fish only. Canal fish. Not that garbage from the store.']});
 // garden fence
 for(let y=10;y<=14;y++)for(let x=1;x<=6;x++){if(!(y===10||y===14||x===1||x===6))continue;if(x===6&&y===12)continue;const s=[];
  if(y===10||y===14)s.push([Math.max(x,1.5),y+.5,Math.min(x+1,6.5),y+.5]);
@@ -2106,7 +2106,7 @@ function renderAll(){renderInv();if(shopOpen)renderShop();save();}
 function openShop(key){shop=SHOPS[key];shopOpen=true;document.getElementById('shopname').textContent=shop.name;shopEl.classList.add('open');setTab('inv');renderShop();chat(shop.hello);}
 function closeShop(){shopOpen=false;shop=null;shopEl.classList.remove('open');}
 document.getElementById('shopx').onclick=closeShop;
-const BUILD='0.92',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
+const BUILD='0.93',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
 
 /* ---------- save backup: download / restore ---------- */
 {const fin=document.createElement('input');fin.type='file';fin.accept='.json,application/json';fin.style.display='none';document.body.appendChild(fin);
@@ -2520,7 +2520,7 @@ let wenWalk=null;
 function wenSet(inside){const W=SC.world;const wo=W.objs.find(o=>o.type==='wen'&&!o.inn),lo=W.objs.find(o=>o.type==='wen'&&o.inn);
  if(inside){if(wo){W.objs.splice(W.objs.indexOf(wo),1);W.block[wo.y1*N+XO+wo.x1]=0;if(scene==='world'){const i=objs.indexOf(wo);if(i>=0)objs.splice(i,1);block[wo.y1*N+XO+wo.x1]=0;}}if(lo)lo.sh=0;}
  else{if(lo)lo.sh=1;}}
-function wenWalkIn(){const W=SC.world,o=W.objs.find(q=>q.type==='wen'&&!q.inn);if(!o||scene!=='world'){wenSet(true);return;}const path=[[7,18]];let i=0;
+function wenWalkIn(){const W=SC.world,o=W.objs.find(q=>q.type==='wen'&&!q.inn);if(!o||scene!=='world'){wenSet(true);return;}const path=[[7,17]];let i=0;
  const step=()=>{if(i>=path.length){o.fade=performance.now();setTimeout(()=>wenSet(true),700);return;}block[o.y1*N+XO+o.x1]=0;W.block[o.y1*N+XO+o.x1]=0;o.x1=o.x2=path[i][0];o.y1=o.y2=path[i][1];i++;setTimeout(step,600);};setTimeout(step,300);}
 
 /* ---------- appearance ---------- */
