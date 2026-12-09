@@ -143,7 +143,7 @@ const cv=document.getElementById('c');let ctx=cv.getContext('2d');
 const mini=document.getElementById('mini'),mctx=mini.getContext('2d');
 const hoverEl=document.getElementById('hover'),chatEl=document.getElementById('chat'),menuEl=document.getElementById('menu'),areaEl=document.getElementById('area');
 let W=0,H=0,DPR=1;
-let RSC=1;function resize(){DPR=Math.max(.75,Math.min(2,devicePixelRatio||1)*RSC);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';}
+let RSC=1;const MAXW=1440,MAXH=900;function baseDPR(){return Math.min(1,devicePixelRatio||1,MAXW/Math.max(1,innerWidth),MAXH/Math.max(1,innerHeight));}function resize(){DPR=Math.max(.5,baseDPR()*RSC);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';}
 addEventListener('resize',resize);resize();
 function hash(a,b,c){let h=(a*374761393+b*668265263+(c||0)*2246822519)|0;h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return(h>>>0)/4294967296;}
 let zoom=Math.min(1.5,Math.max(0.8,Math.min(W,H)/600));
@@ -1905,7 +1905,7 @@ function renderAll(){renderInv();if(shopOpen)renderShop();save();}
 function openShop(key){shop=SHOPS[key];shopOpen=true;document.getElementById('shopname').textContent=shop.name;shopEl.classList.add('open');setTab('inv');renderShop();chat(shop.hello);}
 function closeShop(){shopOpen=false;shop=null;shopEl.classList.remove('open');}
 document.getElementById('shopx').onclick=closeShop;
-const BUILD='0.72',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
+const BUILD='0.73',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
 
 /* ---------- save backup: download / restore ---------- */
 {const fin=document.createElement('input');fin.type='file';fin.accept='.json,application/json';fin.style.display='none';document.body.appendChild(fin);
@@ -2505,7 +2505,7 @@ function update(dt){const kr=(keysHeld.has('q')||keysHeld.has('arrowleft')?-1:0)
  if(scene==='world'){updatePigeons(dt);updateSpots(dt);}updateNpcs();if(action&&(action.type==='gather'||action.type==='make'||action.type==='kgut'||action.type==='kgrab')&&!player.path.length&&player.route.length<2&&Math.sin(performance.now()/180)>.97)player.punch=performance.now();
  for(let i=ground.length-1;i>=0;i--)if(ground[i].t&&performance.now()-ground[i].t>180000)ground.splice(i,1);}
 let last=performance.now();
-const PERF={n:0,sum:0,t:0};function perfAdapt(now,raw){if(raw>0&&raw<250){PERF.sum+=raw;PERF.n++;}if(now-PERF.t<2500||PERF.n<30)return;const avg=PERF.sum/PERF.n;PERF.t=now;PERF.sum=0;PERF.n=0;const base=Math.min(2,devicePixelRatio||1);let r=RSC;if(avg>24&&base*r>.8)r=Math.max(.8/base,r*.8);else if(avg<15&&r<1)r=Math.min(1,r*1.15);if(Math.abs(r-RSC)>.01){RSC=r;resize();}}
+const PERF={n:0,sum:0,t:0};function perfAdapt(now,raw){if(raw>0&&raw<250){PERF.sum+=raw;PERF.n++;}if(now-PERF.t<2500||PERF.n<30)return;const avg=PERF.sum/PERF.n;PERF.t=now;PERF.sum=0;PERF.n=0;const base=baseDPR();let r=RSC;if(avg>24&&base*r>.55)r=Math.max(.55/base,r*.8);else if(avg<15&&r<1)r=Math.min(1,r*1.15);if(Math.abs(r-RSC)>.01){RSC=r;resize();}}
 function frame(now){dlgFrame(now);perfAdapt(now,now-last);const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;update(dt);
  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#14130f';ctx.fillRect(0,0,W,H);
  const c=iso(player.x,player.y);{const tg=cine?(cine.follow?[player.x-.4,player.y-.9]:cine.pt):[player.x,player.y],k=Math.min(1,dt*(cine?(cine.slow?.8:2.6):5));if(cine&&cine.zoom)zoom+=(cine.zoom-zoom)*Math.min(1,dt*(cine.slow?.6:2));camW.x+=(tg[0]-camW.x)*k;camW.y+=(tg[1]-camW.y)*k;if(!cine&&Math.hypot(tg[0]-camW.x,tg[1]-camW.y)<.03){camW.x=tg[0];camW.y=tg[1];}}if(cine&&cine.ang!=null){let d=cine.ang-ang;d=Math.atan2(Math.sin(d),Math.cos(d));setAng(ang+d*Math.min(1,dt*2.2));}else if(!cine&&restoreAng&&savedAng!==null){let d=savedAng-ang;d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)<.004){setAng(savedAng);savedAng=null;restoreAng=false;}else setAng(ang+d*Math.min(1,dt*3));}else if(!cine&&restoreAng){restoreAng=false;}
