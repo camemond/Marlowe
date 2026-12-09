@@ -380,8 +380,28 @@ const WARM=[{x:66.5,y:21.5,z:20,r:3.4,k:'fire'},{x:83.5+.36,y:65.5,z:58,r:3.2,k:
 
 /*ROADGEN3*/
 
-/* Marlowe Park gate, in the alley behind the apartments */
-{prop('gate',20,0,{x2:23,y2:0,ax:'x',style:'brick',block:false,h:70,text:'MARLOWE PARK',name:'Marlowe Park gate',ex:'An old brick gateway behind the apartments. The park on the other side has gone half wild.',go:{to:'park',out:[21,1],at:[22,44],stand:[21,1],title:'Marlowe Park'}});for(let x=20;x<=23;x++)block[x]=1;}
+/* ---------- Marlowe Park: south end of town ---------- */
+{fillT(0,44,39,90,GRASS);for(let y=45;y<=89;y++)for(let x=1;x<=38;x++)block[y*N+x]=0;
+ for(let x=8;x<=12;x++)block[44*N+x]=0;
+ for(let y=44;y<=58;y++)for(let x=26;x<=38;x++)if(((x-32)/6.2)**2+((y-53)/4.8)**2<=1||(x>=32&&x<=34&&y<=50)){setT(x,y,WATER);block[y*N+x]=1;}
+ for(let x=32;x<=34;x++){setT(x,46,BRIDGE);block[46*N+x]=0;}
+ fillT(8,44,12,45,SIDE);fillT(9,46,11,53,SIDE);fillT(5,52,22,53,SIDE);fillT(21,54,22,57,SIDE);fillT(16,58,26,66,PLAZA);fillT(5,54,6,74,SIDE);fillT(5,73,36,74,SIDE);fillT(27,61,36,62,SIDE);fillT(35,63,36,72,SIDE);fillT(21,67,22,81,SIDE);fillT(21,80,30,81,SIDE);fillT(29,82,30,87,SIDE);fillT(19,86,30,87,SIDE);
+ const onPath=(x,y)=>tile[y*N+x]!==GRASS;
+ prop('gate',7,44,{x2:13,y2:44,ax:'x',style:'brick',block:false,h:70,text:'MARLOWE PARK',name:'Marlowe Park gate',ex:'An old brick gateway at the south end of town. The park past it has gone half wild.'});block[44*N+7]=1;block[44*N+13]=1;
+ for(let x=0;x<=39;x++){if(x>=7&&x<=13||x>=32&&x<=34)continue;prop('ifence',x,44,{name:'Park fence',ex:'A rusted iron fence around Marlowe Park.'});block[44*N+x]=1;}
+ prop('crag',15,82,{x2:27,y2:85,mouth:21.5,name:'Rock outcrop',ex:'A hump of old rock at the south end of the park. There is a cave mouth in it, and cold air coming out.',go:{to:'cave',out:[21,86],at:[21,27],stand:[21,86],title:'The Cave'}});
+ for(let x=0;x<=39;x++)if(x%2===0)prop(x%4?'bush':'tree',x,90,x%4?{name:'Hedge',h:22,ex:'An overgrown hedge along the park wall.'}:{});
+ for(let y=45;y<=89;y+=2)for(const x of[0,39])prop(y%4===1?'tree':'bush',x,y,y%4===1?{}:{name:'Hedge',h:22,ex:'An overgrown hedge along the park wall.'});
+ prop('dfount',21,61,{x2:22,y2:62,name:'Park fountain',h:30,ex:'A stone fountain, dry for years. There are still pennies in the leaves.'});
+ for(const[x,y]of[[17,59],[25,59],[17,65],[25,65],[8,51],[14,54],[4,62],[4,70],[12,75],[28,75],[37,66],[23,77],[31,84]])prop('bench',x,y);
+ for(const[x,y]of[[8,47],[12,50],[16,51],[20,55],[15,67],[27,63],[7,58],[7,68],[20,72],[34,70],[23,79],[28,85],[18,88]])prop('lamp',x,y);
+ for(const[x,y]of[[13,47],[23,56],[15,57],[7,75]])prop('trash',x,y,{name:'Park bin',ex:'A park trash can, overflowing.'});
+ prop('keepout',25,88,{block:false});prop('rsign',30,60,{name:'Sign',h:44,text:'NO SWIMMING',ex:'NO SWIMMING. Nobody has wanted to in years.'});
+ const spawn=[[26,50],[38,51],[30,59],[37,46],[27,56],[3,58],[10,62],[13,57],[8,68],[5,80],[10,86],[32,80],[35,86]];
+ const near=(x,y)=>spawn.some(([a,b])=>Math.abs(a-x)<=1&&Math.abs(b-y)<=1);
+ for(let y=46;y<=88;y++)for(let x=2;x<=37;x++){if(block[y*N+x]||onPath(x,y)||near(x,y))continue;let ok=true;for(let dy=-1;dy<=1&&ok;dy++)for(let dx=-1;dx<=1;dx++){const i=(y+dy)*N+x+dx;if(tile[i]!==GRASS||block[i]){ok=false;break;}}if(!ok)continue;const h=hash(x,y,81);
+  if(h<.07)prop(hash(x,y,82)<.15?'oak':'tree',x,y,hash(x,y,82)<.15?{name:'Oak tree',h:150,ex:'An old oak. Older than most of Marlowe.'}:{});else if(h<.1)prop('bush',x,y,{name:'Bush',h:22,ex:'A wild bush.'});}
+}
 /* ---------- scenes: the Golden Lantern kitchen ---------- */
 let scene='world';
 const SC={world:{tile:tile.slice(),block:block.slice(),bmask:bmask.slice(),objs:objs.slice()}};
@@ -543,32 +563,11 @@ prop('rubble',21,15,{x2:23,name:'Fallen steeple',ex:'Stone and slate from the st
 prop('vinep',16,22,{name:'Vines',h:30,ex:'Vines coming in under the wall.'});prop('vinep',23,14,{name:'Vines',h:30,ex:'Ferns and vines growing out of the rubble.'});prop('plaster',22,23,{block:false,name:'Plaster',ex:'Plaster from the ceiling.'});
 prop('xdoor',19,24,{name:'Door',stand:[19,23],ex:'The church doors, hanging open. The road is outside.'});
 computeTcol();SC.church={tile:tile.slice(),block:block.slice(),bmask:bmask.slice(),objs:objs.slice(),tcol:tcol.slice()};
-/* ---------- scenes: Marlowe Park ---------- */
-tile.fill(VOID);block.fill(1);bmask.fill(0);objs.length=0;
-{fillT(3,3,44,46,GRASS);for(let y=4;y<=45;y++)for(let x=4;x<=43;x++)block[y*N+x]=0;
- const W=[];for(let y=4;y<=45;y++)for(let x=4;x<=43;x++)if(((x-34)/6.2)**2+((y-13)/4.6)**2<=1){setT(x,y,WATER);block[y*N+x]=1;W.push([x,y]);}
- fillT(21,32,23,45,SIDE);fillT(17,23,26,31,PLAZA);fillT(21,9,22,22,SIDE);fillT(6,26,16,27,SIDE);fillT(6,12,7,25,SIDE);fillT(8,12,20,13,SIDE);fillT(27,26,38,27,SIDE);fillT(37,19,38,25,SIDE);
- const onPath=(x,y)=>{const t=tile[y*N+x];return t!==GRASS;};
- prop('crag',16,4,{x2:28,y2:7,mouth:22.5,name:'Rock outcrop',ex:'A hump of old rock at the north end of the park. There is a cave mouth in it, and cold air coming out.',go:{to:'cave',at:[21,27],stand:[22,8],title:'The Cave'}});
- prop('gate',20,46,{x2:24,y2:46,ax:'x',style:'brick',block:false,h:70,text:'MARLOWE PARK',name:'Park gate',ex:'The way back out to the alley behind the apartments.',go:{leave:1,stand:[22,45],verb:'Leave '}});
- for(let x=3;x<=44;x++)for(const y of[3,46])if(!(y===46&&x>=20&&x<=24)&&!(y===3&&x>=16&&x<=28)&&x%2===0)prop(x%4?'bush':'tree',x,y,x%4?{name:'Hedge',h:22,ex:'An overgrown hedge along the park wall.'}:{});
- for(let y=5;y<=45;y+=2)for(const x of[3,44])prop(y%4===1?'tree':'bush',x,y,y%4===1?{}:{name:'Hedge',h:22,ex:'An overgrown hedge along the park wall.'});
- prop('dfount',21,26,{x2:22,y2:27,name:'Park fountain',h:30,ex:'A stone fountain, dry for years. There are still pennies in the leaves.'});
- for(const[x,y]of[[18,24],[25,24],[18,30],[25,30],[10,25],[13,28],[31,25],[35,28],[5,18],[9,14],[16,11],[24,16]])prop('bench',x,y);
- for(const[x,y]of[[20,34],[24,39],[20,43],[16,24],[27,30],[9,28],[36,28],[23,14],[20,10],[8,20],[36,21]])prop('lamp',x,y);
- for(const[x,y]of[[24,34],[16,28],[27,24],[5,13]])prop('trash',x,y,{name:'Park bin',ex:'A park trash can, overflowing.'});
- prop('keepout',24,9,{block:false});prop('rsign',31,20,{name:'Sign',h:44,text:'NO SWIMMING',ex:'NO SWIMMING. Nobody has wanted to in years.'});
- const spawn=[[30,8],[33,19],[42,12],[27,15],[41,18],[9,16],[13,21],[15,17],[10,23],[8,6],[13,8],[32,6],[38,8]];
- const near=(x,y)=>spawn.some(([a,b])=>Math.abs(a-x)<=1&&Math.abs(b-y)<=1);
- let k=0;for(let y=5;y<=44;y++)for(let x=5;x<=42;x++){k++;if(block[y*N+x]||onPath(x,y)||near(x,y))continue;let ok=true;for(let dy=-1;dy<=1&&ok;dy++)for(let dx=-1;dx<=1;dx++){const t=tile[(y+dy)*N+x+dx];if(t!==GRASS||block[(y+dy)*N+x+dx]){ok=false;break;}}if(!ok)continue;const h=hash(x,y,81);
-  if(h<.07)prop(hash(x,y,82)<.15?'oak':'tree',x,y,hash(x,y,82)<.15?{name:'Oak tree',h:150,ex:'An old oak. Older than the apartments.'}:{});else if(h<.1)prop('bush',x,y,{name:'Bush',h:22,ex:'A wild bush.'});}
-}
-computeTcol();SC.park={tile:tile.slice(),block:block.slice(),bmask:bmask.slice(),objs:objs.slice(),tcol:tcol.slice()};
 /* ---------- scenes: the cave under Marlowe Park ---------- */
 tile.fill(VOID);block.fill(1);bmask.fill(0);objs.length=0;
 {const cin=(x,y)=>((x-21)/9.5)**2+((y-16)/8.2)**2<=1||(x>=20&&x<=22&&y>=16&&y<=28);
  for(let y=4;y<=30;y++)for(let x=8;x<=34;x++)if(cin(x,y)){setT(x,y,GRAVEL);block[y*N+x]=0;}
- prop('cavex',20,29,{x2:22,y2:29,name:'Cave mouth',ex:'Daylight, back the way you came.',go:{to:'park',at:[22,9],stand:[21,28],verb:'Leave ',title:'Marlowe Park'}});
+ prop('cavex',20,29,{x2:22,y2:29,name:'Cave mouth',ex:'Daylight, back the way you came.',go:{leave:1,stand:[21,28],verb:'Leave '}});
  for(let y=4;y<=30;y++)for(let x=8;x<=34;x++){if(cin(x,y)||(y===29&&x>=20&&x<=22))continue;let adj=false;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(cin(x+dx,y+dy))adj=true;if(adj)prop('rock',x,y,{h:22+Math.floor(hash(x,y,75)*26),name:'Cave wall',ex:'Wet rock. It is colder in here than it should be.'});}
  for(const[x,y,h]of[[15,12,14],[27,19,18],[14,19,12],[26,11,16],[17,22,10]])prop('rock',x,y,{h,name:'Stalagmite',ex:'A spike of rock growing up out of the floor.'});
  for(const[x,y]of[[13,15],[29,15],[19,25],[23,25],[21,8]])prop('torch',x,y,{name:'Torch',ex:'Somebody keeps these lit.'});
@@ -865,8 +864,8 @@ function gateDecay(o,e,ph,st,a,b,ax,t){const ux=ax==='x'?1:0,uy=ax==='x'?0:1,mx=
 function _drawProp(o,t){const cx0=iso(o.x1+.5,o.y1+.5),cx=cx0[0],cy=cx0[1],x=o.x1,y=o.y1;
  switch(o.type){
  case'crag':{const dw=invVec(1,1),T=[];for(let yy=o.y1;yy<=o.y2;yy++)for(let xx=o.x1;xx<=o.x2;xx++)T.push([xx,yy,xx*dw[0]+yy*dw[1]]);T.sort((a,b)=>a[2]-b[2]);const mid=(o.x1+o.x2+1)/2,hw=(o.x2-o.x1+1)/2;
-  for(const[xx,yy]of T){const e=1-Math.abs(xx+.5-mid)/hw,hh=(16+e*46+hash(xx,yy,71)*20)*(yy===o.y2?.75:1),j=hash(xx,yy,72)*.1;drawBox(xx+j,yy+j,xx+1-j,yy+1-j,0,hh,['#6b675e','#7d786e','#57534b']);}
-  if(faceK(0,1).vis){const ax=o.mouth,yv=o.y2+1;poly([P3(ax-1,yv,0),P3(ax-1,yv,15),P3(ax-.6,yv,23),P3(ax,yv,26),P3(ax+.6,yv,23),P3(ax+1,yv,15),P3(ax+1,yv,0)],'#0c0a08','rgba(0,0,0,.6)');}
+  for(const[xx,yy]of T){const e=1-Math.abs(xx+.5-mid)/hw,hh=(16+e*46+hash(xx,yy,71)*20)*(yy===(o.mface==='N'?o.y1:o.y2)?.75:1),j=hash(xx,yy,72)*.1;drawBox(xx+j,yy+j,xx+1-j,yy+1-j,0,hh,['#6b675e','#7d786e','#57534b']);}
+  if(faceK(0,o.mface==='N'?-1:1).vis){const ax=o.mouth,yv=o.mface==='N'?o.y1:o.y2+1;poly([P3(ax-1,yv,0),P3(ax-1,yv,15),P3(ax-.6,yv,23),P3(ax,yv,26),P3(ax+.6,yv,23),P3(ax+1,yv,15),P3(ax+1,yv,0)],'#0c0a08','rgba(0,0,0,.6)');}
   const g=quad(o.x1,o.y1,o.x2+1,o.y2+1),xs=g.map(p=>p[0]),ys=g.map(p=>p[1]),l=Math.min(...xs),tp=Math.min(...ys)-80*KH;return[l,tp,Math.max(...xs)-l,Math.max(...ys)-tp];}
  case'rock':{const hh=o.h||30,j=hash(x,y,73)*.14;drawBox(x+.04+j,y+.04+j,x+.96-j,y+.96-j,0,hh,['#5a554c','#6a645a','#48443d']);if(hh>26)drawBox(x+.25,y+.25,x+.75,y+.75,hh,6+hash(x,y,74)*10,['#625d53','#736d62','#4f4b44']);return[cx-16,cy-(hh+20)*KH,32,(hh+26)*KH];}
  case'torch':{drawBox(x+.42,y+.42,x+.58,y+.58,0,26,['#4a3828','#5a4430','#3a2c20']);const p=P3(x+.5,y+.5,28),f=Math.sin(t*17+x)*1.2;poly([[p[0]-3,p[1]+2],[p[0]+f,p[1]-10],[p[0]+3,p[1]+2]],'#ffb030');poly([[p[0]-1.5,p[1]+1],[p[0]+f*.5,p[1]-5],[p[0]+1.5,p[1]+1]],'#fff0b0');return[cx-8,cy-42*KH,16,44*KH];}
@@ -1521,9 +1520,9 @@ Object.assign(NPCDEF,{
  sdog:{name:'Stray dog (level 10)',ex:'A stray with a chewed ear and no collar. It has been on its own a while.',hp:13,def:8,acc:.42,max:3,speed:4,size:1,col:'#6a5038',col2:'#3a2a1e',body:'dog',area:'pdogs',drops:[['dbones',1,1],['rag',1,.15],['collar',1,.08]]},
  coyote:{name:'Coyote (level 15)',ex:'A coyote, thin and quick. Bolder than it should be this close to town.',hp:19,def:13,acc:.44,max:3,speed:4,size:1.1,col:'#9a8262',col2:'#5a4a38',coy:1,body:'dog',area:'pcoy',drops:[['ybones',1,1],['pelt',1,.3]]},
  innocent:{name:'Innocent Lugumamu (level 25)',ex:'Innocent Lugumamu. A sharp grey suit, tinted glasses, and the tallest hair in the county. He does not look surprised to see you.',hp:45,def:21,acc:.48,max:5,speed:5,size:1.15,body:'human',boss:1,respawn:50,cols:['#9a9ca6','#8e909a','#4a2e1e','#8a8a8e'],area:'boss',drops:[['cash',[25,60],1],['energy',[1,2],.5],['psquare',1,.12],['ltie',1,.04]]}});
-const AREAS={pgeese:{x1:26,x2:42,y1:6,y2:22},pdogs:{x1:5,x2:17,y1:14,y2:24},pcoy:{x1:5,x2:42,y1:4,y2:10},boss:{x1:15,x2:27,y1:10,y2:22},hall:{x1:13,x2:29,y1:0,y2:2},lot:{x1:22,x2:30,y1:33,y2:38},south:{x1:35,x2:39,y1:26,y2:30},yard:{x1:35,x2:39,y1:0,y2:17}};
+const AREAS={pgeese:{x1:24,x2:38,y1:45,y2:60},pdogs:{x1:2,x2:14,y1:55,y2:71},pcoy:{x1:2,x2:38,y1:76,y2:88},boss:{x1:15,x2:27,y1:10,y2:22},hall:{x1:13,x2:29,y1:0,y2:2},lot:{x1:22,x2:30,y1:33,y2:38},south:{x1:35,x2:39,y1:26,y2:30},yard:{x1:35,x2:39,y1:0,y2:17}};
 const npcs=[['rat',17,1],['rat',20,0],['rat',22,2],['rat',25,1],['srat',18,2],['srat',27,1],['coon',25,33],['coon',27,37],['coon',24,38],['punk',35,28],['punk',38,28],['punk',36,30],['scrap',36,3],['scrap',38,10],['scrap',37,15],['vet',38,6]].map(([type,x,y])=>{const d=NPCDEF[type];return Object.assign({},d,{kind:'npc',type,hpMax:d.hp,hp:d.hp,ar:AREAS[d.area],sx:x,sy:y,tx:x,ty:y,px:x,py:y,x:x+.5,y:y+.5,cd:0,target:false,dead:0,dying:0,face:1,h:d.body==='human'?50:20,hbar:-1e9,atk:-1e9,walk:0});});
-[['goose',30,8],['goose',33,19],['goose',42,12],['goose',27,15],['goose',41,18],['sdog',9,16],['sdog',13,21],['sdog',15,17],['sdog',10,23],['coyote',8,6],['coyote',13,8],['coyote',32,6],['coyote',38,8],['innocent',21,15]].forEach(([type,x,y])=>{const d=NPCDEF[type];npcs.push(Object.assign({},d,{kind:'npc',type,sc:type==='innocent'?'cave':'park',hpMax:d.hp,hp:d.hp,ar:AREAS[d.area],sx:x,sy:y,tx:x,ty:y,px:x,py:y,x:x+.5,y:y+.5,cd:0,target:false,dead:0,dying:0,face:1,h:d.body==='human'?60:22,hbar:-1e9,atk:-1e9,walk:0}));});
+[['goose',26,50],['goose',38,51],['goose',30,59],['goose',37,46],['goose',27,56],['sdog',3,58],['sdog',10,62],['sdog',13,57],['sdog',8,68],['coyote',5,80],['coyote',10,86],['coyote',32,80],['coyote',35,86],['innocent',21,15]].forEach(([type,x,y])=>{const d=NPCDEF[type];npcs.push(Object.assign({},d,{kind:'npc',type,sc:type==='innocent'?'cave':'world',hpMax:d.hp,hp:d.hp,ar:AREAS[d.area],sx:x,sy:y,tx:x,ty:y,px:x,py:y,x:x+.5,y:y+.5,cd:0,target:false,dead:0,dying:0,face:1,h:d.body==='human'?60:22,hbar:-1e9,atk:-1e9,walk:0}));});
 const hits=[],projs=[];
 const orthoAdj=(ax,ay,bx,by)=>Math.abs(ax-bx)+Math.abs(ay-by)===1;
 function bfsTo(sx,sy,goal){if(goal(sx,sy))return[];const prev=new Int32Array(N*N).fill(-2),s0=sy*N+sx,q=[s0];prev[s0]=-1;
@@ -1725,7 +1724,7 @@ function tourScenes(){const O=t=>objs.filter(o=>o.type===t),B=n=>objs.find(o=>o.
   {pt:[6,17.5],marks:[B('Golden Lantern'),findO(o=>o.type==='wen')],lines:[ray('Mr. Wen runs the Golden Lantern. Earn his trust and he buys raw fish.')]},
   {ui:()=>setTab('skills'),pt:[31,27.5],marks:[findO(o=>o.type==='barrel')],lines:[ray('Cooking. Use a raw fish on this burn barrel. It never goes out.')]}],
  fight:[{ui:()=>setTab('skills'),pitch:64,pt:[21,1.5],marks:NP('rat').concat(NP('srat')),lines:[ray('Melee and Health. Start on the rats behind Marlowe Apartments, with your fists.'),ray('Bury what they leave behind in grass or dirt. It builds your Nerve.'),ray('Nobody here will miss a rat. But leave one lying on the sidewalk and people start wondering what else you would do.')]},
-  {ui:()=>setTab('skills'),pitch:46,pt:[21.5,1.5],marks:[findO(o=>o.go&&o.go.to==='park')],lines:[ray('That gate behind the apartments opens on Marlowe Park. Geese by the pond, stray dogs in the meadow, coyotes up in the woods.'),ray('There is a cave at the north end. A man named Innocent Lugumamu holds court in there. Sharp dresser. Do not go in until you can handle yourself.')]},
+  {ui:()=>setTab('skills'),pitch:46,pt:[10.5,42],marks:[findO(o=>o.type==='gate'&&o.text==='MARLOWE PARK')],lines:[ray('Follow the main road south and you hit Marlowe Park. Geese by the pond, stray dogs in the meadow, coyotes down in the woods.'),ray('There is a cave at the far end. A man named Innocent Lugumamu holds court in there. Sharp dresser. Do not go in until you can handle yourself.')]},
   {ui:()=>setTab('skills'),pt:[19.5,20.5],pitch:50,marks:O('trash').filter(o=>o.x1===19&&o.y1===20),lines:[ray('Marksmanship. Throw bottles and bricks. You will find both in the trash.')]},
   {ui:()=>setTab('skills'),pt:[6,5.5],pitch:38,marks:[B('St Agnes Chapel')],lines:[ray('Nerve. When yours runs low, sit a while in St Agnes. The first visit each day teaches you the most.'),ray('Sister Ruth looks after the place. Be decent to her.')]}],
  gather:[{ui:()=>setTab('skills'),pitch:50,pt:[19.5,20.5],marks:O('trash').filter(o=>o.x1===19&&o.y1===20),lines:[ray('Rummaging. Put on work gloves and dig through trash cans like this one.')]},
@@ -1953,7 +1952,7 @@ function renderGear(){if(!gearEl)return;gearEl.textContent='';for(const[sl,lab]o
 function renderPerks(){if(!perkEl||!perkEl.classList.contains('open'))return;perkEl.textContent='';const h=document.createElement('div');h.style.cssText='margin-bottom:6px;color:#9fd0ff;font-weight:700';h.textContent='Nerve '+nv+'/'+lvl('nerve');perkEl.appendChild(h);
  for(const[id,nm,lv,ds]of PERKS){const d=document.createElement('div');d.className='pk'+(perk(id)?' on':'')+(lvl('nerve')<lv?' lock':'');const b=document.createElement('b');b.textContent=nm+' ('+lv+')';const i=document.createElement('i');i.textContent=ds;d.append(b,i);d.onclick=()=>togglePerk(id);perkEl.appendChild(d);}}
 const GUIDE={
- melee:{note:'Hand-to-hand combat. Gain Melee XP by fighting. Weapons and armor need a Melee level.',rows:[[1,'Fists','Every fight starts here.',null,1],[1,'Rats','Behind Marlowe Apartments. Level 1 and 3.',null,1],[1,'Bandana, hand wraps, cardboard padding','Basic armor. Made with Crafting.','padding',1],[5,'Aluminum bat','Made with Fabrication.','bat',1],[5,'Raccoons','The parking lot behind the Calloway. Level 5.',null,1],[6,'Geese','Marlowe Park, around the pond. Through the gate behind the apartments. Level 6.',null,1],[10,'Steel pipe','Made with Fabrication.','pipe',1],[10,'Leather gloves','Made with Crafting.','lgloves',1],[10,'Street punks','South of the bridge, past the canal. Level 10. Drop evidence.',null,1],[10,'Stray dogs','Marlowe Park, the west meadow. Level 10.',null,1],[15,'Coyotes','Marlowe Park, the woods at the north end. Level 15.',null,1],[20,'Rebar club','Made with Fabrication.','rebar',1],[20,'Leather vest, ski mask','Made with Crafting.','vest',1],[20,'Scrappers','The rail yard, north of the bridge. Level 20.',null,1],[25,'Innocent Lugumamu','Boss. Deep in the cave at the north end of Marlowe Park. Level 25.','ltie',1],[30,'Brass knuckles','Made with Fabrication.','knuckles',1],[30,'Padded jacket','Made with Crafting.','jacket',1],[30,'Yard boss','Runs the rail yard. Level 30.',null,1]]},
+ melee:{note:'Hand-to-hand combat. Gain Melee XP by fighting. Weapons and armor need a Melee level.',rows:[[1,'Fists','Every fight starts here.',null,1],[1,'Rats','Behind Marlowe Apartments. Level 1 and 3.',null,1],[1,'Bandana, hand wraps, cardboard padding','Basic armor. Made with Crafting.','padding',1],[5,'Aluminum bat','Made with Fabrication.','bat',1],[5,'Raccoons','The parking lot behind the Calloway. Level 5.',null,1],[6,'Geese','Marlowe Park, at the south end of town, around the pond. Level 6.',null,1],[10,'Steel pipe','Made with Fabrication.','pipe',1],[10,'Leather gloves','Made with Crafting.','lgloves',1],[10,'Street punks','South of the bridge, past the canal. Level 10. Drop evidence.',null,1],[10,'Stray dogs','Marlowe Park, the west meadow. Level 10.',null,1],[15,'Coyotes','Marlowe Park, the woods at the south end. Level 15.',null,1],[20,'Rebar club','Made with Fabrication.','rebar',1],[20,'Leather vest, ski mask','Made with Crafting.','vest',1],[20,'Scrappers','The rail yard, north of the bridge. Level 20.',null,1],[25,'Innocent Lugumamu','Boss. Deep in the cave at the south end of Marlowe Park. Level 25.','ltie',1],[30,'Brass knuckles','Made with Fabrication.','knuckles',1],[30,'Padded jacket','Made with Crafting.','jacket',1],[30,'Yard boss','Runs the rail yard. Level 30.',null,1]]},
  health:{note:'Health goes up as you fight, the same way Hitpoints does. Eat cooked food to heal. Health comes back slowly over time.',rows:[[10,'Starting level','Every player starts with 10 Health.',null,1],[1,'Half sandwich','Heals 2.','sandwich',1],[1,'Sunfish','Heals 3.','c_sunfish',1],[1,'Bluegill','Heals 4.','c_bluegill',1],[1,'Perch','Heals 6.','c_perch',1],[1,'Carp','Heals 8.','c_carp',1],[1,'Eel','Heals 10.','c_eel',1],[1,'Catfish','Heals 12.','c_catfish',1]]},
  marks:{note:'Ranged attacks. Wield a thrown weapon, or a slingshot with ammo in your ammo slot.',rows:[[1,'Glass bottles','Found in trash cans. Thrown.','bottle',1],[5,'Bricks','Found in trash cans. Thrown, hits harder.','brick',1],[10,'Slingshot + tin washers','Slingshot from Crafting, washers from Fabrication.','slingshot',1],[20,'Steel nuts','Heavier slingshot ammo. Fabrication.','nuts',1],[30,'Wrist-rocket','A much stronger slingshot. Crafting.','rocket',1]]},
  nerve:{note:'Human enemies drop evidence. Ditch it in the canal or a dumpster for Nerve XP. Turn on perks in the Nerve tab. They drain Nerve over time. Rats, raccoons and the animals in Marlowe Park leave remains. Bury them on grass or dirt for Nerve XP. Sit in St Agnes Chapel or drink an energy drink to restore it. Once a day, a visit to the chapel also gives Nerve XP: ten times your Nerve level.',rows:[[1,'Thick Skin','Enemies hit you less. Ditch: torn hoodie (5 XP).','hoodie',1],[5,'Grit','Melee max hit up. Ditch: bloody rag (9 XP).','brag',1],[10,'Steady Hand','Ranged accuracy up. Ditch: dropped phone (15 XP).','phone',1],[15,'Second Wind','Recover health faster. Ditch: busted knife (24 XP).','knife',1],[20,'Iron Jaw','Enemies hit you much less. Ditch: burner phone (36 XP).','burner',1],[25,'Bad Intent','Melee max hit way up. Ditch: stained jacket (50 XP).','sjacket',1],[30,'Dead Eye','Ranged accuracy and max hit up.',null,1]]},
@@ -2026,7 +2025,7 @@ function renderAll(){renderInv();if(shopOpen)renderShop();save();}
 function openShop(key){shop=SHOPS[key];shopOpen=true;document.getElementById('shopname').textContent=shop.name;shopEl.classList.add('open');setTab('inv');renderShop();chat(shop.hello);}
 function closeShop(){shopOpen=false;shop=null;shopEl.classList.remove('open');}
 document.getElementById('shopx').onclick=closeShop;
-const BUILD='0.81',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
+const BUILD='0.82',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
 
 /* ---------- save backup: download / restore ---------- */
 {const fin=document.createElement('input');fin.type='file';fin.accept='.json,application/json';fin.style.display='none';document.body.appendChild(fin);
@@ -2151,7 +2150,7 @@ function jobTick2(a){const t=a.type;if(!['kfpick','kffix','kcpick','kcsew'].incl
  if(t==='kffix'){a.timer=4;const id=BROKEN.find(b=>countItem(b));removeItem(id,1);addItem(FIXOF[id],1);addXp('fab',30);renderInv();if(!hasBroken()){chat('Everything works again. Put it on the repaired shelf.');action=null;save();}return true;}
  if(t==='kcsew'){a.timer=4;removeItem('tcloth',1);addItem('mcloth',1);addXp('craft',30);renderInv();if(!countItem('tcloth')){chat('Everything is mended. Hang it on the mended rack.');action=null;save();}return true;}
  return true;}
-function buryRemains(i){const s=inv[i];if(!s||!ITEMS[s.id].bury)return;if(scene!=='world'&&scene!=='park'){chat('You need to be outside to bury these.');return;}const ty=tile[player.ty*N+player.tx];if(ty!==GRASS&&ty!==DIRT&&ty!==SOIL){chat('The ground is too hard here. Find some grass or dirt.');return;}inv[i]=null;player.punch=performance.now();addXp('nerve',ITEMS[s.id].bury);if(!storyBury())chat('You bury the '+ITEMS[s.id].name.toLowerCase()+' and kick dirt over the spot.');renderInv();save();}
+function buryRemains(i){const s=inv[i];if(!s||!ITEMS[s.id].bury)return;if(scene!=='world'){chat('You need to be outside to bury these.');return;}const ty=tile[player.ty*N+player.tx];if(ty!==GRASS&&ty!==DIRT&&ty!==SOIL){chat('The ground is too hard here. Find some grass or dirt.');return;}inv[i]=null;player.punch=performance.now();addXp('nerve',ITEMS[s.id].bury);if(!storyBury())chat('You bury the '+ITEMS[s.id].name.toLowerCase()+' and kick dirt over the spot.');renderInv();save();}
 function valueMsg(id){const it=ITEMS[id];if(it.job)return it.name+': this belongs to a job. Manny will not buy it.';if(it.story)return it.name+': this belongs to a storyline. Manny will not buy it.';const m=Math.floor(it.value*SHOPS.pawn.rate);let t=m>0?it.name+': Manny will pay $'+m+'.':it.name+': Manny will not pay anything for this.';if(it.fish&&it.value)t+=' Mr. Wen pays $'+Math.floor(it.value*.5)+' for fresh fish.';return t;}
 
 /* ---------- job hints ---------- */
