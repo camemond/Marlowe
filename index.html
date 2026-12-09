@@ -2218,7 +2218,7 @@ function renderAll(){renderInv();if(shopOpen)renderShop();save();}
 function openShop(key){shop=SHOPS[key];shopOpen=true;document.getElementById('shopname').textContent=shop.name;shopEl.classList.add('open');setTab('inv');renderShop();chat(shop.hello);}
 function closeShop(){shopOpen=false;shop=null;shopEl.classList.remove('open');}
 document.getElementById('shopx').onclick=closeShop;
-const BUILD='0.110',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
+const BUILD='0.111',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
 
 /* ---------- save backup: download / restore ---------- */
 {const fin=document.createElement('input');fin.type='file';fin.accept='.json,application/json';fin.style.display='none';document.body.appendChild(fin);
@@ -2811,7 +2811,7 @@ function buildWalkIns(){setScene('world');const B=n=>objs.find(o=>o.kind==='b'&&
   inn(w,wiDoor(w,15,43,'N',{name:'Garage door',ex:'The door through to the garage.',dw:.6,dh:44}));
   for(const cy of[43,44,46])inn(w,prop('ochair',13,cy,{back:'W',block:false,name:'Waiting chair',ex:'A waiting chair. Nobody waits long.'}));
   inn(w,prop('desk',15,44,{y2:45,rot:'E',ex:'Sal\'s desk, buried in invoices. Coffee cans of washers and nuts sit on the corner.'}));
-  inn(w,prop('sal',16,44,{head:'sal',vendor:'sal',talkFirst:1,over:1,talk:['Help you?'],name:'Sal',ex:'Sal. He runs the chop shop and does not ask where cars come from.'}));}
+  inn(w,prop('sal',16,44,{h:50,head:'sal',vendor:'sal',talkFirst:1,over:1,talk:['Help you?'],name:'Sal',ex:'Sal. He runs the chop shop and does not ask where cars come from.'}));}
  /* The Calloway: thrift downstairs, Lou's upstairs, stair tower on the east side */
  {const b=B('The Calloway');wiClear(13,34,22,38);wiOpen(b,13,34,21,38,TFLOOR);const t=bld({name:'Stair tower',ex:'A narrow brick stair tower on the side of the Calloway.',x1:22,y1:35,x2:22,y2:37,h:360,wall:'#6b5244',brick:1,roof:'#3d3631',noTag:1,noAC:1,floors:5,fh:(b.h-6)/b.floors,winSides:'NS',condemned:1});
   const w=mk('thrift',b,13,34,21,38,{xb:[t],rooms:[{id:'barber',x1:13,y1:34,x2:21,y2:38,fl:1}]});RBLD.barber='thrift';fdoor(w,b);
