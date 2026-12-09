@@ -1371,7 +1371,7 @@ function petIcon(){const src=PETIMG[PET.form];if(!src.ok||!ICON.turtpet)return;c
 const PET_GIFT_END=Date.UTC(2026,11,9,4,59,59);/* launch-night gift: existing saves loaded before 11:59pm ET Dec 8 */
 const PETB={sunfish:870330,bluegill:1056000,perch:923616,carp:923616,eel:305792,catfish:305792};
 function petRoll(fid){const b=PETB[fid];if(!b)return;if(Math.random()*(b-lvl('fishing')*25)>=1)return;petGot();}
-function petGot(){if(PET.own){chat('You hear a small splash behind you, but nothing climbs out. You already have a pet turtle.','w');return;}PET.own=1;PET.out=1;PET.sc=null;chat('Something small climbs out of the canal and starts following you.','w');save();}
+function petGot(){if(PET.own){chat('You have a funny feeling like you would have received a pet...','w');return;}PET.own=1;PET.out=1;PET.sc=null;chat('Something small climbs out of the canal and starts following you.','w');save();}
 function petPlace(){PET.sc=scene;let bx=player.tx,by=player.ty;for(const[dx,dy]of[[0,1],[1,0],[-1,0],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){const x=player.tx+dx,y=player.ty+dy;if(x>=0&&y>=0&&x<N&&y<N&&!block[y*N+x]){bx=x;by=y;break;}}PET.x=bx+.5;PET.y=by+.5;PET.trail=[[PET.x,PET.y],[player.x,player.y]];}
 function petUpdate(dt){if(!PET.out)return;const L=PET.trail;if(PET.sc!==scene||!L.length||Math.hypot(player.x-L[L.length-1][0],player.y-L[L.length-1][1])>3||Math.hypot(player.x-PET.x,player.y-PET.y)>8){petPlace();return;}
  const lt=L[L.length-1];if(Math.hypot(player.x-lt[0],player.y-lt[1])>.2){L.push([player.x,player.y]);if(L.length>80)L.splice(0,L.length-80);}
@@ -1929,7 +1929,7 @@ function renderAll(){renderInv();if(shopOpen)renderShop();save();}
 function openShop(key){shop=SHOPS[key];shopOpen=true;document.getElementById('shopname').textContent=shop.name;shopEl.classList.add('open');setTab('inv');renderShop();chat(shop.hello);}
 function closeShop(){shopOpen=false;shop=null;shopEl.classList.remove('open');}
 document.getElementById('shopx').onclick=closeShop;
-const BUILD='0.77',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
+const BUILD='0.78',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
 
 /* ---------- save backup: download / restore ---------- */
 {const fin=document.createElement('input');fin.type='file';fin.accept='.json,application/json';fin.style.display='none';document.body.appendChild(fin);
