@@ -2119,7 +2119,7 @@ function renderAll(){renderInv();if(shopOpen)renderShop();save();}
 function openShop(key){shop=SHOPS[key];shopOpen=true;document.getElementById('shopname').textContent=shop.name;shopEl.classList.add('open');setTab('inv');renderShop();chat(shop.hello);}
 function closeShop(){shopOpen=false;shop=null;shopEl.classList.remove('open');}
 document.getElementById('shopx').onclick=closeShop;
-const BUILD='0.95',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
+const BUILD='0.96',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
 
 /* ---------- save backup: download / restore ---------- */
 {const fin=document.createElement('input');fin.type='file';fin.accept='.json,application/json';fin.style.display='none';document.body.appendChild(fin);
@@ -2736,6 +2736,7 @@ WROOM.kwikback={leave:n=>{if(!wiSame(n,'kwik'))wiJobDrop();}};WROOM.thriftback={
 WROOM.barber={leave:n=>{if(!wiSame(n,'thrift'))wiJobDrop();}};
 
 buildWalkIns();
+{const W=SC.world;for(let x=1;x<=27;x++){const i=44*N+XO+x;if(W.tile[i]===WATER)continue;if(W.objs.some(o=>o.kind!=='b'&&o.block!==false&&x>=o.x1&&x<=(o.x2??o.x1)&&44>=o.y1&&44<=(o.y2??o.y1)))continue;W.block[i]=0;if(scene==='world')block[i]=0;}const cs=W.objs.find(o=>o.kind==='b'&&o.name==="Sal's Chop Shop");if(cs)for(let y=cs.y1;y<=cs.y2;y++)for(let x=cs.x1;x<=cs.x2;x++){W.block[y*N+XO+x]=1;if(scene==='world')block[y*N+XO+x]=1;}}
 (function load(){let d=null;try{d=JSON.parse(localStorage.getItem(SAVE)||'null');}catch(_){}
  if(!d)setTimeout(()=>chat('Playing a new version? Press Save, then Load backup save, to bring your character over.','w'),400);
  if(d&&Array.isArray(d.inv)){d.inv.forEach((s,i)=>{if(i<28&&s&&ITEMS[s.id]&&s.n>0)inv[i]={id:s.id,n:Math.floor(s.n)};});if(Number.isInteger(d.x)&&Number.isInteger(d.y)&&d.x>=XL&&d.y>=0&&d.x<XR&&d.y<N&&!block[d.y*N+XO+d.x]){player.tx=d.x;player.ty=d.y;player.x=d.x+.5;player.y=d.y+.5;player.route=[[player.x,player.y]];}}
