@@ -156,7 +156,8 @@ function fromView(a,b){a-=MC;b-=MC;return[a*CA+b*SA+MC,-a*SA+b*CA+MC];}
 function rotVec(a,b){return[a*CA-b*SA,a*SA+b*CA];}
 function invVec(a,b){return[a*CA+b*SA,-a*SA+b*CA];}
 function wsToWorld(wx,wy){return fromView((wx/HW+wy/HH)/2,(wy/HH-wx/HW)/2);}
-function iso(x,y){const v=toView(x,y);return[(v[0]-v[1])*HW,(v[0]+v[1])*HH];}
+let ROT=null;const ROTM={W:[0,-1,1,0],E:[0,1,-1,0],N:[-1,0,0,-1]};
+function iso(x,y){if(ROT){const dx=x-ROT[0],dy=y-ROT[1],m=ROT[2];x=ROT[0]+m[0]*dx+m[1]*dy;y=ROT[1]+m[2]*dx+m[3]*dy;}const v=toView(x,y);return[(v[0]-v[1])*HW,(v[0]+v[1])*HH];}
 
 /* ---------- drawing helpers ---------- */
 function poly(p,fill,stroke){ctx.beginPath();ctx.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)ctx.lineTo(p[i][0],p[i][1]);ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();}}
@@ -169,7 +170,7 @@ const up=(p,z)=>[p[0],p[1]-z*KH];
 function sprWrap(fn,ax,ay){ctx.save();ctx.translate(ax,ay);ctx.scale(1,KH);ctx.translate(-ax,-ay);const r=fn();ctx.restore();return r?[r[0],ay+(r[1]-ay)*KH,r[2],r[3]*KH]:r;}
 function quad(x0,y0,x1,y1,z){z=z||0;return[[x0,y0],[x1,y0],[x1,y1],[x0,y1]].map(p=>{const q=iso(p[0],p[1]);return[q[0],q[1]-z*KH];});}
 const EDGES=[[0,1,0,-1],[1,2,1,0],[2,3,0,1],[3,0,-1,0]];
-function faceK(nx,ny){const v=rotVec(nx,ny);return{vis:v[0]+v[1]>1e-4,k:(v[0]-v[1])/(Math.abs(v[0])+Math.abs(v[1])+1e-9)};}
+function faceK(nx,ny){if(ROT){const m=ROT[2],a=m[0]*nx+m[1]*ny,b=m[2]*nx+m[3]*ny;nx=a;ny=b;}const v=rotVec(nx,ny);return{vis:v[0]+v[1]>1e-4,k:(v[0]-v[1])/(Math.abs(v[0])+Math.abs(v[1])+1e-9)};}
 function drawBox(x0,y0,x1,y1,z,h,c){const g=quad(x0,y0,x1,y1,z),e='rgba(0,0,0,.4)';for(const[a,b,nx,ny]of EDGES){const f=faceK(nx,ny);if(!f.vis)continue;poly([g[a],g[b],up(g[b],h),up(g[a],h)],f.k<0?c[1]:c[2],e);}poly(g.map(p=>up(p,h)),c[0],e);}
 function cyl(x,y,r,h,body,top){ell(x,y,r,r*.5,body);ctx.fillStyle=body;ctx.fillRect(x-r,y-h,r*2,h);ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(x,y-h,r,h);ell(x,y-h,r,r*.5,top);}
 function shade(hex,a){const n=parseInt(hex.slice(1),16);const c=[n>>16,(n>>8)&255,n&255].map(v=>Math.max(0,Math.min(255,v+a)));return'rgb('+c.join(',')+')';}
@@ -220,7 +221,7 @@ bld({calloway:1,name:'The Calloway',ex:'The Calloway. The top floors are condemn
 fillT(0,33,7,34,LOT);
 bld({name:'Marlowe Savings',ex:'Marlowe Savings. The only building on the block with fresh paint.',bank:1,x1:1,y1:35,x2:6,y2:39,h:88,wall:'#8f897c',roof:'#3e3b36',noTag:1,door:{side:'E',u:2.5,w:20,col:'#2b2a28',dbl:1},sign:{side:'E',text:'MARLOWE SAVINGS',bg:'#1f2a24',fg:'#d8c890'}});
 bld({name:"Sal's Chop Shop",ex:"Sal's Chop Shop. Parts, labor, and no questions.",x1:13,y1:43,x2:16,y2:46,h:78,wall:'#5e6066',roof:'#2e3034',noTag:1,door:{side:'W',u:2,w:16,col:'#3a3c40'},sign:{side:'W',text:"SAL'S CHOP SHOP",neon:'#ff6a2a'},sign2:{side:'S',text:"SAL'S CHOP SHOP"}});
-bld({block:false,name:'Bait & Tackle',ex:'Bait & Tackle. A plywood shack that smells like worms and two-stroke oil.',x1:-4,y1:28,x2:-1,y2:30,h:46,wall:'#7a5a3a',roof:'#6a6e70',noTag:1,noAC:1,store:'N',door:{side:'N',u:1.5,w:14,col:'#3a2a1c'},awning:'N',sign:{side:'N',text:'BAIT & TACKLE',bg:'#e8e0c8',fg:'#2a5a8a'},sign2:{side:'E',text:'LIVE BAIT'}});
+bld({block:false,name:'Bait & Tackle',ex:'Bait & Tackle. A plywood shack that smells like worms and two-stroke oil.',x1:-4,y1:28,x2:-1,y2:30,h:72,wall:'#7a5a3a',roof:'#6a6e70',noTag:1,noAC:1,store:'N',door:{side:'N',u:1.5,w:14,col:'#3a2a1c'},awning:'N',sign:{side:'N',text:'BAIT & TACKLE',bg:'#e8e0c8',fg:'#2a5a8a'},sign2:{side:'E',text:'LIVE BAIT'}});
 bld({name:'Shipping container',ex:'A rusted shipping container. Locked tight.',x1:35,y1:5,x2:36,y2:8,h:64,wall:'#9a4e2c',roof:'#874325',ribs:1,noWin:1,noAC:1,noTag:0});
 
 const fountain=add({kind:'f',x1:20,y1:15,x2:22,y2:17,name:'Founder statue',ex:"A weathered statue of Marlowe's founder. The nose has been broken off.",h:84});
@@ -232,7 +233,7 @@ function prop(type,x,y,o){if(OFS[0]||OFS[1]){x+=OFS[0];y+=OFS[1];if(o){if(o.x2!=
 
 [[3,21],[14,21],[19,21],[24,21],[29,21],[3,25],[13,25],[22,25],[30,25],[8,3],[12,9],[8,14],[12,31],[8,36],[30,6],[30,15],[30,33],[14,12],[29,12],[14,20],[29,20],[36,25]].forEach(([x,y],i)=>prop('lamp',x,y,i===3?{flicker:1,ex:'This one flickers. Nobody has come to fix it.'}:{}));
 [[16,16,1],[27,16,1],[17,10],[25,10],[14,1],[19,0],[24,1],[28,2],[39,2],[1,23-0],[38,12,0,1],[35,30,0,1],[39,36],[13,5],[26,0]].forEach(([x,y,pl,bare])=>{if(block[y*N+XO+x]||tile[y*N+XO+x]===ROAD)return;prop(bare?'bare':'tree',x,y,{planter:!!pl});});
-fillT(12,40,16,42,LOT);for(const[x,y]of[[-6,4],[-3,9],[-7,13],[-4,17],[-7,42],[-5,2],[-8,30],[-3,43]])prop('tree',x,y);{const SN={name:"Sal's Chop Shop",ex:"Sal's garage. The door is up and the bench is free to use."};prop('cbnwall',13,39,Object.assign({x2:16,h:78},SN));prop('cbback',17,40,Object.assign({y2:42,h:78},SN));prop('cbroof',13,40,Object.assign({x2:16,y2:42,h:78,block:false,kb:50},SN));prop('cbcar',13,41,{x2:15,h:60,name:'Sedan on a lift',ex:'A green sedan up on the lift with its wheels hanging. Somebody is taking it apart one piece at a time.'});prop('cbtool',16,41,{h:26,name:'Tool chest',ex:'A red rolling tool chest. Every drawer is locked.'});prop('cbtires',16,40,{h:20,name:'Tires',ex:'A stack of bald tires.'});fillT(-4,28,-1,30,TFLOOR);{const w=WI[0];w.b=objs.find(o=>o.kind==='b'&&o.name==='Bait & Tackle');for(const sd of['N','S','W','E']){const o=prop('wiwall',w.x1,w.y1,{block:false,w,side:sd,wh:46,nopick:1,name:'Wall',ex:'Plywood.'});if(sd==='N'){o.x2=w.x2;o.y1=o.y2=w.y1-.001;}else if(sd==='S'){o.x2=w.x2;o.y1=o.y2=w.y2+.999;}else if(sd==='W'){o.y2=w.y2;o.x1=o.x2=w.x1-.001;}else{o.y2=w.y2;o.x1=o.x2=w.x2+.999;}}; const d=prop('widoor',w.door[0],w.door[1]-1,{block:false,w,dx:w.door[0],dy:w.door[1],h:40,name:'Shack door',ex:'A plywood door with a little bell over it.'});d.y1=d.y2=w.door[1]-.001;w.dobj=d;; w.inner=[prop('bcounter',-4,29,{x2:-3,h:24,name:'Counter',ex:'A plywood counter. A cash register and a tackle box sit on it.'}),prop('bcooler',-3,30,{h:18,name:'Bait cooler',ex:'LIVE BAIT, it says on the lid. It is moving a little.'}),prop('brods',-1,30,{h:56,name:'Rod rack',ex:'Cheap rods, all leaning the same way.'}),prop('gus',-4,30,{vendor:'bait',over:1,stand:[-3,28],name:'Gus',h:50,talk:['Worms are fresh. Mostly.','Sunfish bite on bread. Catfish want worms.','Canal looks dead. It is not.','Shut the door behind you, the cold gets out.'],ex:'Gus. He has run this shack since before the canal went bad.'})];wiEdges();};prop('workbench',16,42,{make:'fab',name:'Workbench',ex:"Sal's workbench. Anyone can use it. Bring a hammer."});}
+fillT(12,40,16,42,LOT);for(const[x,y]of[[-6,4],[-3,9],[-7,13],[-4,17],[-7,42],[-5,2],[-8,30],[-3,43]])prop('tree',x,y);{const SN={name:"Sal's Chop Shop",ex:"Sal's garage. The door is up and the bench is free to use."};{const nw=prop('cbnwall',13,39,Object.assign({x2:16,h:78,block:false},SN));nw.y1=nw.y2=39.999;const bw=prop('cbback',17,40,Object.assign({y2:42,h:78,block:false},SN));bw.x1=bw.x2=16.999;}prop('cbroof',13,40,Object.assign({x2:16,y2:42,h:78,block:false,kb:50},SN));prop('cbcar',13,41,{x2:15,h:60,name:'Sedan on a lift',ex:'A green sedan up on the lift with its wheels hanging. Somebody is taking it apart one piece at a time.'});prop('cbtool',16,41,{rot:'W',h:26,name:'Tool chest',ex:'A red rolling tool chest. Every drawer is locked.'});prop('cbtires',16,40,{h:20,name:'Tires',ex:'A stack of bald tires.'});fillT(-4,28,-1,30,TFLOOR);{const w=WI[0];w.b=objs.find(o=>o.kind==='b'&&o.name==='Bait & Tackle');for(const sd of['N','S','W','E']){const o=prop('wiwall',w.x1,w.y1,{block:false,w,side:sd,wh:60,nopick:1,name:'Wall',ex:'Plywood.'});if(sd==='N'){o.x2=w.x2;o.y1=o.y2=w.y1-.001;}else if(sd==='S'){o.x2=w.x2;o.y1=o.y2=w.y2+.999;}else if(sd==='W'){o.y2=w.y2;o.x1=o.x2=w.x1-.001;}else{o.y2=w.y2;o.x1=o.x2=w.x2+.999;}}; const d=prop('widoor',w.door[0],w.door[1]-1,{block:false,w,dx:w.door[0],dy:w.door[1],h:40,name:'Shack door',ex:'A plywood door with a little bell over it.'});d.y1=d.y2=w.door[1]-.001;w.dobj=d;; w.inner=[prop('bcounter',-4,29,{x2:-3,h:24,name:'Counter',ex:'A plywood counter. A cash register and a tackle box sit on it.'}),prop('bcooler',-3,30,{h:18,name:'Bait cooler',ex:'LIVE BAIT, it says on the lid. It is moving a little.'}),prop('brods',-1,30,{h:56,name:'Rod rack',ex:'Cheap rods, all leaning the same way.'}),prop('gus',-4,30,{vendor:'bait',over:1,stand:[-3,28],name:'Gus',h:50,talk:['Worms are fresh. Mostly.','Sunfish bite on bread. Catfish want worms.','Canal looks dead. It is not.','Shut the door behind you, the cold gets out.'],ex:'Gus. He has run this shack since before the canal went bad.'})];wiEdges();};prop('workbench',16,42,{make:'fab',name:'Workbench',ex:"Sal's workbench. Anyone can use it. Bring a hammer."});}
 [[16,21],[19,20],[26,26],[13,27]].forEach(([x,y])=>prop('trash',x,y));
 prop('dumpster',22,34,{face:'E'});
 prop('hydrant',12,20);prop('hydrant',8,26);prop('trash',7,33);
@@ -251,7 +252,7 @@ prop('dumpster',13,32,{face:'W',node:'cdump',name:'Calloway dumpster',ex:'A dump
 prop('junk',7,32);
 prop('scrap',21,32);prop('scrap',35,10);prop('bike',31,3);prop('bike',12,13);prop('panel',22,38);prop('spikes',36,13);prop('spikes',38,33);prop('pipes',12,37);
 prop('tree',19,6,{planter:true});prop('cloth',20,5,{x2:23,block:false});
-prop('dumpster',23,2);prop('trash',16,2);
+prop('dumpster',23,2,{face:'N'});prop('trash',16,2);
 const MANNY_TALK=(["Buying or selling? Either way, don't waste my time.","Need gear? I've got the basics.","I buy anything. I don't ask where it came from."]);
 prop('ruth',7,7,{head:'ruth',name:'Sister Ruth',h:50,talk:['Morning.'],ex:'Sister Ruth. She keeps St Agnes running on her own, mostly with a broom.'});
 prop('trash',7,10,{ex:'A trash can by the garden gate.'});
@@ -718,7 +719,8 @@ function faceDecor(b,k,Wp,h,t){const fh=(h-6)/b.floors,L=Wp/32;
    if(b.chapel){glassLancet(c-w/2,y,w,hh,b.id*7+i+k.charCodeAt(0),t,0,.8);continue;}
    const r=hash(b.id*31+i,f,k.charCodeAt(0));let st=b.abandon?(r<.24?'broke':r<.46?'board':'dark'):b.barber===k&&f===1?'lit':b.condemned&&f>=2?(r<.55?'board':r<.68?'broke':'dark'):(r<.06?'broke':r<.2?'lit':r<.24?'board':'dark');
    if(b.lit&&b.lit[0]===k&&b.lit[1]===i&&b.lit[2]===f)st='lit';if(b.candle&&b.candle[0]===k&&b.candle[1]===i&&b.candle[2]===f)candleWin(c-w/2,y,w,hh,t);else win(c-w/2,y,w,hh,st,b);}}
- if(b.door&&b.door.side===k){const d=b.door,dw=Math.max(d.w,20),dh=Math.min(54,fh*.74),x=dU-dw/2;ctx.fillStyle='#231e19';ctx.fillRect(x-2,-dh-2,dw+4,dh+2);ctx.fillStyle=d.glass?'#3c5058':d.col;ctx.fillRect(x,-dh,dw,dh);
+ if(b.door&&b.door.side===k&&b.wi&&b.wi.doors&&b.wi.doors[0]&&b.wi.doors[0].open){const d=b.door,dw=Math.max(d.w,20),dh=Math.min(54,fh*.74),x=dU-dw/2;ctx.fillStyle='#231e19';ctx.fillRect(x-2,-dh-2,dw+4,dh+2);ctx.fillStyle='#120f0c';ctx.fillRect(x,-dh,dw,dh);ctx.fillStyle='rgba(255,220,160,.10)';ctx.fillRect(x,-6,dw,6);ctx.fillStyle=d.glass?'#3c5058':d.col;ctx.beginPath();ctx.moveTo(x,-dh);ctx.lineTo(x+dw*.32,-dh+3);ctx.lineTo(x+dw*.32,3);ctx.lineTo(x,0);ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(0,0,0,.45)';ctx.stroke();}
+  else if(b.door&&b.door.side===k){const d=b.door,dw=Math.max(d.w,20),dh=Math.min(54,fh*.74),x=dU-dw/2;ctx.fillStyle='#231e19';ctx.fillRect(x-2,-dh-2,dw+4,dh+2);ctx.fillStyle=d.glass?'#3c5058':d.col;ctx.fillRect(x,-dh,dw,dh);
   if(d.glass){ctx.fillStyle='rgba(255,255,255,.15)';ctx.fillRect(x+2,-dh+2,3,dh-4);ctx.fillStyle='#8a8f93';ctx.fillRect(x+dw-4,-dh*.5,2,4);}else{ctx.fillStyle='#d3b25a';ctx.fillRect(x+dw-4,-dh*.5,2,2);}
   if(d.dbl){ctx.fillStyle='#1a1512';ctx.fillRect(dU-.5,-dh,1,dh);}
   if(d.garage){ctx.strokeStyle='rgba(0,0,0,.3)';ctx.beginPath();for(let v=5;v<dh;v+=6){ctx.moveTo(x,-dh+v);ctx.lineTo(x+dw,-dh+v);}ctx.stroke();ctx.fillStyle='#0b0a09';ctx.fillRect(x,-dh*.42,dw,dh*.42);}else if(d.ajar){ctx.fillStyle='#0b0a09';ctx.fillRect(x+dw*.45,-dh,dw*.55,dh);ctx.fillStyle=d.col;ctx.fillRect(x+dw*.45,-dh,3,dh);}
@@ -852,7 +854,7 @@ function richDetail(o,t){const x=o.x1,y=o.y1,c=iso(x+.5,y+.5),cx=c[0],cy=c[1];
  else if(o.type==='barrel'){}}
 const olOff=document.createElement('canvas'),olTint=document.createElement('canvas');
 function propBody(o,t){if(o.zoff){ctx.save();ctx.translate(0,-o.zoff*KH);const r=propBody0(o,t);ctx.restore();return r?[r[0],r[1]-o.zoff*KH,r[2],r[3]]:r;}return propBody0(o,t);}
-function propBody0(o,t){let r;if(BOXT.has(o.type))r=_drawProp(o,t);else{const c=iso(o.x1+.5,o.y1+.5);r=sprWrap(()=>_drawProp(o,t),c[0],c[1]);}if(o.vine)drawVines(o,t);return r;}
+function propBody0(o,t){if(o.rot&&ROTM[o.rot]&&BOXT.has(o.type)&&!ROT){const ew=o.rot!=='N',wW=o.x2-o.x1+1,wH=o.y2-o.y1+1,lw=ew?wH:wW,lh=ew?wW:wH,cx=o.x1+wW/2,cy=o.y1+wH/2,L=Object.create(o);L.x1=cx-lw/2;L.x2=L.x1+lw-1;L.y1=cy-lh/2;L.y2=L.y1+lh-1;L.rot=null;ROT=[cx,cy,ROTM[o.rot]];try{return propBody0(L,t);}finally{ROT=null;}}let r;if(BOXT.has(o.type))r=_drawProp(o,t);else{const c=iso(o.x1+.5,o.y1+.5);r=sprWrap(()=>_drawProp(o,t),c[0],c[1]);}if(o.vine)drawVines(o,t);return r;}
 function drawVines(o,t){const x2=o.x2+1,y2=o.y2+1,z=o.type==='pew'?22:o.type==='altar'?30:14;for(let k=0;k<(x2-o.x1)*5;k++){const p=P3(o.x1+.1+hash(o.id,k,61)*(x2-o.x1-.2),o.y1+.25+hash(o.id,k,62)*.55,z*(.5+hash(o.id,k,63)*.6));circ(p[0],p[1],2+hash(o.id,k,64)*2.5,k%3?'#2c4424':'#3a5a2c');if(k%4===0){ctx.strokeStyle='#2c4424';ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(p[0]+(hash(o.id,k,65)-.5)*4,p[1]+6+hash(o.id,k,66)*8);ctx.stroke();}}}
 function outlineObj(o,t,fn){const main=ctx,w=cv.width,h=cv.height;for(const c of[olOff,olTint])if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
  const oc=olOff.getContext('2d'),tc=olTint.getContext('2d');oc.setTransform(1,0,0,1,0,0);oc.clearRect(0,0,w,h);oc.setTransform(main.getTransform());
@@ -907,11 +909,11 @@ function _drawProp(o,t){const cx0=iso(o.x1+.5,o.y1+.5),cx=cx0[0],cy=cx0[1],x=o.x
   else if(s==='W')drawBox(w.x1-.05,w.y1,w.x1+.05,w.y2+1,0,H,c);
   else drawBox(w.x2+.95,w.y1,w.x2+1.05,w.y2+1,0,H,c);
   ctx.restore();return[0,0,0,0];}
- case'widoor':{const IN=o.w&&o.w.inn,sd=o.side||'N',x0=o.dx,y0=o.dy,ex=sd==='E'?x0+1:sd==='W'?x0:null,ey=sd==='S'?y0+1:sd==='N'?y0:null,C=['#6a4a2e','#7a5a3a','#5a3a22'];
-  const Q=(a,z)=>ey!==null?P3(x0+a,ey,z):P3(ex,y0+a,z);
-  if(o.open){poly([Q(.1,0),Q(.9,0),Q(.9,34),Q(.1,34)],'#17130e');ctx.save();if(IN)ctx.globalAlpha=.6;if(ey!==null){const yy=sd==='N'?ey:ey-.75;drawBox(x0+.1,yy,x0+.18,yy+.75,0,34,C);}else{const xx=sd==='W'?ex:ex-.75;drawBox(xx,y0+.1,xx+.75,y0+.18,0,34,C);}ctx.restore();}
-  else if(IN){if(ey!==null)drawBox(x0+.1,ey-.04,x0+.9,ey+.04,0,34,C);else drawBox(ex-.04,y0+.1,ex+.04,y0+.9,0,34,C);const k=Q(.78,17);circ(k[0],k[1],1.3,'#c8b060');}
-  const a=Q(.5,0);return[a[0]-14,a[1]-40*KH,28,44*KH];}
+ case'widoor':{const IN=o.w&&o.w.inn,sd=o.side||'N',dx=o.dx,dy=o.dy,dw=o.dw||.7,DH=o.dh||40,c0=.5-dw/2,c1=.5+dw/2,C=['#6a4a2e','#7a5a3a','#5a3a22'];
+  const E=(a,b)=>sd==='N'?[dx+a,dy+b]:sd==='S'?[dx+a,dy+1-b]:sd==='W'?[dx+b,dy+a]:[dx+1-b,dy+a];const BX=(a0,b0,a1,b1,z,h,c)=>{const p=E(a0,b0),q=E(a1,b1);drawBox(Math.min(p[0],q[0]),Math.min(p[1],q[1]),Math.max(p[0],q[0]),Math.max(p[1],q[1]),z,h,c);};
+  if(IN){BX(c0-.07,-.05,c0,.05,0,DH,C);BX(c1,-.05,c1+.07,.05,0,DH,C);BX(c0-.07,-.05,c1+.07,.05,DH,4,C);
+   if(o.open)BX(c0,0,c0+.05,dw,0,DH-2,C);else{BX(c0,-.03,c1,.03,0,DH-2,C);const k=E(c1-.1,0),kp=P3(k[0],k[1],DH*.45);circ(kp[0],kp[1],1.3,'#c8b060');}}
+  const m=E(.5,0),a2=P3(m[0],m[1],0);return[a2[0]-14,a2[1]-DH*KH-4,28,DH*KH+6];}
  case'gwall':{ctx.save();ctx.globalAlpha=.3;const[a,b,c,d]=o.seg;drawBox(Math.min(a,c)-(a===c?.06:0),Math.min(b,d)-(b===d?.06:0),Math.max(a,c)+(a===c?.06:0),Math.max(b,d)+(b===d?.06:0),0,o.wh,o.wc);ctx.restore();return[0,0,0,0];}
  case'gslab':{drawBox(o.x1,o.y1,o.x2+1,o.y2+1,0,o.Z,o.wc);return[0,0,0,0];}
  case'stair2':{const n=9,L=o.y2+1-o.y1,Z=o.Z||68,x0=o.x1+.1,x1=o.x2+.9,st=[];for(let k=0;k<n;k++){const ya=o.y2+1-(k+1)*L/n;st.push([ya,ya+L/n,(k+1)*Z/n]);}
@@ -2104,7 +2106,7 @@ function renderAll(){renderInv();if(shopOpen)renderShop();save();}
 function openShop(key){shop=SHOPS[key];shopOpen=true;document.getElementById('shopname').textContent=shop.name;shopEl.classList.add('open');setTab('inv');renderShop();chat(shop.hello);}
 function closeShop(){shopOpen=false;shop=null;shopEl.classList.remove('open');}
 document.getElementById('shopx').onclick=closeShop;
-const BUILD='0.88',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
+const BUILD='0.89',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
 
 /* ---------- save backup: download / restore ---------- */
 {const fin=document.createElement('input');fin.type='file';fin.accept='.json,application/json';fin.style.display='none';document.body.appendChild(fin);
@@ -2639,7 +2641,7 @@ function wiDoor(w,dx,dy,side,opt){const v=SIDEV[side];const o=prop('widoor',dx,d
 function wiDoorGo(o){const inside=wiPt(o,player.tx,player.ty),v=SIDEV[o.side||'N'],tx=inside?o.dx:o.dx+v[0],ty=inside?o.dy:o.dy+v[1];if(player.tx===tx&&player.ty===ty&&!player.path.length){wiDoorAct(o,inside);return;}walkTo(tx,ty);interact={o,act:'wdoor',inside};}
 function wiDoorAct(o,inside){const v=SIDEV[o.side||'N'];let post=null;if(!o.open){if(!inside&&o.gate){const r=o.gate();if(!r)return;if(typeof r==='function')post=r;}o.open=1;wiEdges();chat(o.omsg||'You open the door.');}walkTo(inside?o.dx+v[0]:o.dx,inside?o.dy+v[1]:o.dy);if(post)post();}
 function wiDoorClose(o){if(player.tx===o.dx&&player.ty===o.dy){chat('Step out of the doorway first.');return;}o.open=0;wiEdges();chat('You close the door.');}
-function wiEdges(){WE.clear();for(const w of WI){const dset=new Set();for(const d of w.doors||[])if(d.open)dset.add(d.dx+','+d.dy+','+(d.side||'N'));
+function wiEdges(){WE.clear();for(let x=13;x<=16;x++)WE.add(eK(x,39,x,40));for(let y=40;y<=42;y++)WE.add(eK(16,y,17,y));for(const w of WI){const dset=new Set();for(const d of w.doors||[])if(d.open)dset.add(d.dx+','+d.dy+','+(d.side||'N'));
  const add=(x,y,s)=>{if(dset.has(x+','+y+','+s))return;const v=SIDEV[s];WE.add(eK(x,y,x+v[0],y+v[1]));};
  for(let x=w.x1;x<=w.x2;x++){add(x,w.y1,'N');add(x,w.y2,'S');}for(let y=w.y1;y<=w.y2;y++){add(w.x1,y,'W');add(w.x2,y,'E');}
  for(const p of w.parts||[]){const shut=p.door&&!p.door.open;if(p.x!==undefined){for(let y=p.y1;y<=p.y2;y++){if(p.gap===y&&!shut)continue;WE.add(eK(p.x-1,y,p.x,y));}}else{for(let x=p.x1;x<=p.x2;x++){if(p.gap===x&&!shut)continue;WE.add(eK(x,p.y-1,x,p.y));}}}}}
@@ -2664,25 +2666,25 @@ function wiOpen(b,x1,y1,x2,y2,ft){delete b.inst;delete b.rest;delete b.calloway;
 function buildWalkIns(){setScene('world');const B=n=>objs.find(o=>o.kind==='b'&&o.name===n),WH=60;
  const LW=['#8a2e28','#9a3a32','#6a221e'],PW=['#6a5a49','#7a6a58','#54473a'],KW2=['#8b8c6c','#9b9c7c','#6b6c54'],CW=['#6b5244','#7b6254','#553f34'],AW=['#8d877b','#9d978b','#6d675b'];
  const mk=(id,b,x1,y1,x2,y2,extra)=>{const w=Object.assign({id,b,x1,y1,x2,y2,inner:[],doors:[],parts:[],rooms:[]},extra||{});WI.push(w);b.wi=w;RBLD[id]=id;return w;};
- const fdoor=(w,b,opt)=>{const d=b.doorTile,s=b.door.side,v=SIDEV[s];return wiDoor(w,d[0]-v[0],d[1]-v[1],s,Object.assign({name:b.name+' door',ex:'The way in.'},opt||{}));};
+ const fdoor=(w,b,opt)=>{const d=b.doorTile,s=b.door.side,v=SIDEV[s],fh=(b.h-6)/(b.floors||1);return wiDoor(w,d[0]-v[0],d[1]-v[1],s,Object.assign({name:b.name+' door',ex:'The way in.',dw:Math.max(b.door.w,20)/32,dh:Math.min(54,fh*.74)},opt||{}));};
  const inn=(w,o,f)=>{if(!o)return o;if(f!==undefined)o.flv=f;w.inner.push(o);return o;};
  /* Golden Lantern: 6x5, kitchen in the back three columns */
- {let b=B('Golden Lantern');wiClear(1,15,6,19);b=wiRsz(b,1,15,6,19);wiOpen(b,1,15,6,19);for(let y=15;y<=19;y++)for(let x=1;x<=6;x++)setT(x,y,x>=4?TFLOOR:KFLOOR);
+ {let b=B('Golden Lantern');wiClear(1,15,6,19);b.door.u=2.5;b=wiRsz(b,1,15,6,19);wiOpen(b,1,15,6,19);for(let y=15;y<=19;y++)for(let x=1;x<=6;x++)setT(x,y,x>=4?TFLOOR:KFLOOR);
   const w=mk('lantern',b,1,15,6,19,{rooms:[{id:'kitchen',x1:1,y1:15,x2:3,y2:19}]});RBLD.kitchen='lantern';fdoor(w,b);
   const kd=wiDoor(w,3,17,'E',{inR:{x1:1,y1:15,x2:3,y2:19},gate:kitchenGate,name:'Kitchen door',ex:"Mr. Wen's kitchen. Workers only.",omsg:'You push through the kitchen door.'});inn(w,kd);w.doors.pop();w.kdoor=kd;
-  w.parts.push({x:4,y1:15,y2:19,gap:17,door:kd});wiRun(w,1,15,6,19,WH,LW,[['E',18]]);wiSeg(w,4,15,4,17,WH,LW);wiSeg(w,4,18,4,20,WH,LW);
-  const L='lantern',K='kitchen';inn(w,wiClone(L,'ftank',4,15));inn(w,wiClone(L,'counter',5,16,{x2:6}));const wn=inn(w,wiClone(L,'wen',6,15,{inn:1,over:1}));if(wn)wn.sh=1;inn(w,wiClone(L,'hlantern',4,17,{block:false}));inn(w,wiClone(L,'rtable',5,18));inn(w,wiClone(L,'rchair',4,18));inn(w,wiClone(L,'rchair',5,19));inn(w,wiClone(L,'rchair',6,19));
+  w.parts.push({x:4,y1:15,y2:19,gap:17,door:kd});wiRun(w,1,15,6,19,WH,LW,[['E',17]]);wiSeg(w,4,15,4,17,WH,LW);wiSeg(w,4,18,4,20,WH,LW);
+  const L='lantern',K='kitchen';inn(w,wiClone(L,'ftank',4,15));inn(w,wiClone(L,'counter',5,16,{x2:6}));const wn=inn(w,wiClone(L,'wen',6,15,{inn:1,over:1}));if(wn)wn.sh=1;inn(w,wiClone(L,'hlantern',4,17,{block:false}));inn(w,wiClone(L,'rtable',4,19));inn(w,wiClone(L,'rchair',4,18,{back:'n'}));inn(w,wiClone(L,'rchair',5,19,{rot:'E'}));inn(w,wiClone(L,'rtable',6,19));inn(w,wiClone(L,'rchair',6,18,{back:'n'}));
   inn(w,wiClone(K,'tub',1,15));inn(w,wiClone(K,'board',2,15));inn(w,wiClone(K,'fbox',3,15));inn(w,wiClone(K,'freezer',1,16));inn(w,wiClone(K,'stove',1,18,{y2:19}));inn(w,wiClone(K,'sink',3,18));inn(w,wiClone(K,'sacks',3,19));inn(w,wiClone(K,'kcook',2,18,{over:1}));}
  /* Lucky Pawn: 5x7 with the back room behind; bank moves 1 south */
  {let bk=B('Marlowe Savings');bk=wiRsz(bk,1,36,6,40,1);for(let x=0;x<=7;x++)setT(x,35,LOT);
   let b=B('Lucky Pawn');wiClear(2,28,6,34);b=wiRsz(b,2,28,6,34);wiOpen(b,2,28,6,34,TFLOOR);
   const w=mk('pawn',b,2,28,6,34,{rooms:[{id:'pawnback',x1:2,y1:32,x2:6,y2:34}]});RBLD.pawnback='pawn';fdoor(w,b);
   w.parts.push({y:32,x1:2,x2:6,gap:4});wiRun(w,2,28,6,34,WH,PW,[['N',4]]);wiSeg(w,2,32,4,32,WH,PW);wiSeg(w,5,32,7,32,WH,PW);
-  const P='pawnfloor',Q='pawnback';inn(w,wiClone(P,'grack',2,28,{x2:3}));inn(w,wiClone(P,'manny',5,29,{over:1}));inn(w,wiClone(P,'dcase',4,30,{x2:5}));inn(w,wiClone(P,'tvstack',6,31));inn(w,wiClone(P,'shelf',6,29,{y2:30}));
-  inn(w,wiClone(Q,'jbin',2,32,{x2:3}));inn(w,wiClone(Q,'rcrate',6,32));inn(w,wiClone(Q,'dshelf',6,33,{x2:6}));inn(w,wiClone(Q,'stable',2,34,{x2:3}));inn(w,wiClone(Q,'fcrate',4,34));inn(w,wiClone(Q,'workbench',5,34,{x2:6}));}
+  const P='pawnfloor',Q='pawnback';inn(w,wiClone(P,'grack',2,28,{x2:3}));inn(w,wiClone(P,'manny',5,29,{over:1}));inn(w,wiClone(P,'dcase',4,30,{x2:5}));inn(w,wiClone(P,'tvstack',6,31,{rot:'N'}));inn(w,wiClone(P,'shelf',6,29,{y2:30,rot:'W'}));
+  inn(w,wiClone(Q,'jbin',2,32,{x2:3}));inn(w,wiClone(Q,'rcrate',6,32));inn(w,wiClone(Q,'dshelf',6,33,{x2:6,rot:'W'}));inn(w,wiClone(Q,'stable',2,34,{x2:3}));inn(w,wiClone(Q,'fcrate',4,34,{rot:'N'}));inn(w,wiClone(Q,'workbench',5,34,{x2:6}));}
  /* Kwik Stop */
  {const b=B('Kwik Stop');wiOpen(b,23,28,28,32,TFLOOR);const w=mk('kwik',b,23,28,28,32);fdoor(w,b);wiRun(w,23,28,28,32,WH,KW2,[['N',b.doorTile[0]]]);
-  const S='kwik';inn(w,wiClone(S,'cooler',23,28,{x2:25}));inn(w,wiClone(S,'mbot',23,30));inn(w,wiClone(S,'mcan',23,31));inn(w,wiClone(S,'shelf',24,30,{x2:25}));inn(w,wiClone(S,'counter',27,30,{x2:28}));inn(w,wiClone(S,'dale',28,31,{over:1}));inn(w,wiClone(S,'rpile',24,32,{x2:25}));inn(w,wiClone(S,'shelf',26,32,{x2:27}));}
+  const S='kwik';inn(w,wiClone(S,'cooler',23,28,{x2:25}));inn(w,wiClone(S,'mbot',23,30));inn(w,wiClone(S,'mcan',23,31));inn(w,wiClone(S,'shelf',24,30,{x2:25}));inn(w,wiClone(S,'counter',27,30,{x2:28}));inn(w,wiClone(S,'dale',28,31,{over:1}));inn(w,wiClone(S,'rpile',24,32,{x2:25}));inn(w,wiClone(S,'shelf',26,32,{x2:27,rot:'N'}));}
  /* The Calloway: thrift downstairs, Lou's upstairs, stair tower on the east side */
  {const b=B('The Calloway');wiClear(13,34,22,38);wiOpen(b,13,34,21,38,TFLOOR);const t=bld({name:'Stair tower',ex:'A narrow brick stair tower on the side of the Calloway.',x1:22,y1:35,x2:22,y2:37,h:360,wall:'#6b5244',brick:1,roof:'#3d3631',noTag:1,noAC:1});
   const w=mk('thrift',b,13,34,21,38,{xb:[t],rooms:[{id:'barber',x1:13,y1:34,x2:21,y2:38,fl:1}]});RBLD.barber='thrift';fdoor(w,b);
@@ -2693,10 +2695,10 @@ function buildWalkIns(){setScene('world');const B=n=>objs.find(o=>o.kind==='b'&&
   wiRun(w,13,34,21,38,WH,CW,[['E',35]],1,FLZ);
   const up=(o,f)=>{if(!o)return;o.zoff=FLZ;o.h=(o.h||30)+FLZ;o.flv=1;w.inner.push(o);for(let y=o.y1;y<=o.y2;y++)for(let x=o.x1;x<=o.x2;x++){if(o.block!==false)BL1[y*N+XO+x]=1;}if(o.block!==false)for(let y=o.y1;y<=o.y2;y++)for(let x=o.x1;x<=o.x2;x++)block[y*N+XO+x]=0;return o;};
   for(let y=34;y<=38;y++)for(let x=13;x<=21;x++)BL1[y*N+XO+x]=0;
-  up(wiClone(R,'bmirror',13,34,{x2:17}));up(wiClone(R,'bchair',14,35));up(wiClone(R,'bchair',17,35));up(wiClone(R,'lou',15,36,{wiLou:1,over:1}));up(wiClone(R,'bsink',19,34));up(wiClone(R,'wbench',18,38,{x2:19}));up(wiClone(R,'bpole',13,38));
+  up(wiClone(R,'bmirror',13,34,{x2:17}));up(wiClone(R,'bchair',14,35));up(wiClone(R,'bchair',17,35));up(wiClone(R,'lou',15,36,{wiLou:1,over:1}));up(wiClone(R,'bsink',19,34));up(wiClone(R,'wbench',18,38,{x2:19,rot:'N'}));up(wiClone(R,'bpole',13,38));
   for(const o of w.inner)if(o.flv===0&&o.block!==false&&o.kind==='p')for(let y=o.y1;y<=o.y2;y++)for(let x=o.x1;x<=o.x2;x++)block[y*N+XO+Math.floor(x)]=1;}
  /* the bait shack joins the new system */
- {const w=WI[0];w.id='shack';RBLD.shack='shack';if(w.dobj){w.dobj.side='N';w.doors=[w.dobj];}w.inner=w.inner||[];if(w.b)w.b.wi=w;}
+ {const w=WI[0];w.id='shack';RBLD.shack='shack';if(w.dobj){w.dobj.side='N';w.dobj.dw=20/32;w.dobj.dh=Math.min(54,66*.74);w.doors=[w.dobj];}w.inner=w.inner||[];if(w.b)w.b.wi=w;}
  computeTcol();Object.assign(SC.world,{tile:tile.slice(),block:block.slice(),bmask:bmask.slice(),objs:objs.slice(),tcol:tcol.slice()});buildMc();wiEdges();}
 WROOM.lantern={enter:o=>{if(!wiSame(o,'lantern')&&!wenLocked())wiGreet(()=>dialog([{who:'wen',text:(pName()?pName()+'. ':'')+pickLine(['Sit anywhere. Or sell me fish. Do not just stand.','You again. Fish?','Busy. Talk fast.'])}]));}};
 WROOM.kitchen={leave:n=>{const w=WI.find(q=>q.id==='lantern');const f=countItem('wfish')+countItem('gfish');removeItem('wfish',99);removeItem('gfish',99);if(f){chat('You leave the kitchen fish behind.');renderInv();}if(w&&w.kdoor&&w.kdoor.open){w.kdoor.open=0;wiEdges();}}};
