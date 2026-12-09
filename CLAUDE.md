@@ -34,13 +34,17 @@ Marlowe is Cam's isometric crime-sim game inspired by Old School RuneScape. The 
 - The Hole in the Fence walkthrough: project `6dd3ad87-4e95-4a9c-9657-d2df3e1e5418`.
 - Road to Sable City design doc (fence storyline background).
 
-## Where things stand (0.106)
+## Where things stand (0.107)
+- **Done in 0.107:**
+  - Repair and mending give 17 plus 3 XP per piece (about 17-18k an hour).
+  - Sal's Chop Shop office is a walk-in (`mk('chop')`). Sal (look C, `SAL_LOOK`, `head:'sal'`, talkFirst, over) stands behind a counter and sells washers at $2 and nuts at $4 (`SHOPS.sal`).
+  - Every seller's dialog now uses the same option, "What do you have for sale?": Manny, Dale, Ida, Gus, Lenny and Sal. Gus and Lenny are now talk-first with heads. Ida's clothes option is "I want to try on clothes."
+  - The back lot west of the pawn, bank and Bait & Tackle has two wrecks at (-7,33) and (-5,37), a dumpster at (-3,31) and a recycling bin at (-2,31).
 - **Done in 0.106:**
   - Ray's tour no longer visits Marlowe Park. The Fabrication stop turns the camera (`ang:FACEA.W-.28`) to show the chop shop's front.
   - Ida sells rags at $3 (`SHOPS.thrift`, via the 'Do you sell rags?' dialog option). Crafting from bought rags always loses money.
   - Job XP was cut to about 1.5 times the level-15 method: Kwik returns 22, scrap sort 24 plus hand-in 16, repair 11 plus shelve 2, mending 4 plus hang 1, kitchen gut 16 plus box 3.
   - The four level-20 jobs are marked live in the Skill Guide.
-- **Waiting on Cam:** a chop shop NPC (Sal) who sells slingshot ammo (washers/nuts). The look options are rendered; Cam must pick one before it's added.
 - **Done in 0.105:** Salvage was moved out of public view, because Marlowe should feel crime-free.
   - Brass: wall drainpipes (`pipes` with `wall`/`ph`/`us`) on Rosie's (21,29) and the Kwik Stop (22,30), on the alley seams between windows, running up over the roof edge.
   - Copper: wall electrical boxes (`panel` with `wall`/`uc`) on the back of the Calloway (17,33) and the back of Rosie's (15,33).
