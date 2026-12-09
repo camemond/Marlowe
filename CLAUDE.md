@@ -34,7 +34,12 @@ Marlowe is Cam's isometric crime-sim game inspired by Old School RuneScape. The 
 - The Hole in the Fence walkthrough: project `6dd3ad87-4e95-4a9c-9657-d2df3e1e5418`.
 - Road to Sable City design doc (fence storyline background).
 
-## Where things stand (0.107)
+## Where things stand (0.108)
+- **Done in 0.108:**
+  - The chop shop office can be entered. The post-build re-block of Sal's footprint now skips it when `cs.wi` is set.
+  - Waiting chairs (`wbench`, rot W) stand with their backs to the front (west) wall. Sal stands at (16,44) behind his desk (15,44-45) by the east wall.
+  - A second door (N wall at x=15) leads to and from the garage.
+  - The back-lot wrecks sit in the painted stalls: the sedan at (-8..-7,35) and the car on blocks at (-3,39..40).
 - **Done in 0.107:**
   - Repair and mending give 17 plus 3 XP per piece (about 17-18k an hour).
   - Sal's Chop Shop office is a walk-in (`mk('chop')`). Sal (look C, `SAL_LOOK`, `head:'sal'`, talkFirst, over) stands behind a counter and sells washers at $2 and nuts at $4 (`SHOPS.sal`).

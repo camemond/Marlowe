@@ -244,7 +244,7 @@ prop('rclosed',38,25,{blockade:1,ex:'ROAD CLOSED. The sign is bent nearly in hal
 prop('mailbox',12,16);prop('newsbox',24,27);prop('payphone',25,27);prop('busstop',21,21);
 prop('cone',26,35);prop('cone',15,22,{block:false});
 prop('crate',7,30);prop('pallet',7,31);prop('tire',7,38);prop('cart',29,35,{block:false});prop('cart',26,1,{block:false,ex:'A shopping cart left in the long grass behind the apartments. Nobody has come for it.'});prop('keepout',35,18);
-prop('car',24,37,{y2:38});prop('car',-7,33,{y2:34,ex:'A rusted sedan nosed into the back lot. The plates are gone.'});prop('blocks',-5,37,{y2:38});prop('dumpster',-3,31,{face:'S',ex:'A dumpster behind Bait & Tackle. It smells like the canal.'});prop('recycle',-2,31);prop('blocks',28,37,{y2:38});prop('qcar',26,33,{y2:34,name:'Old sedan',ex:'A two-tone sedan parked nose-in behind the Kwik Stop. It is in far better shape than the wrecks around it, and locked tight.'});prop('hatch',4,24,{x2:5});
+prop('car',24,37,{y2:38});prop('car',-8,35,{x2:-7,ex:'A rusted sedan nosed into a stall in the back lot. The plates are gone.'});prop('blocks',-3,39,{y2:40});prop('dumpster',-3,31,{face:'S',ex:'A dumpster behind Bait & Tackle. It smells like the canal.'});prop('recycle',-2,31);prop('blocks',28,37,{y2:38});prop('qcar',26,33,{y2:34,name:'Old sedan',ex:'A two-tone sedan parked nose-in behind the Kwik Stop. It is in far better shape than the wrecks around it, and locked tight.'});prop('hatch',4,24,{x2:5});
 prop('cat',17,27,{block:false});
 prop('barrel',31,28);
 prop('recycle',18,7);prop('recycle',24,7);prop('recycle',23,27);
@@ -2216,7 +2216,7 @@ function renderAll(){renderInv();if(shopOpen)renderShop();save();}
 function openShop(key){shop=SHOPS[key];shopOpen=true;document.getElementById('shopname').textContent=shop.name;shopEl.classList.add('open');setTab('inv');renderShop();chat(shop.hello);}
 function closeShop(){shopOpen=false;shop=null;shopEl.classList.remove('open');}
 document.getElementById('shopx').onclick=closeShop;
-const BUILD='0.107',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
+const BUILD='0.108',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
 
 /* ---------- save backup: download / restore ---------- */
 {const fin=document.createElement('input');fin.type='file';fin.accept='.json,application/json';fin.style.display='none';document.body.appendChild(fin);
@@ -2805,9 +2805,11 @@ function buildWalkIns(){setScene('world');const B=n=>objs.find(o=>o.kind==='b'&&
   const S='kwik';inn(w,wiClone(S,'cooler',23,28,{x2:25}));inn(w,wiClone(S,'counter',27,29,{x2:28}));inn(w,wiClone(S,'dale',28,30,{over:1}));inn(w,wiClone(S,'shelf',23,30,{x2:24}));
   inn(w,wiClone(S,'mbot',23,31));inn(w,wiClone(S,'mcan',23,32));inn(w,wiClone(S,'rpile',27,32,{x2:28}));inn(w,wiClone(S,'shelf',27,31,{x2:28}));}
  /* Sal's Chop Shop office: Sal sells slingshot ammo over the counter */
- {const b=B("Sal's Chop Shop");const SW=['#5e6066','#6e7076','#4e5056'];wiClear(13,43,16,46);wiOpen(b,13,43,16,46,TFLOOR);const w=mk('chop',b,13,43,16,46);fdoor(w,b);wiRun(w,13,43,16,46,WH,SW,[['W',b.doorTile[1]]]);
-  inn(w,prop('counter',14,45,{x2:15,ex:'A steel counter. Coffee cans full of washers and nuts sit on it.'}));inn(w,prop('sal',15,44,{head:'sal',vendor:'sal',talkFirst:1,over:1,talk:['Help you?'],name:'Sal',ex:'Sal. He runs the chop shop and does not ask where cars come from.'}));
-  inn(w,prop('shelf',16,45,{y2:46,rot:'W',ex:'Shelves of parts, oil cans and a calendar from 2009.'}));inn(w,prop('desk',13,43,{ex:'A desk buried in invoices.'}));}
+ {const b=B("Sal's Chop Shop");const SW=['#5e6066','#6e7076','#4e5056'];wiClear(13,43,16,46);wiOpen(b,13,43,16,46,TFLOOR);const w=mk('chop',b,13,43,16,46);fdoor(w,b);wiRun(w,13,43,16,46,WH,SW,[['W',b.doorTile[1]],['N',15]]);
+  inn(w,wiDoor(w,15,43,'N',{name:'Garage door',ex:'The door through to the garage.',dw:.6,dh:44}));
+  inn(w,prop('wbench',13,43,{y2:44,rot:'W',ex:'Waiting chairs. Nobody waits long.'}));inn(w,prop('wbench',13,46,{rot:'W',ex:'A waiting chair.'}));
+  inn(w,prop('desk',15,44,{y2:45,rot:'E',ex:'Sal\'s desk, buried in invoices. Coffee cans of washers and nuts sit on the corner.'}));
+  inn(w,prop('sal',16,44,{head:'sal',vendor:'sal',talkFirst:1,over:1,talk:['Help you?'],name:'Sal',ex:'Sal. He runs the chop shop and does not ask where cars come from.'}));}
  /* The Calloway: thrift downstairs, Lou's upstairs, stair tower on the east side */
  {const b=B('The Calloway');wiClear(13,34,22,38);wiOpen(b,13,34,21,38,TFLOOR);const t=bld({name:'Stair tower',ex:'A narrow brick stair tower on the side of the Calloway.',x1:22,y1:35,x2:22,y2:37,h:360,wall:'#6b5244',brick:1,roof:'#3d3631',noTag:1,noAC:1,floors:5,fh:(b.h-6)/b.floors,winSides:'NS',condemned:1});
   const w=mk('thrift',b,13,34,21,38,{xb:[t],rooms:[{id:'barber',x1:13,y1:34,x2:21,y2:38,fl:1}]});RBLD.barber='thrift';fdoor(w,b);
@@ -2837,7 +2839,7 @@ WROOM.kwikback={leave:n=>{if(!wiSame(n,'kwik'))wiJobDrop();}};WROOM.thriftback={
 WROOM.barber={leave:n=>{if(!wiSame(n,'thrift'))wiJobDrop();}};
 
 buildWalkIns();
-{const W=SC.world;for(let x=1;x<=27;x++){const i=44*N+XO+x;if(W.tile[i]===WATER)continue;if(W.objs.some(o=>o.kind!=='b'&&o.block!==false&&x>=o.x1&&x<=(o.x2??o.x1)&&44>=o.y1&&44<=(o.y2??o.y1)))continue;W.block[i]=0;if(scene==='world')block[i]=0;}const cs=W.objs.find(o=>o.kind==='b'&&o.name==="Sal's Chop Shop");if(cs)for(let y=cs.y1;y<=cs.y2;y++)for(let x=cs.x1;x<=cs.x2;x++){W.block[y*N+XO+x]=1;if(scene==='world')block[y*N+XO+x]=1;}}
+{const W=SC.world;for(let x=1;x<=27;x++){const i=44*N+XO+x;if(W.tile[i]===WATER)continue;if(W.objs.some(o=>o.kind!=='b'&&o.block!==false&&x>=o.x1&&x<=(o.x2??o.x1)&&44>=o.y1&&44<=(o.y2??o.y1)))continue;W.block[i]=0;if(scene==='world')block[i]=0;}const cs=W.objs.find(o=>o.kind==='b'&&o.name==="Sal's Chop Shop");if(cs&&!cs.wi)for(let y=cs.y1;y<=cs.y2;y++)for(let x=cs.x1;x<=cs.x2;x++){W.block[y*N+XO+x]=1;if(scene==='world')block[y*N+XO+x]=1;}}
 (function load(){let d=null;try{d=JSON.parse(localStorage.getItem(SAVE)||'null');}catch(_){}
  if(!d)setTimeout(()=>chat('Playing a new version? Press Save, then Load backup save, to bring your character over.','w'),400);
  if(d&&Array.isArray(d.inv)){d.inv.forEach((s,i)=>{if(i<28&&s&&ITEMS[s.id]&&s.n>0)inv[i]={id:s.id,n:Math.floor(s.n)};});if(Number.isInteger(d.x)&&Number.isInteger(d.y)&&d.x>=XL&&d.y>=0&&d.x<XR&&d.y<N&&!block[d.y*N+XO+d.x]){player.tx=d.x;player.ty=d.y;player.x=d.x+.5;player.y=d.y+.5;player.route=[[player.x,player.y]];}}
