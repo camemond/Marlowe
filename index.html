@@ -440,6 +440,11 @@ const WARM=[{x:66.5,y:21.5,z:20,r:3.4,k:'fire'},{x:83.5+.36,y:65.5,z:58,r:3.2,k:
   for(const k of['house','noAC','floors','brick','siding','hip','trim'])if(S[k]!==undefined)o[k]=S[k];o.rh=S.rh;if(!S.hip)o.ridge=(s==='N'||s==='S')?(w>=h?'x':'y'):(h>=w?'y':'x');
   if(ab){o.abandon=1;o.noOG=1;o.door.boarded=1;if((o.floors||1)>=3)o.condemned=1;}
   for(const[a,b]of d.pts)setT2(a,b,SIDE);bld(o);n++;break;}}
+ /* yards: shrubs along the house walls, bushes and the odd tree in the lawn */
+ {const doors=objs.filter(o=>o.kind==='b'&&o.doorTile&&o.x2<=HX1&&o.x1>=HX0).map(o=>o.doorTile);
+  for(let y=0;y<=20;y++)for(let x=HX0;x<=HX1;x++){const i=ix(x,y);if(!soft(tile[i])||block[i]||bmask[i])continue;let d=9;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)if(bmask[ix(x+dx,y+dy)])d=Math.min(d,Math.max(Math.abs(dx),Math.abs(dy)));if(d>2)continue;
+   if(doors.some(p=>Math.abs(p[0]-x)<=1&&Math.abs(p[1]-y)<=1))continue;let walk=false;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]])if(tile[ix(x+dx,y+dy)]===SIDE&&!isW(T(x+dx*2,y+dy*2))&&0)walk=true;
+   const h=hash(x,y,971);if(d===1&&h<.5)prop('bush',x,y,{block:false,name:'Shrub',h:20,ex:'A shrub planted along the house.'});else if(d===2&&h<.22)prop(h<.08?'tree':'bush',x,y,h<.08?{block:false,name:'Yard tree',ex:'A tree in the front yard.'}:{block:false,name:'Bush',h:22,ex:'A bush in the yard.'});}}
  /* a few trees in the yards and along the far edge */
  for(let y=0;y<=20;y++)for(let x=HX0-1;x<=HX1;x++){const i=ix(x,y);if(!soft(tile[i])||block[i]||bmask[i])continue;let near=false;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const t=T(x+dx,y+dy);if(isW(t)||bmask[ix(x+dx,y+dy)])near=true;}if(near)continue;const h=hash(x,y,951);if(x<=HX0+1?h<.45:h<.05)prop(h<.02?'bare':'tree',x,y);}
  for(let y=0;y<=20;y++)prop('bush',XL,y,{name:'Hedge',h:22,ex:'An overgrown hedge at the edge of town.'});
@@ -2257,7 +2262,7 @@ function renderAll(){renderInv();if(shopOpen)renderShop();save();}
 function openShop(key){shop=SHOPS[key];shopOpen=true;document.getElementById('shopname').textContent=shop.name;shopEl.classList.add('open');setTab('inv');renderShop();chat(shop.hello);}
 function closeShop(){shopOpen=false;shop=null;shopEl.classList.remove('open');}
 document.getElementById('shopx').onclick=closeShop;
-const BUILD='0.119',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
+const BUILD='0.120',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
 
 /* ---------- save backup: download / restore ---------- */
 {const fin=document.createElement('input');fin.type='file';fin.accept='.json,application/json';fin.style.display='none';document.body.appendChild(fin);
