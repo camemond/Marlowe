@@ -2332,7 +2332,7 @@ function renderAll(){renderInv();if(shopOpen)renderShop();save();}
 function openShop(key){shop=SHOPS[key];shopOpen=true;document.getElementById('shopname').textContent=shop.name;shopEl.classList.add('open');setTab('inv');renderShop();chat(shop.hello);}
 function closeShop(){shopOpen=false;shop=null;shopEl.classList.remove('open');}
 document.getElementById('shopx').onclick=closeShop;
-const BUILD='0.123',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
+const BUILD='0.124',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
 
 /* ---------- save backup: download / restore ---------- */
 {const fin=document.createElement('input');fin.type='file';fin.accept='.json,application/json';fin.style.display='none';document.body.appendChild(fin);
@@ -2957,9 +2957,10 @@ function wiEdges(){WE.clear();WE0.clear();for(let x=13;x<=16;x++)WE.add(eK(x,39,
  for(const p of w.parts||[]){const shut=p.door&&!p.door.open,ES=p.fl===0?WE0:WE;if(p.x!==undefined){for(let y=p.y1;y<=p.y2;y++){if(p.gap===y&&!shut)continue;ES.add(eK(p.x-1,y,p.x,y));}}else{for(let x=p.x1;x<=p.x2;x++){if(p.gap===x&&!shut)continue;ES.add(eK(x,p.y-1,x,p.y));}}}}}
 function wiIn(w){return !!w.inn;}
 function wiUpdate(){const tx=Math.floor(player.x),ty=Math.floor(player.y),fl=player.fl||0;let rid=null;
- for(const w of WI){const i=scene==='world'&&tx>=w.x1&&tx<=w.x2&&ty>=w.y1&&ty<=w.y2;w.inn=i;if(w.b)w.b.hidden=i;for(const b of w.xb||[])b.hidden=i;
+ let dch=false;for(const w of WI){const i=scene==='world'&&tx>=w.x1&&tx<=w.x2&&ty>=w.y1&&ty<=w.y2;w.inn=i;if(i&&!fl)for(const d of w.doors||[])if(!d.open&&!d.inR){d.open=1;dch=true;}if(w.b)w.b.hidden=i;for(const b of w.xb||[])b.hidden=i;
   for(const o of w.inner||[])o.hidden=!i||!!o.sh||(o.flv!==undefined&&fl!==o.flv);
   if(i){rid=w.id||null;for(const r of w.rooms||[])if(tx>=r.x1&&tx<=r.x2&&ty>=r.y1&&ty<=r.y2&&(r.fl||0)===fl)rid=r.id;}}
+ if(dch)wiEdges();
  if(rid!==curRoom){const old=curRoom;curRoom=rid;try{if(old&&WROOM[old]&&WROOM[old].leave)WROOM[old].leave(rid);if(rid&&WROOM[rid]&&WROOM[rid].enter)WROOM[rid].enter(old);}catch(e){console.log(e);}}}
 function wiSame(a,b){return a&&b&&RBLD[a]&&RBLD[a]===RBLD[b];}
 function wiJobDrop(){let lost=countAny(INST_ITEMS);for(const id of INST_ITEMS)removeItem(id,99);if(lost){chat('You leave the job items behind.');renderInv();}}
