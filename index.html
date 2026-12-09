@@ -220,7 +220,7 @@ bld({inst:'kwik',name:'Kwik Stop',ex:'Kwik Stop. The lights never go off.',x1:23
 bld({calloway:1,name:'The Calloway',ex:'The Calloway. The top floors are condemned. A thrift store and a barbershop keep the lights on.',x1:13,y1:34,x2:21,y2:38,h:346,floors:5,wall:'#6b5244',brick:1,roof:'#3d3631',condemned:1,store:'W',shop:'thrift',barber:'W',door:{side:'W',u:2.5,w:18,glass:1},sign:{side:'W',text:'CALLOWAY THRIFT',neon:'#ffb347'},topSign:{sides:['W','N','E','S'],text:'THE CALLOWAY'},lit:['N',6,4],fire:'E',wt:[14.6,35.4]});
 fillT(0,33,7,34,LOT);
 bld({name:'Marlowe Savings',ex:'Marlowe Savings. The only building on the block with fresh paint.',bank:1,x1:1,y1:35,x2:6,y2:39,h:88,wall:'#8f897c',roof:'#3e3b36',noTag:1,door:{side:'E',u:2.5,w:20,col:'#2b2a28',dbl:1},sign:{side:'E',text:'MARLOWE SAVINGS',bg:'#1f2a24',fg:'#d8c890'}});
-bld({name:"Sal's Chop Shop",ex:"Sal's Chop Shop. Parts, labor, and no questions.",x1:13,y1:43,x2:16,y2:46,h:78,wall:'#5e6066',roof:'#2e3034',noTag:1,door:{side:'W',u:2,w:16,col:'#3a3c40'},sign:{side:'W',text:"SAL'S CHOP SHOP",neon:'#ff6a2a'},sign2:{side:'S',text:"SAL'S CHOP SHOP"}});
+bld({name:"Sal's Chop Shop",ex:"Sal's Chop Shop. Parts, labor, and no questions.",x1:13,y1:43,x2:16,y2:46,h:78,wall:'#5e6066',roof:'#2e3034',noTag:1,door:{side:'W',u:2,w:16,col:'#3a3c40'},sign:{side:'W',text:"SAL'S CHOP SHOP",neon:'#ff6a2a'}});
 bld({block:false,name:'Bait & Tackle',ex:'Bait & Tackle. A plywood shack that smells like worms and two-stroke oil.',x1:-4,y1:28,x2:-1,y2:30,h:72,wall:'#7a5a3a',roof:'#6a6e70',noTag:1,noAC:1,store:'N',door:{side:'N',u:1.5,w:14,col:'#3a2a1c'},awning:'N',sign:{side:'N',text:'BAIT & TACKLE',bg:'#e8e0c8',fg:'#2a5a8a'},sign2:{side:'E',text:'LIVE BAIT'}});
 bld({name:'Shipping container',ex:'A rusted shipping container. Locked tight.',x1:35,y1:5,x2:36,y2:8,h:64,wall:'#9a4e2c',roof:'#874325',ribs:1,noWin:1,noAC:1,noTag:0});
 
@@ -731,7 +731,6 @@ function faceDecor(b,k,Wp,h,t){const fh=(h-6)/b.floors,L=Wp/32;
  if(b.clock===k){const cx=Wp/2,cy=-(h-19);circ(cx,cy,11,'#2a2620');circ(cx,cy,9.5,'#e9e1c9');const ha=(4+17/60)/12*Math.PI*2-Math.PI/2,ma=17/60*Math.PI*2-Math.PI/2;ctx.strokeStyle='#222';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(ha)*5,cy+Math.sin(ha)*5);ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(ma)*7.5,cy+Math.sin(ma)*7.5);ctx.stroke();ctx.lineWidth=1;}
  if(!b.noTag&&!(b.sign&&b.sign.side===k)&&!(b.sign2&&b.sign2.side===k)&&hash(b.id,k.charCodeAt(0),77)<.7){const r=hash(b.id,k.charCodeAt(0),78);ctx.save();ctx.translate(16+r*(Wp-70),-9-hash(b.id,3,k.charCodeAt(0))*8);ctx.rotate(-.12);ctx.font='italic 900 12px Impact,Arial Black,sans-serif';ctx.fillStyle=TAGC[Math.floor(r*5)];ctx.globalAlpha*=.85;ctx.fillText(TAGS[Math.floor(hash(b.id,k.charCodeAt(0),79)*TAGS.length)],0,0);ctx.restore();}}
 function faceSigns(b,k,Wp,h,t){const fh=(h-6)/b.floors,s=b.sign;
- if(b.topSign&&b.topSign.sides.includes(k)){const tx=b.topSign.text;ctx.font='bold 17px Georgia,serif';const tw=ctx.measureText(tx).width,x0=Wp/2-tw/2,v=h-8;ctx.fillStyle='#1c1814';ctx.fillRect(x0-10,-v-16,tw+20,24);ctx.strokeStyle='#8a6a3a';ctx.lineWidth=2;ctx.strokeRect(x0-10,-v-16,tw+20,24);ctx.lineWidth=1;ctx.save();ctx.shadowColor='#ffcf7a';ctx.shadowBlur=8;ctx.fillStyle='#ffe2a8';ctx.fillText(tx,x0,-v+2);ctx.restore();for(let i=0;i<tw+16;i+=9){circ(x0-6+i,-v-13,1.2,'#ffd27a');circ(x0-6+i,-v+5,1.2,'#ffd27a');}}
  if(b.barber===k){const dU=b.door.u*32,v=fh*1.92;ctx.font='bold 8px Georgia,serif';const tx="LOU'S BARBERSHOP",tw=ctx.measureText(tx).width,x0=Wp/2-tw/2;ctx.fillStyle='#1a1d22';ctx.fillRect(x0-6,-v-10,tw+12,13);ctx.strokeStyle='#c8ccd0';ctx.strokeRect(x0-6,-v-10,tw+12,13);ctx.fillStyle='#e8e4dc';ctx.fillText(tx,x0,-v);
   const px=Wp-9,b0=-fh*1.5,b1=b0-24;ctx.fillStyle='#8a8e92';ctx.fillRect(px-1,b0+1,10,2);ctx.fillRect(px-1,b1-4,10,2);ctx.fillStyle='#c8ccd0';ctx.fillRect(px-3.5,b1-3,7,3);ctx.fillRect(px-3.5,b0,7,3);circ(px,b1-4,3,'#c8ccd0');ctx.save();ctx.beginPath();ctx.rect(px-2.5,b1,5,b0-b1);ctx.clip();ctx.fillStyle='#f4f2ec';ctx.fillRect(px-2.5,b1,5,b0-b1);const off=(t*12)%10;for(let j=-2;j<5;j++){const yy=b1+j*10+off;ctx.fillStyle=j%2?'#c0392b':'#2f56b0';ctx.beginPath();ctx.moveTo(px-2.5,yy);ctx.lineTo(px+2.5,yy-4);ctx.lineTo(px+2.5,yy-1);ctx.lineTo(px-2.5,yy+3);ctx.closePath();ctx.fill();}ctx.restore();}
  if(b.glassE&&k==='E'){[[14.5,0],[17.5,0],[20.5,.4]].forEach(([yc,bd],i)=>glassLancet((25-yc)*32-17,-122,34,88,40+i*13,t,bd,1));}
@@ -814,12 +813,29 @@ function hinWall(b,k,Wp,h,t){if(b.low){ctx.fillStyle=shade(b.wall,-18);ctx.fillR
  const W2=k==='S'?(b.winX||[]).map(X=>X-b.x1):k==='E'?(b.winY||[]).map(Y=>b.y2+1-Y):[];
  for(const u of W2){const x=u*32-13,y=-84;ctx.fillStyle='#2a2420';ctx.fillRect(x-3,y-3,32,52);ctx.fillStyle='#9ab0d0';ctx.fillRect(x,y,26,46);ctx.fillStyle='rgba(220,232,250,.35)';ctx.fillRect(x+2,y+2,10,20);ctx.fillStyle='#2a2420';ctx.fillRect(x+12,y,2,46);ctx.fillRect(x,y+22,26,2);
   if(hash(b.id,u*7,3)<.4){ctx.fillStyle='#1a1c22';ctx.beginPath();ctx.moveTo(x+14,y+24);ctx.lineTo(x+26,y+24);ctx.lineTo(x+26,y+46);ctx.lineTo(x+18,y+34);ctx.closePath();ctx.fill();}}}
+// Lit signs standing on the roof, set back from each named edge (THE CALLOWAY). Back faces drawn first as plain panels.
+function roofSigns(b,t,front){const h=b.h,ins=.32;
+ for(const k of b.topSign.sides){const s=b.sd[k],f=faceK(s.n[0],s.n[1]);if(f.vis!==front)continue;
+  const dx=(s.b[0]-s.a[0])/s.L,dy=(s.b[1]-s.a[1])/s.L,ax=s.a[0]-s.n[0]*ins+dx*ins,ay=s.a[1]-s.n[1]*ins+dy*ins,bx=s.b[0]-s.n[0]*ins-dx*ins,by=s.b[1]-s.n[1]*ins-dy*ins;
+  const Wp=(s.L-2*ins)*32,P0=iso(ax,ay),P1=iso(bx,by),tx=b.topSign.text;
+  ctx.save();ctx.transform((P1[0]-P0[0])/Wp,(P1[1]-P0[1])/Wp,0,KH,P0[0],P0[1]-h*KH);
+  let fs=17;ctx.font='bold '+fs+'px Georgia,serif';let tw=ctx.measureText(tx).width;while(tw+26>Wp-4&&fs>10){fs--;ctx.font='bold '+fs+'px Georgia,serif';tw=ctx.measureText(tx).width;}
+  const pw=tw+22,x0=(Wp-pw)/2,ph=fs+11,pb=-8,pt=pb-ph;
+  ctx.fillStyle='#2c2824';for(const u of[x0+10,x0+pw/2-1.5,x0+pw-13]){ctx.fillRect(u,pb,3,8);}
+  if(!front){ctx.fillStyle='#24211e';ctx.fillRect(x0,pt,pw,ph);ctx.strokeStyle='#3e3934';ctx.lineWidth=2;ctx.strokeRect(x0,pt,pw,ph);ctx.lineWidth=1.2;ctx.beginPath();for(let u=x0;u<x0+pw-1;u+=ph){ctx.moveTo(u,pb);ctx.lineTo(Math.min(u+ph,x0+pw),pt);}ctx.stroke();ctx.lineWidth=1;ctx.restore();continue;}
+  ctx.fillStyle='#1c1814';ctx.fillRect(x0,pt,pw,ph);ctx.strokeStyle='#8a6a3a';ctx.lineWidth=2;ctx.strokeRect(x0,pt,pw,ph);ctx.lineWidth=1;
+  ctx.textBaseline='alphabetic';ctx.save();ctx.shadowColor='#ffcf7a';ctx.shadowBlur=8;ctx.fillStyle='#ffe2a8';ctx.fillText(tx,x0+11,pb-6);ctx.restore();
+  for(let i=0;i<pw-6;i+=9){circ(x0+4+i,pt+3,1.2,'#ffd27a');circ(x0+4+i,pb-2.5,1.2,'#ffd27a');}
+  const dk=(f.k+1)/2;ctx.fillStyle='rgba(12,12,30,'+(.18*dk).toFixed(3)+')';ctx.fillRect(x0,pt,pw,ph);
+  ctx.restore();}}
 function drawBuilding(b,t){const h=b.h;
  for(const k of'SENW'){const s=b.sd[k],f=faceK(s.n[0],s.n[1]);if(!f.vis)continue;drawFace(b,k,s,f.k,t);}
  if(b.house)houseRoof(b,t);else if(b.gable)drawGableRoof(b,t);else poly(quad(b.x1,b.y1,b.x2+1,b.y2+1,h),b.roof,'rgba(0,0,0,.5)');
  if(!b.ribs&&!b.chapelIn&&!b.gable&&!b.house){poly(quad(b.x1+.18,b.y1+.18,b.x2+.82,b.y2+.82,h),shade(b.roof,-12));const pd=iso(b.x1+1.2,b.y2-.3);ell(pd[0],pd[1]-h*KH,10,4*Math.min(1.6,1/KH),'rgba(70,85,95,.5)');}
+ if(b.topSign)roofSigns(b,t,false);
  const items=b.ac.map(p=>({p,k:toView(p[0],p[1]).reduce((a,c)=>a+c)})).sort((a,c)=>a.k-c.k);
  for(const{p}of items){drawBox(p[0],p[1],p[0]+.7,p[1]+.5,h,9,['#a3a8aa','#878c8f','#676c6f']);const c=iso(p[0]+.35,p[1]+.25);ell(c[0],c[1]-(h+9)*KH,4,2,'#3e4245');}
+ if(b.topSign)roofSigns(b,t,true);
  if(b.tower){const[x0,y0,x1,y1,th]=b.tower,z=h;if(b.house){drawBox(x0,y0,x1,y1,z-4,th+4,[shade(b.wall,6),shade(b.wall,4),shade(b.wall,-16)]);for(const[a,c2,nx,ny]of EDGES){const f=faceK(nx,ny);if(!f.vis)continue;const g=quad(x0,y0,x1,y1),p=g[a],q=g[c2];for(const fu of[.3,.7]){const m=[p[0]+(q[0]-p[0])*fu,p[1]+(q[1]-p[1])*fu-(z+th*.62)*KH];ctx.fillStyle='#1c1e22';ctx.fillRect(m[0]-3.5,m[1]-16*KH,7,16*KH);ctx.strokeStyle='#bdb29c';ctx.strokeRect(m[0]-3.5,m[1]-16*KH,7,16*KH);}
    for(let k=0;k<6;k++){const fu=hash(b.id,k,nx+2)*.9+.05,m=[p[0]+(q[0]-p[0])*fu,p[1]+(q[1]-p[1])*fu-(z+hash(b.id,k,ny+5)*th*.5)*KH];circ(m[0],m[1],3+hash(k,b.id,3)*2,k%2?'#2e4a26':'#3a5a2c');}}
    const tl=quad(x0,y0,x1,y1,z+th);poly(tl,shade(b.wall,-10),'rgba(0,0,0,.4)');}else drawBox(x0,y0,x1,y1,z,th,b.brokenSpire?['#5e5a52','#6a665e','#4e4a44']:['#7d776c','#99938a','#77716a']);const tq=quad(x0,y0,x1,y1,z+th),ap=iso((x0+x1)/2,(y0+y1)/2);if(b.brokenSpire){fallenSpire(b,z,th);for(const[a,c2,nx,ny]of EDGES){const f=faceK(nx,ny);if(!f.vis)continue;const p=tq[a],q=tq[c2];poly([p,q,up(q,6),[(p[0]+q[0])/2+3,(p[1]+q[1])/2-22*KH],up(p,12)],f.k<0?'#5c5850':'#4a4640','rgba(0,0,0,.4)');}}else if(b.house){const A2=[ap[0],ap[1]-(z+th+26)*KH];for(const[a,c2,nx,ny]of EDGES){const f=faceK(nx,ny);if(!f.vis)continue;poly([tq[a],tq[c2],A2],f.k<0?shade(b.roof,8):shade(b.roof,-8),'rgba(0,0,0,.4)');}}else{const A=[ap[0],ap[1]-(z+th+(b.spire||34))*KH];for(const[a,c2,nx,ny]of EDGES){const f=faceK(nx,ny);if(!f.vis)continue;poly([tq[a],tq[c2],A],f.k<0?'#4c4a50':'#3a383e','rgba(0,0,0,.4)');}line([A[0],A[1]],[A[0],A[1]-12],'#c9b98a',2);line([A[0]-4,A[1]-8],[A[0]+4,A[1]-8],'#c9b98a',2);}
@@ -2121,7 +2137,7 @@ function renderAll(){renderInv();if(shopOpen)renderShop();save();}
 function openShop(key){shop=SHOPS[key];shopOpen=true;document.getElementById('shopname').textContent=shop.name;shopEl.classList.add('open');setTab('inv');renderShop();chat(shop.hello);}
 function closeShop(){shopOpen=false;shop=null;shopEl.classList.remove('open');}
 document.getElementById('shopx').onclick=closeShop;
-const BUILD='0.98',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
+const BUILD='0.99',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
 
 /* ---------- save backup: download / restore ---------- */
 {const fin=document.createElement('input');fin.type='file';fin.accept='.json,application/json';fin.style.display='none';document.body.appendChild(fin);
