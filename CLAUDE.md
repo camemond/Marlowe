@@ -1,0 +1,39 @@
+# Marlowe: handoff notes for Claude
+
+Marlowe is Cam's isometric crime-sim game inspired by Old School RuneScape. The whole game is one file: `index.html` (canvas, no build step).
+
+## Cam's standing rules
+- Start every reply with "Cam".
+- Each release is sent as a file named `Marlowe 0.X.html`. The number goes up by one each patch: 0.96, then 0.97, and so on (never 1.0). The latest released build is in `BUILD='0.X'` in index.html.
+- Never reset Cam's character or save unless asked. The save key stays `marlowe-save-0.22`.
+- When a new starting-area skill or activity is added, also add it to Ray's tour (the tutorial).
+- Before adding new visuals (items, animations, layouts), show previews rendered in the game engine and let Cam pick.
+- The tone is serious, not jokey. There is no crime in Marlowe itself; all crime skills happen past the fence (Old Sable Road, Sable City).
+
+## Release workflow
+1. Edit `index.html`. Small patches work best as Python string replacements with an assert that each target appears exactly once.
+2. Syntax check: pull the largest `<script>` out of the file and run `node --check` on it.
+3. Test with Playwright on a copy. Put `window.__qa=e=>eval(e);` just before the final `}\n</script>` (the whole game sits in one block, so it has to go inside it). Then call `__qa("...")` to set state and check results. Before testing, hide the tutorial: `tutActive=false; cine=null; dlgClose();`.
+4. Bump `BUILD`, commit (end the message with the session's Co-Authored-By and Claude-Session lines) and push to `camemond/Marlowe`.
+5. Publish the same file to Cam's artifact. The slug is `65127fbe-9f01-4527-b118-24c1e55a2ca3`; call get_artifact first to get the live `base_version`.
+6. Send Cam `Marlowe 0.X.html` and write a short summary.
+
+## Code map (search for these names)
+- **Map:** world tiles are indexed `y*N+XO+x`, with `XO=8` (the map was widened 8 tiles west), `N=138`, `XL=-8` and `XR=130`. `MN=44` is the old south edge of the town; Marlowe Park lies south of it. Tile constants: `GRASS, SIDE, ROAD, LOT, WILD, OLDRD`...
+- **Scenes:** `SC.world`, plus instances such as `SC.kwik` and `SC.lantern` that are now mostly used as prop sources. The live `block` and `tile` arrays are copies made by `setScene`. To change both, write to `SC.world.block` and also to `block` when `scene==='world'`.
+- **Drawing:** `prop()`, `add()`, `iso`, `P3`, `drawBox`, `bld`, plus topological draw ordering (`order`, `cmpW`, `prep`).
+- **Walk-in buildings:** `WI` (shack, lantern, pawn, kwik, thrift) and `buildWalkIns()`. `wiClone(src,type,x,y,opt)` copies an instance prop into the world. Walls are blocking edges in `WE` (`WE0` holds floor-0 partitions), and `edgeBlk` applies them in pathfinding. Doors use `wiDoor`/`wiDoorGo`. Room hooks are `WROOM[id].enter/leave`. `wiUpdate` hides the roof and fades the walls when the player is inside. The Calloway has a second floor (`player.fl`, `BL1`, stair tower). Sal's Chop Shop garage walls are hard-coded edges at the top of `wiEdges()`.
+- **Shops:** `SHOPS`: pawn (Manny), kwik (Dale), bait (Gus), lenny, wen (buys only). An NPC with `vendor` trades on left-click unless it has `talkFirst`. NPCs no longer speak when you walk into a shop; only quest moments greet you (Ida's `deeGreet(entry)`).
+- **Items:** `ITEMS` plus inventory icons in `ICS`.
+- **Crafting:** `openMake`/`startMake`/`makeTick`. Fabrication is `sk==='fab'` with `benchObj`. `weldFx` and `welding()` draw the welding hood, torch and arc while you fabricate at a bench.
+- **Old Sable Road:** `WDEP` marks deep woods; tiles with values over 10 are left dark and not drawn. `RDIST` is the render distance, saved in localStorage `marlowe-settings` (the window is `#setw`, default Max). Fireflies (`drawNight`) are skipped on dark tiles and fade in only near the fence (player x of about 33 and up).
+- **Story:** the `story` object (crook, brass, rts, thread, fence...). Ray's tour is `pt/marks/lines` steps built with `ray('...')`. `wenLocked()` means Crook's Assistant isn't finished.
+
+## Design docs (Claude Docs, readable with the docs tools)
+- Larceny skill design: https://claude.ai/artifact/TV9FpEYyX25pPfn8HbJopK. This is the current plan; the older "Lockpicking" doc is marked Replaced.
+- The Hole in the Fence walkthrough: project `6dd3ad87-4e95-4a9c-9657-d2df3e1e5418`.
+- Road to Sable City design doc (fence storyline background).
+
+## Where things stand (0.96)
+- **Next up:** a practice version of the side-view story-lock minigame (pins rise one at a time; click when the marker is in the green; the green zone widens with level). It goes on the old sedan behind the Kwik Stop. Cam still has to decide two things: does a miss drop one pin or all of them, and is there a tension limit or unlimited retries? Show renders before building.
+- **Later:** the Larceny skill, the second half of The Hole in the Fence (yard boss key ring, two crossed padlocks, cinematic option A where scrappers must not clip through the shipping container), and Innocent Lugumamu's boss mechanics.
