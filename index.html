@@ -667,7 +667,7 @@ function decal(ty,x,y,t,g){const r=hash(x,y,1),r2=hash(x,y,2);
  if(x===37&&(ty===GRAVEL||ty===ROAD||ty===SIDE)){if(ty===GRAVEL)for(const f of[.2,.6])wline(x+.05,y+f,x+.95,y+f,'#4d3a2a',3);wline(x+.28,y,x+.28,y+1,'#6d6a66',2);wline(x+.72,y,x+.72,y+1,'#6d6a66',2);}}
 
 // The canal (x 32-34, north of the park pond) sits 34 units below the street: water-surface things are drawn that much lower.
-const CANAL_D=34;function cdz(x,y){return scene==='world'&&x>=32&&x<=34&&y>=0&&y<=50&&tile[y*N+XO+x]===WATER?CANAL_D*KH*.55:0;}
+const CANAL_D=34;function waterClip(x0,y0,x1,y1){ctx.beginPath();for(let y=Math.max(0,y0);y<=Math.min(N-1,y1);y++)for(let x=Math.max(XL,x0);x<=Math.min(XR-1,x1);x++){if(tile[y*N+XO+x]!==WATER)continue;const g=quad(x-.01,y-.01,x+1.01,y+1.01);ctx.moveTo(g[0][0],g[0][1]);for(let k=1;k<4;k++)ctx.lineTo(g[k][0],g[k][1]);ctx.closePath();}ctx.clip();}function cdz(x,y){return scene==='world'&&x>=32&&x<=34&&y>=0&&y<=50&&tile[y*N+XO+x]===WATER?CANAL_D*KH*.55:0;}
 const DEF=[];
 function drawGround(t,bx0,by0,bx1,by1){for(const n of npcs)if((n.sc||'world')!==scene)n.target=false;
  for(let y=0;y<N;y++)for(let x=XL;x<XR;x++){const c=iso(x+.5,y+.5);if(c[0]<bx0-50||c[0]>bx1+50||c[1]<by0-40||c[1]>by1+40)continue;
@@ -678,6 +678,7 @@ function drawGround(t,bx0,by0,bx1,by1){for(const n of npcs)if((n.sc||'world')!==
  DEF.sort((a,b)=>a[0]-b[0]);for(const d of DEF)decal(d[1],d[2],d[3],t,d[4]);DEF.length=0;
  // canal walls + bridge deck edges
  for(let y=0;y<N;y++)for(let x=32;x<=34;x++){if(tile[y*N+XO+x]!==WATER)continue;for(const dy of[-1,1]){if(tile[(y+dy)*N+XO+x]!==BRIDGE)continue;const e=dy>0?y+1:y,f1=e-dy*.22,f2=e-dy*.5;poly(quad(x,Math.min(e,f1),x+1,Math.max(e,f1)),'rgba(6,10,12,.42)');poly(quad(x,Math.min(f1,f2),x+1,Math.max(f1,f2)),'rgba(6,10,12,.2)');}}
+ ctx.save();waterClip(32,0,34,N-1);
  for(let y=0;y<N;y++)for(let x=32;x<=34;x++){if(tile[y*N+XO+x]!==WATER)continue;for(const[dx,dy]of DIRS.slice(0,4)){const nx=x+dx,ny=y+dy;if(nx<XL||ny<0||nx>=XR||ny>=N||tile[ny*N+XO+nx]===WATER)continue;const v=rotVec(-dx,-dy);if(v[0]+v[1]<=1e-4)continue;
   let a,b;if(dx===-1){a=[x,y];b=[x,y+1];}else if(dx===1){a=[x+1,y];b=[x+1,y+1];}else if(dy===-1){a=[x,y];b=[x+1,y];}else{a=[x,y+1];b=[x+1,y+1];}
   const p=iso(a[0],a[1]),q=iso(b[0],b[1]),br=tile[ny*N+XO+nx]===BRIDGE,D=(y<=50?CANAL_D:12)*KH,dn=(pt,d)=>[pt[0],pt[1]+d],lt=v[0]>v[1];
@@ -689,6 +690,7 @@ function drawGround(t,bx0,by0,bx1,by1){for(const n of npcs)if((n.sc||'world')!==
   if(D>20*KH){ctx.strokeStyle='rgba(0,0,0,.16)';ctx.lineWidth=1;ctx.beginPath();for(const f of[.3,.55,.8]){const pp=dn(p,D*f),qq=dn(q,D*f);ctx.moveTo(pp[0],pp[1]);ctx.lineTo(qq[0],qq[1]);}ctx.stroke();
    poly([dn(p,D*.62),dn(q,D*.62),dn(q,D),dn(p,D)],'rgba(28,40,34,.45)');poly([dn(p,D*.82),dn(q,D*.82),dn(q,D),dn(p,D)],'rgba(20,30,28,.5)');
    ctx.strokeStyle='rgba(190,215,205,'+(.18+.08*Math.sin(t*1.7+x+y)).toFixed(3)+')';ctx.lineWidth=1.2;ctx.beginPath();const w1=dn(p,D+1),w2=dn(q,D+1);ctx.moveTo(w1[0],w1[1]);ctx.lineTo(w2[0],w2[1]);ctx.stroke();ctx.lineWidth=1;}}}
+ ctx.restore();
  for(let y=0;y<N;y++)for(let x=32;x<=34;x++){const i=y*N+XO+x;if(tile[i]!==BRIDGE)continue;const g=quad(x,y,x+1,y+1);ctx.fillStyle=tcol[i];ctx.strokeStyle=tcol[i];ctx.beginPath();ctx.moveTo(g[0][0],g[0][1]);for(let k=1;k<4;k++)ctx.lineTo(g[k][0],g[k][1]);ctx.closePath();ctx.fill();ctx.stroke();poly(g,null,'rgba(0,0,0,.2)');for(const[a,b]of[[.15,.15],[.85,.15],[.15,.85],[.85,.85]]){const pp=iso(x+a,y+b);circ(pp[0],pp[1],1,'#3e4146');}if(y===23)wline(x+.15,y+.5,x+.6,y+.5,'rgba(205,185,95,.45)',2);}
  // shadows (sun from the south-west)
  ctx.fillStyle='rgba(20,18,32,.22)';
@@ -1203,7 +1205,7 @@ case'barrel':{if(!skipSh){ctx.save();ctx.globalCompositeOperation='lighter';cons
   ctx.strokeStyle='#6a4a2a';ctx.lineWidth=2;ctx.beginPath();for(const z of[16,22]){const q=P3(31.98,y+.56,z);ctx.moveTo(q[0]-2,q[1]);ctx.lineTo(q[0]+2,q[1]+1);}ctx.stroke();ctx.lineWidth=1;
   const bw=iso(33.55,y+.55);bw[1]+=cdz(33,y)+Math.sin(t*1.6+y)*1.1;
   ctx.strokeStyle='rgba(225,225,215,.55)';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(tip[0],tip[1]);ctx.quadraticCurveTo((tip[0]+bw[0])/2+2,Math.max(tip[1],bw[1])+4,bw[0],bw[1]-2);ctx.stroke();ctx.lineWidth=1;
-  for(let k=0;k<2;k++){const ph=(t*.35+k*.5)%1;ctx.strokeStyle='rgba(210,235,228,'+(.45*(1-ph)).toFixed(3)+')';ctx.beginPath();ctx.ellipse(bw[0],bw[1]+1,2+ph*7,(2+ph*7)*.45,0,0,7);ctx.stroke();}
+  ctx.save();waterClip(31,y-3,35,y+3);for(let k=0;k<2;k++){const ph=(t*.35+k*.5)%1;ctx.strokeStyle='rgba(210,235,228,'+(.45*(1-ph)).toFixed(3)+')';ctx.beginPath();ctx.ellipse(bw[0],bw[1]+1,2+ph*7,(2+ph*7)*.45,0,0,7);ctx.stroke();}ctx.restore();
   ctx.fillStyle='#e8e4dc';ctx.beginPath();ctx.arc(bw[0],bw[1],2.3,0,Math.PI);ctx.fill();ctx.fillStyle='#c8322a';ctx.beginPath();ctx.arc(bw[0],bw[1],2.3,Math.PI,7);ctx.fill();ctx.fillStyle='#1a1a1a';ctx.fillRect(bw[0]-.5,bw[1]-4.5,1,2.5);break;}
  case'cbell':{ell(cx,cy+1,14,6,'rgba(0,0,0,.3)');ctx.strokeStyle='#4a3a2a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cx-14,cy);ctx.lineTo(cx-8,cy-34);ctx.lineTo(cx+8,cy-34);ctx.lineTo(cx+14,cy);ctx.stroke();ctx.lineWidth=1;
   ctx.fillStyle='#4a5a4a';ctx.beginPath();ctx.moveTo(cx-6,cy-30);ctx.quadraticCurveTo(cx-7,cy-12,cx-11,cy-8);ctx.lineTo(cx+11,cy-8);ctx.quadraticCurveTo(cx+7,cy-12,cx+6,cy-30);ctx.closePath();ctx.fill();ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(cx,cy-30,7,22);ell(cx,cy-8,11,3,'#2e3a30');circ(cx,cy-6,2.5,'#3a3a34');break;}
@@ -1593,9 +1595,10 @@ const spots=[['sunfish',6],['bluegill',10],['perch',14],['carp',31],['eel',36]].
 spots.push({kind:'fs',type:'bridge',fish:'catfish',fixed:1,x1:32,y1:20,name:'Catfish spot',ex:'Deep, still water in the shade of the bridge. Catfish feed here.',jump:4,jt:-1,move:1e9});
 function updateSpots(dt){for(const sp of spots){sp.jump-=dt;if(sp.jump<0&&sp.jt<0){sp.jt=0;sp.jd=Math.random()<.5?1:-1;}if(sp.jt>=0){sp.jt+=dt;if(sp.jt>.9){sp.jt=-1;sp.jump=3+Math.random()*5;}}
  if(sp.fixed)continue;sp.move-=dt;if(sp.move<0){sp.move=180+Math.random()*120;for(let k=0;k<20;k++){const c=SPOT_TILES[Math.floor(Math.random()*SPOT_TILES.length)];if(!spots.some(o=>Math.abs(o.y1-c[1])<3)){sp.y1=c[1];if(action&&action.sp===sp){chat('The fish have moved.');action=null;}break;}}}}}
-function drawSpot(sp,t){const c=iso(sp.x1+.5,sp.y1+.5);c[1]+=cdz(sp.x1,sp.y1);
+function drawSpot(sp,t){const c=iso(sp.x1+.5,sp.y1+.5),wv=rotVec(1,0);c[1]+=cdz(sp.x1,sp.y1)*(wv[0]+wv[1]>1e-4?1.45:.4);ctx.save();waterClip(sp.x1-3,sp.y1-3,sp.x1+3,sp.y1+3);
  ell(c[0],c[1],15,7,'rgba(20,40,40,.35)');for(let k=0;k<3;k++){const ph=(t*.6+k/3+sp.y1*.13)%1;ctx.strokeStyle='rgba(215,240,232,'+(.9*(1-ph)).toFixed(3)+')';ctx.lineWidth=1.7;ctx.beginPath();ctx.ellipse(c[0]+Math.sin(sp.y1)*3,c[1],3+ph*13,(3+ph*13)*.45,0,0,7);ctx.stroke();}
  for(let k=0;k<3;k++){const b=(t*1.7+k*.33+sp.y1)%1;circ(c[0]-6+k*5,c[1]-1-b*3,1.5,'rgba(220,240,235,'+(.6*(1-b)).toFixed(3)+')');}
+ ctx.restore();
  if(sp.jt>=0){const f=Math.min(1,sp.jt/.55),x=c[0]+sp.jd*(-7+14*f),y=c[1]-Math.sin(f*Math.PI)*13;if(sp.jt<.55){ctx.save();ctx.translate(x,y);ctx.rotate(sp.jd*(-.9+1.8*f));ctx.fillStyle='#9fb0a0';ctx.beginPath();ctx.ellipse(0,0,4.5,1.8,0,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(-sp.jd*4,0);ctx.lineTo(-sp.jd*7,-2);ctx.lineTo(-sp.jd*7,2);ctx.closePath();ctx.fill();ctx.restore();}
   const s2=Math.max(0,(sp.jt-.5)/.4);if(s2>0&&s2<1)for(let k=0;k<5;k++){const a=k/5*Math.PI;circ(c[0]+sp.jd*7+Math.cos(a)*s2*7,c[1]-Math.sin(a)*s2*6,1.2,'rgba(230,245,240,'+(1-s2).toFixed(3)+')');}}
  return[c[0]-16,c[1]-16,32,24];}
@@ -2179,7 +2182,7 @@ function renderAll(){renderInv();if(shopOpen)renderShop();save();}
 function openShop(key){shop=SHOPS[key];shopOpen=true;document.getElementById('shopname').textContent=shop.name;shopEl.classList.add('open');setTab('inv');renderShop();chat(shop.hello);}
 function closeShop(){shopOpen=false;shop=null;shopEl.classList.remove('open');}
 document.getElementById('shopx').onclick=closeShop;
-const BUILD='0.102',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
+const BUILD='0.103',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
 
 /* ---------- save backup: download / restore ---------- */
 {const fin=document.createElement('input');fin.type='file';fin.accept='.json,application/json';fin.style.display='none';document.body.appendChild(fin);
