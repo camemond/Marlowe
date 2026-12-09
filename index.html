@@ -2106,7 +2106,7 @@ function renderAll(){renderInv();if(shopOpen)renderShop();save();}
 function openShop(key){shop=SHOPS[key];shopOpen=true;document.getElementById('shopname').textContent=shop.name;shopEl.classList.add('open');setTab('inv');renderShop();chat(shop.hello);}
 function closeShop(){shopOpen=false;shop=null;shopEl.classList.remove('open');}
 document.getElementById('shopx').onclick=closeShop;
-const BUILD='0.91',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
+const BUILD='0.92',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
 
 /* ---------- save backup: download / restore ---------- */
 {const fin=document.createElement('input');fin.type='file';fin.accept='.json,application/json';fin.style.display='none';document.body.appendChild(fin);
@@ -2843,9 +2843,9 @@ function drawNight(t){const cs=[[0,0],[W,0],[0,H],[W,H]].map(p=>screenToWorld(p[
  for(const L of WARM){const p=warmPos(L);if(L.k==='fire')hole(p,L.r*32*fl,.85);else if(L.k==='lamp'){if(lampOn(t))hole(p,L.r*32,.8);}else hole(p,26,.95*fl);}
  hole(P3(player.x,player.y,22),46,.22);
  const now=performance.now(),dt=Math.min(.05,(now-ffLast)/1000);ffLast=now;if(!FF.length){for(let i=0;i<420;i++){const x=41.5+hash(i,1,90)*87,y=hash(i,2,90)*90,T2=SC.world.tile[Math.floor(y)*N+XO+Math.floor(x)];if(T2!==GRASS&&T2!==WILD&&T2!==DIRT)continue;FF.push({hx:x,hy:y,ox:0,oy:0,z:5+hash(i,3,90)*24,ph:hash(i,4,90)*40,dim:1,i});}}
- const vis=[];for(const f of FF){f.ph+=dt;const x=f.hx+Math.sin(f.ph*.37+f.i)*.9+f.ox,y=f.hy+Math.cos(f.ph*.29+f.i*2)*.9+f.oy,ddx=x-player.x,ddy=y-player.y,d=Math.hypot(ddx,ddy)||1;
+ const vis=[],ffK=scene==='world'?Math.max(0,Math.min(1,(player.x-33)/3)):0;for(const f of FF){f.ph+=dt;const x=f.hx+Math.sin(f.ph*.37+f.i)*.9+f.ox,y=f.hy+Math.cos(f.ph*.29+f.i*2)*.9+f.oy,ddx=x-player.x,ddy=y-player.y,d=Math.hypot(ddx,ddy)||1;
   if(d<2.4){f.ox+=ddx/d*dt*2.6;f.oy+=ddy/d*dt*2.6;f.dim=Math.max(.08,f.dim-dt*2.2);}else{f.dim=Math.min(1,f.dim+dt*.22);f.ox*=1-dt*.15;f.oy*=1-dt*.15;}
-  const p=P3(x,y,f.z+Math.sin(f.ph*1.3)*4);if(p[0]<bx0-20||p[0]>bx0+W/zoom+20||p[1]<by0-20||p[1]>by0+H/zoom+20)continue;const bl=Math.pow(Math.max(0,Math.sin(f.ph*1.7+f.i)),3)*f.dim*nightK(x);if(bl<.02)continue;vis.push([p,bl]);hole(p,9,.4*bl);}
+  const p=P3(x,y,f.z+Math.sin(f.ph*1.3)*4);if(p[0]<bx0-20||p[0]>bx0+W/zoom+20||p[1]<by0-20||p[1]>by0+H/zoom+20)continue;if(!ffK)continue;if(WDEP&&WDEP[Math.floor(y)*N+XO+Math.floor(x)]>10)continue;if(Math.abs(x-camW.x)>RDIST||Math.abs(y-camW.y)>RDIST)continue;const bl=Math.pow(Math.max(0,Math.sin(f.ph*1.7+f.i)),3)*f.dim*nightK(x)*ffK;if(bl<.02)continue;vis.push([p,bl]);hole(p,9,.4*bl);}
  lc.globalCompositeOperation='source-over';ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(nightCv,0,0);ctx.restore();
  if(NIGHT.moon){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='lighter';const kk=nightK(camW.x);ctx.fillStyle='rgba(55,90,170,'+(NIGHT.moon*kk).toFixed(3)+')';ctx.fillRect(0,0,w,h);ctx.restore();}
  ctx.save();ctx.globalCompositeOperation='lighter';const glow=(p,r,c,a)=>{const gg=ctx.createRadialGradient(p[0],p[1],0,p[0],p[1],r);gg.addColorStop(0,c+a.toFixed(3)+')');gg.addColorStop(1,c+'0)');ctx.fillStyle=gg;ctx.beginPath();ctx.arc(p[0],p[1],r,0,7);ctx.fill();};
