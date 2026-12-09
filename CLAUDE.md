@@ -34,7 +34,17 @@ Marlowe is Cam's isometric crime-sim game inspired by Old School RuneScape. The 
 - The Hole in the Fence walkthrough: project `6dd3ad87-4e95-4a9c-9657-d2df3e1e5418`.
 - Road to Sable City design doc (fence storyline background).
 
-## Where things stand (0.104)
+## Where things stand (0.105)
+- **Done in 0.105:** Salvage was moved out of public view, because Marlowe should feel crime-free.
+  - Brass: wall drainpipes (`pipes` with `wall`/`ph`/`us`) on Rosie's (21,29) and the Kwik Stop (22,30), on the alley seams between windows, running up over the roof edge.
+  - Copper: wall electrical boxes (`panel` with `wall`/`uc`) on the back of the Calloway (17,33) and the back of Rosie's (15,33).
+  - Tin: carts at (29,35) in the Kwik back lot and (26,1) in the grass behind the apartments.
+  - Aluminum: bikes at (22,32) in the alley and (2,35) in the bank alley.
+  - All of these are `block:false`, and 'pipes'/'panel' are in BOXT so they draw in world space.
+  - Stripped looks while `dep>0`: bikes and carts vanish and can't be picked; pipes leave only brackets; boxes lose their wires; wrecked cars show `carFrame`.
+  - The hatchback is a normal working car and no longer a salvage node.
+  - Wall-mounted things must sit on tile seams so they never cover windows or doors.
+  - Guide, Ray's lines and the storyline hints were updated to match.
 - **Done in 0.104:** Golden Lantern lanterns now hang inside the front windows. They're drawn in `storefront` for `shop==='lantern'` with a glow seen through the glass, plus four interior `hlantern` props (`ox`/`z` options) at window-top height. The old outside string of lanterns (`lanterns:'E'`) was removed. The Salvage guide rows now show what you salvage (scrap piles and carts, bikes, wrecks, electrical box, rail spikes, brass pipes) with new `src_*` icons, not the metal you get.
 - **Done in 0.103:** canal walls and bridge faces are clipped to the water tiles' screen area (`waterClip`), so they never poke into land or decks when rotating. Fishing-spot ripples and Lenny's bobber ripples are clipped the same way; leaping fish are not. Spots drop to the waterline when the west wall faces the camera.
 - **Done in 0.102:** Canal current: streaks run along the canal, water next to bridges is shaded, and the bridge face shows a dark opening with water running under. Canal bridge decks are redrawn after the canal walls so the walls never poke through. THE CALLOWAY roof signs are weathered: sagging panel, peeling paint, rust runs, dead bulbs, dark or flickering letters, and one hanging letter; all deterministic per side. Bins moved out of walkways: trash to (15,20), (28,27), (14,27) and (20,27); recycling to (23,27); Calloway dumpster to (23,36) against the stair tower. RTS_CANS was updated to match, so Return to Sender cans are still west and east of Rosie's.
