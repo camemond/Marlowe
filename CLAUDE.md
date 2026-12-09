@@ -34,7 +34,13 @@ Marlowe is Cam's isometric crime-sim game inspired by Old School RuneScape. The 
 - The Hole in the Fence walkthrough: project `6dd3ad87-4e95-4a9c-9657-d2df3e1e5418`.
 - Road to Sable City design doc (fence storyline background).
 
-## Where things stand (0.105)
+## Where things stand (0.106)
+- **Done in 0.106:**
+  - Ray's tour no longer visits Marlowe Park. The Fabrication stop turns the camera (`ang:FACEA.W-.28`) to show the chop shop's front.
+  - Ida sells rags at $3 (`SHOPS.thrift`, via the 'Do you sell rags?' dialog option). Crafting from bought rags always loses money.
+  - Job XP was cut to about 1.5 times the level-15 method: Kwik returns 22, scrap sort 24 plus hand-in 16, repair 11 plus shelve 2, mending 4 plus hang 1, kitchen gut 16 plus box 3.
+  - The four level-20 jobs are marked live in the Skill Guide.
+- **Waiting on Cam:** a chop shop NPC (Sal) who sells slingshot ammo (washers/nuts). The look options are rendered; Cam must pick one before it's added.
 - **Done in 0.105:** Salvage was moved out of public view, because Marlowe should feel crime-free.
   - Brass: wall drainpipes (`pipes` with `wall`/`ph`/`us`) on Rosie's (21,29) and the Kwik Stop (22,30), on the alley seams between windows, running up over the roof edge.
   - Copper: wall electrical boxes (`panel` with `wall`/`uc`) on the back of the Calloway (17,33) and the back of Rosie's (15,33).
@@ -51,4 +57,4 @@ Marlowe is Cam's isometric crime-sim game inspired by Old School RuneScape. The 
 - **Done in 0.100:** Calloway stair tower has windows on N and S only (`winSides`, plus `fh` to override floor height so rows line up). New minimap compass with N E S W. Canal is deeper (`CANAL_D`=34 wall depth for x 32-34, y≤50; `cdz(x,y)` lowers water-surface drawing such as ripples, lily pads, fishing spots and the bobber). Lenny now sits (`sitting`, `sx`/`sy`) on a 2-tile bedroll (28-29,8) with the pillow against the apartments' east wall. He has drawn legs when sitting (drawAvatar sit mode draws none) and a few bricks on the grass beside him (0.101). His rod (`lrod`, 32,8) is lashed to the canal railing with a bobber out.
 - **Done in 0.99:** THE CALLOWAY signs now stand on the roof (`roofSigns(b,t,front)` in `drawBuilding`; back faces are plain panels). The wall-mounted `topSign` drawing was removed. Sal's Chop Shop lost its painted side lettering (`sign2`); its front neon stays.
 - **Done in 0.97:** practice lock on the old sedan behind the Kwik Stop (`qcar`). Left-click shows Pick-lock, the player walks over and `lockOpen(o)` opens `#lockw`. You click when the marker is in the green (`lockHit`). It has 4 pins and unlimited tries, with no tools, levels or XP; this is for Cam's testing only. A miss drops all set pins (Cam's choice, 0.98). Walking away or pressing Esc closes it (`lockClose`). The drawing is `lockDraw(s,g,now)`. It still supports a tension bar (`tensionOn`) for story locks later. It is not in Ray's tour because it's a test feature.
-- **Later:** the Larceny skill, the second half of The Hole in the Fence (yard boss key ring, two crossed padlocks, cinematic option A where scrappers must not clip through the shipping container), and Innocent Lugumamu's boss mechanics.
+- **Later:** a crematorium as a repeatable Nerve job (Cam's idea; don't build it until asked). Also the Larceny skill, the second half of The Hole in the Fence (yard boss key ring, two crossed padlocks, cinematic option A where scrappers must not clip through the shipping container), and Innocent Lugumamu's boss mechanics.
