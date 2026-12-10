@@ -28,7 +28,7 @@ Every patch that goes out gets an entry at the top of `PATCHES` (search `0.131: 
 - **Shops:** `SHOPS`: pawn (Manny), kwik (Dale), bait (Gus), lenny, wen (buys only). An NPC with `vendor` trades on left-click unless it has `talkFirst`. NPCs no longer speak when you walk into a shop; only quest moments greet you (Ida's `deeGreet(entry)`).
 - **Items:** `ITEMS` plus inventory icons in `ICS`.
 - **Crafting:** `openMake`/`startMake`/`makeTick`. Fabrication is `sk==='fab'` with `benchObj`. `weldFx` and `welding()` draw the welding hood, torch and arc while you fabricate at a bench.
-- **Old Sable Road:** `WDEP` marks deep woods; tiles with values over 10 are left dark and not drawn. `RDIST` is the render distance, saved in localStorage `marlowe-settings` (the window is `#setw`, default Medium since 0.132). Fireflies (`drawNight`) are skipped on dark tiles and fade in only near the fence (player x of about 33 and up).
+- **Old Sable Road:** `WDEP` marks deep woods; tiles with values over 10 are left dark and not drawn. `RDIST` is the render distance, saved in localStorage `marlowe-settings` (the window is `#setw`, default Far since 0.132). Fireflies (`drawNight`) are skipped on dark tiles and fade in only near the fence (player x of about 33 and up).
 - **Story:** the `story` object (crook, brass, rts, thread, fence...). Ray's tour is `pt/marks/lines` steps built with `ray('...')`. `wenLocked()` means Crook's Assistant isn't finished.
 
 ## Design docs (Claude Docs, readable with the docs tools)
@@ -38,7 +38,7 @@ Every patch that goes out gets an entry at the top of `PATCHES` (search `0.131: 
 - Marlowe gear vs OSRS tiers: https://claude.ai/artifact/JYji51M4ZXrhmAAtCNEzLQ. Every weapon/armor/ammo item is matched to the OSRS tier at its level (1 bronze/iron, 5 steel, 10 black, 20 mithril, 30 adamant, 40 rune, 60 dragon); new gear should follow it. Enemies now chase with OSRS-style diagonal steps (0.131, npcTick).
 
 ## Where things stand (0.132 released 10 Dec 2026: pushed, artifact published)
-- **0.132 released 10 Dec 2026** (pushed, artifact published). Render distance defaults to Medium (`RDIST=24`; saved `SETS.rd` still wins). Patch notes are spoiler-free; the 0.131 fence section was removed. Pending: update the walkthrough doc with the later quest changes (Gus, brute rules, writing shadow, etc.). Earlier 0.132 notes:
+- **0.132 released 10 Dec 2026** (pushed, artifact published). Render distance defaults to Far (`RDIST=36`; saved `SETS.rd` still wins). Patch notes are spoiler-free; the 0.131 fence section was removed. Pending: update the walkthrough doc with the later quest changes (Gus, brute rules, writing shadow, etc.). Earlier 0.132 notes:
   - Storylines renamed: Return to Sender → Ray's Last Route, Brass Tacks → Behind the Counter, Thread of Truth → Hand-Stitched, Unmarked → Six Feet, Square Corners (Sanctuary, Crook's Assistant, The Hole in the Fence unchanged). Only display names changed; story keys (`rts`, `brass`, `thread`, `unm`) stay so saves still work.
   - Behind the Counter: the 10 fishing hooks are replaced by washers plus a new item `plock` "Padlock latch" (Fabrication 1, from 1 tin). Icon: a locked brass padlock hanging through the latch tab (Cam approved).
   - `PATCHES` has a 0.132 entry dated 10 December 2026, "Storylines renamed".
