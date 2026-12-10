@@ -3603,20 +3603,24 @@ function update(dt){petUpdate(dt);wiUpdate();const kr=(keysHeld.has('q')||keysHe
 /* 0.131: patch notes. Newest first. When a player loads a version whose notes they haven't opened, the chat tells them where to find them. */
 const PATCHES=[
  {v:'0.131',date:'10 December 2026',title:'Attack, Strength and Defence',notes:[
+  '## Combat',
   'Melee is now three skills: Attack (how often you hit), Strength (how hard you hit) and Defence (how often enemies miss you). If you trained Melee, your Attack and Strength start at your old Melee level. Defence starts at 1.',
   'Hits now work like OSRS: your attack roll against the enemy\'s defence roll, with your max hit set by Strength and your weapon. Enemies roll against your Defence level and armor.',
   'New combat tab: shows your weapon and combat level, and lets you pick a fighting style. Punch or Pound trains Attack, Kick or Pummel trains Strength, Block trains Defence.',
   'Marksmanship styles: Accurate (hits more often), Rapid (one tick faster) and Longrange (2 more tiles of range, shares XP with Defence).',
-  'Weapons now need an Attack level, and armor needs a Defence level. Ray\'s list for the fence now asks for Attack 30 and Strength 30 in place of Melee 30.',
   'Auto-retaliate has moved to the combat tab.',
+  'Enemies now step diagonally when they chase you, like OSRS monsters. They still walk straight at you, so you can trap them behind obstacles and attack from safe spots.',
+  '## Gear',
   'Gear now follows the OSRS ladder. Every weapon, armor piece and ammo matches the OSRS item of its level: level 1 is bronze, 5 steel, 10 black, 20 mithril and 30 adamant. Some old items got stronger and some weaker.',
+  'Most weapons past level 20 now hit softer than before. At Strength 30, brass knuckles max at about 5 or 6 instead of 9. Enemy health has not changed, so those fights take a little longer.',
+  'Weapons now need an Attack level, and armor needs a Defence level. Ray\'s list for the fence now asks for Attack 30 and Strength 30 in place of Melee 30.',
   'Hand wraps are now a level 1 weapon. If you were wearing them on your hands, they move to your weapon slot (or your pack).',
   'New armor made with Fabrication: plate carriers and leg guards in cardboard, tin, aluminum, steel and brass. Leg guards go in a new legs slot. Cardboard padding is now the cardboard plate carrier.',
   'Manny sells motorcycle helmets. Bolt tin, aluminum, steel or brass plates onto one at the workbench to make it stronger.',
   'Light Marksmanship armor from Crafting: the new worn leather vest, the leather vest, the ski mask and the padded jacket now help your aim.',
   'New thrown weapons: railroad spikes at Marksmanship 20 and throwing knives at 30. New ammo: brass ball bearings, which only a wrist-rocket can fire.',
-  'Enemies now step diagonally when they chase you, like OSRS monsters. They still walk straight at you, so you can trap them behind obstacles and attack from safe spots.',
-  'Marlowe keeps running when you minimise it or switch to another tab. Fights, skilling and walking carry on while you are away.',
+  '## Game engine',
+  'Marlowe keeps running when you minimize it or switch to another tab. Fights, skilling and walking carry on while you are away.',
   'If your device freezes the page (most phones do this to save battery), up to 5 minutes is made up when you come back.',
   'The game now always runs at its true speed of one tick every 0.6 seconds. Before, a low frame rate slowed everything down.',
   'Inventory clicks now happen on the next game tick, like OSRS: eat, drink, wield, wear, bury, drop, open and ditch. Several clicks in the same tick all go through, so you can switch a whole set of gear at once.',
@@ -3626,7 +3630,7 @@ const PATCHES=[
 ];
 const PNKEY='marlowe-patch-seen';
 function openPatchNotes(){let ov=document.getElementById('pnw');if(!ov){ov=document.createElement('div');ov.id='pnw';ov.style.cssText='display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:61;background:#2a241e;border:2px solid #6a5a48;border-radius:8px;padding:14px 16px;width:min(420px,92vw);max-height:min(560px,80vh);overflow:auto;color:#e8dcc0;font:13px Verdana,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.6)';ov.addEventListener('pointerdown',e=>e.stopPropagation());ov.addEventListener('wheel',e=>e.stopPropagation());document.body.appendChild(ov);}
- ov.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="color:#ff981f;letter-spacing:1px">PATCH NOTES</b><button class="btn" id="pnx" style="min-width:28px">&times;</button></div>'+PATCHES.map(p=>'<div style="margin-bottom:14px"><div style="color:#ff981f;font-weight:bold">'+p.v+' · '+p.title+'</div><div style="font-size:11px;color:#a89878;margin-bottom:6px">'+p.date+'</div><ul style="margin:0;padding-left:18px;line-height:1.45">'+p.notes.map(n=>'<li style="margin-bottom:5px">'+n+'</li>').join('')+'</ul></div>').join('');
+ ov.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="color:#ff981f;letter-spacing:1px">PATCH NOTES</b><button class="btn" id="pnx" style="min-width:28px">&times;</button></div>'+PATCHES.map(p=>'<div style="margin-bottom:14px"><div style="color:#ff981f;font-weight:bold">'+p.v+' · '+p.title+'</div><div style="font-size:11px;color:#a89878;margin-bottom:6px">'+p.date+'</div><ul style="margin:0;padding-left:18px;line-height:1.45">'+p.notes.map(n=>n.startsWith('## ')?'</ul><div style="color:#e8dcc0;font-weight:bold;margin:10px 0 4px">'+n.slice(3)+'</div><ul style="margin:0;padding-left:18px;line-height:1.45">':'<li style="margin-bottom:5px">'+n+'</li>').join('')+'</ul></div>').join('');
  ov.querySelector('#pnx').onclick=e=>{e.stopPropagation();ov.style.display='none';};ov.style.display='block';try{localStorage.setItem(PNKEY,PATCHES[0].v);}catch(_){}}
 setTimeout(()=>{let seen=null;try{seen=localStorage.getItem(PNKEY);}catch(_){}if(seen!==PATCHES[0].v)chat('Marlowe has been updated to '+PATCHES[0].v+'. Open Settings and press Patch notes to see what changed.','pn');},1500);
 /* 0.130: FPS counter (Settings → Show FPS) */
