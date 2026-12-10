@@ -3633,6 +3633,7 @@ const PATCHES=[
   'Leather gloves are now Marksman\'s gloves: +4 aim and +2 defence, Marksmanship 10 to wear.',
   'New Marksmanship armor from Crafting: the neck gaiter and worn leather vest at level 1, and the canvas work jacket at level 10 (also needs Defence 10).',
   'New Marksmanship legs from Crafting: cargo pants (level 1), ripstop utility pants (level 10), double-knee work pants (level 20) and padded pants (level 30, also needs Defence 30).',
+  '!markscmp',
   'New thrown weapons: railroad spikes at Marksmanship 20 and throwing knives at 30. New ammo: brass ball bearings, which only a wrist-rocket can fire.',
   '## The Hole in the Fence',
   'Ray\'s list has changed to match the new skills and gear. It asks for Attack, Strength and Defence 30 in place of Melee 30, Fabrication 34 in place of 30, and Rummaging 15 in place of 30.',
@@ -3693,13 +3694,29 @@ g.fillStyle='#a89878';g.font='12px Verdana';g.fillText('▲ / ▼ = higher or lo
 return c;
 return GCMP=c;}
 function gearCmpOpen(){const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:9100;background:rgba(0,0,0,.75);overflow:auto;cursor:zoom-out;padding:12px';const im=new Image();im.src=gearCmpCanvas().toDataURL();im.style.cssText='display:block;margin:0 auto;max-width:none;width:min(1240px,200vw)';ov.appendChild(im);ov.onclick=()=>ov.remove();document.body.appendChild(ov);}
+/* 0.131: Marksmanship armor sheet for the patch notes (worn on the player, with stats) */
+let MKCMP=null;function marksCmpCanvas(){if(MKCMP)return MKCMP;
+ const ROWS=[['Head',['gaiter','mask']],['Body',['wvest','cjacket','vest','jacket']],['Hands',['lgloves']],['Legs',['mlg_cargo','mlg_rip','mlg_dk','mlg_pad']],['Full outfits by level',[['Level 1',{head:'gaiter',body:'wvest',legs:'mlg_cargo'}],['Level 10',{head:'gaiter',body:'cjacket',hands:'lgloves',legs:'mlg_rip'}],['Level 20',{head:'mask',body:'vest',hands:'lgloves',legs:'mlg_dk'}],['Level 30',{head:'mask',body:'jacket',hands:'lgloves',legs:'mlg_pad'}]]]];
+ const cw=160,ch=214,hd=36,top=70,W=cw*4+16,H=top+ROWS.length*(ch+hd)+10;const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#2a241e';g.fillRect(0,0,W,H);
+ g.fillStyle='#ff981f';g.font='bold 22px Verdana';g.fillText('Marksmanship armor',14,34);g.fillStyle='#c8bca0';g.font='12px Verdana';g.fillText('Made with Crafting. Aim helps your Marksmanship hits land; defence makes enemies miss more often.',14,56);
+ const lk=Object.assign({},look,{hat:'none'}),RQ={marks:'Marks',defence:'Def'};
+ ROWS.forEach(([title,list],ri)=>{const y0=top+ri*(ch+hd);g.fillStyle='#ff981f';g.font='bold 16px Verdana';g.textAlign='left';g.fillText(title,14,y0+24);
+  list.forEach((it,ci)=>{const x0=8+ci*cw,yy=y0+hd;g.fillStyle='#3e3529';g.fillRect(x0+4,yy,cw-8,ch-8);const set=Array.isArray(it),eq={};
+   if(set){for(const k in it[1])eq[k]={id:it[1][k]};eq.weapon={id:it[0]==='Level 30'?'rocket':'slingshot'};}else eq[ITEMS[it].eq.slot]={id:it};
+   g.save();g.translate(x0+70,yy+134);g.scale(2.6,2.6);drawAvatar(g,lk,{eq});g.restore();
+   if(!set&&ICON[it]){g.fillStyle='#4a4031';g.fillRect(x0+cw-48,yy+6,38,38);g.drawImage(ICON[it],x0+cw-45,yy+9,32,32);}
+   g.textAlign='center';g.fillStyle='#ffff00';g.font='bold 11px Verdana';
+   if(set){let r=0,a=0;for(const k in it[1]){const q=ITEMS[it[1][k]].eq;r+=q.rng||0;a+=q.def||0;}g.fillText(it[0],x0+cw/2,yy+156);g.fillStyle='#e8dcc0';g.font='11px Verdana';g.fillText('+'+r+' aim, +'+a+' defence',x0+cw/2,yy+174);}
+   else{const q=ITEMS[it].eq;g.fillText(ITEMS[it].name,x0+cw/2,yy+156);g.fillStyle='#a89878';g.font='10px Verdana';g.fillText(Object.entries(q.req).map(([k,v])=>(RQ[k]||k)+' '+v).join(' · '),x0+cw/2,yy+174);g.fillStyle='#e8dcc0';g.font='11px Verdana';g.fillText('+'+(q.rng||0)+' aim, +'+(q.def||0)+' defence',x0+cw/2,yy+192);}});});
+ g.textAlign='left';return MKCMP=c;}
+function imgOpen(cv){const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:9100;background:rgba(0,0,0,.75);overflow:auto;cursor:zoom-out;padding:12px';const im=new Image();im.src=cv.toDataURL();im.style.cssText='display:block;margin:0 auto;max-width:none;width:min('+cv.width+'px,200vw)';ov.appendChild(im);ov.onclick=()=>ov.remove();document.body.appendChild(ov);}
 const PNKEY='marlowe-patch-seen',PNREAD='marlowe-patch-read';
 /* 0.131: patch notes keep a list of every patch; each one is unread until opened */
 function pnRead(){let r=[];try{r=JSON.parse(localStorage.getItem(PNREAD)||'[]');}catch(_){}if(!Array.isArray(r))r=[];try{const old=localStorage.getItem(PNKEY);if(old&&!r.includes(old))r.push(old);}catch(_){}return r;}
 function pnMark(v){const r=pnRead();if(!r.includes(v)){r.push(v);try{localStorage.setItem(PNREAD,JSON.stringify(r));}catch(_){}}pnLabel();}
 const pnUnread=()=>{const r=pnRead();return PATCHES.filter(p=>!r.includes(p.v));};
 function pnLabel(){const b=document.getElementById('setpn');if(b){const n=pnUnread().length;b.textContent=n?'Patch notes ('+n+' unread)':'Patch notes';}}
-function pnNotesHTML(p){return '<ul style="margin:0;padding-left:18px;line-height:1.45">'+p.notes.map(n=>n==='!gearcmp'?'</ul><div style="margin:4px 0 8px"><img src="'+gearCmpCanvas().toDataURL()+'" style="width:100%;border:1px solid #120f0a;border-radius:4px;cursor:zoom-in" onclick="gearCmpOpen()"><div style="font-size:11px;color:#a89878;margin-top:2px">Every item\'s stats before and after. Click to enlarge.</div></div><ul style="margin:0;padding-left:18px;line-height:1.45">':n.startsWith('## ')?'</ul><div style="color:#e8dcc0;font-weight:bold;margin:10px 0 4px">'+n.slice(3)+'</div><ul style="margin:0;padding-left:18px;line-height:1.45">':'<li style="margin-bottom:5px">'+n+'</li>').join('')+'</ul>';}
+function pnNotesHTML(p){return '<ul style="margin:0;padding-left:18px;line-height:1.45">'+p.notes.map(n=>n[0]==='!'?(()=>{const P={'!gearcmp':['gearCmpCanvas','Every item\'s stats before and after. Click to enlarge.'],'!markscmp':['marksCmpCanvas','Marksmanship armor on the player, with stats. Click to enlarge.']}[n];return P?'</ul><div style="margin:4px 0 8px"><img src="'+window[P[0]]().toDataURL()+'" style="width:100%;border:1px solid #120f0a;border-radius:4px;cursor:zoom-in" onclick="imgOpen('+P[0]+'())"><div style="font-size:11px;color:#a89878;margin-top:2px">'+P[1]+'</div></div><ul style="margin:0;padding-left:18px;line-height:1.45">':'';})():n.startsWith('## ')?'</ul><div style="color:#e8dcc0;font-weight:bold;margin:10px 0 4px">'+n.slice(3)+'</div><ul style="margin:0;padding-left:18px;line-height:1.45">':'<li style="margin-bottom:5px">'+n+'</li>').join('')+'</ul>';}
 function openPatchNotes(v){let ov=document.getElementById('pnw');if(!ov){ov=document.createElement('div');ov.id='pnw';ov.style.cssText='display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:61;background:#2a241e;border:2px solid #6a5a48;border-radius:8px;padding:14px 16px;width:min(420px,92vw);max-height:min(560px,80vh);overflow:auto;color:#e8dcc0;font:13px Verdana,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.6)';ov.addEventListener('pointerdown',e=>e.stopPropagation());ov.addEventListener('wheel',e=>e.stopPropagation());document.body.appendChild(ov);}
  const p=v&&PATCHES.find(x=>x.v===v),rd=pnRead(),tag='<span style="background:#b8322a;color:#fff;font-size:10px;font-weight:bold;padding:1px 5px;border-radius:3px;margin-left:6px;letter-spacing:.5px">UNREAD</span>';
  let h='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="color:#ff981f;letter-spacing:1px">PATCH NOTES</b><button class="btn" id="pnx" style="min-width:28px">&times;</button></div>';
