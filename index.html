@@ -2002,7 +2002,7 @@ function npcTick(){const now=performance.now(),dmul=1-Math.min(.6,eqStat('def')*
  if(n.target){if(Math.max(Math.abs(n.tx-player.tx),Math.abs(n.ty-player.ty))>10){n.target=false;continue;}if(n.cd>0)n.cd--;
   if(orthoAdj(n.tx,n.ty,player.tx,player.ty)){if(n.cd<=0){n.cd=n.speed;n.atk=now;const dmg=Math.random()<npcHitChance(n)*pm?Math.floor(Math.random()*(n.max+1)):0;hp=Math.max(0,hp-dmg);hits.push({e:player,dmg,t:now});player.hbar=now;renderSkills();
    if(hp<=0){playerDie();continue;}if(SETS.ar!==false&&!action&&!player.path.length&&!interact)action={type:'fight',npc:n,cd:1};}}
-  else if(!n.ybCrew){const c=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[n.tx+dx,n.ty+dy]).filter(([x,y])=>npcFree(x,y,n,true)).sort((a,b)=>(Math.abs(a[0]-player.tx)+Math.abs(a[1]-player.ty))-(Math.abs(b[0]-player.tx)+Math.abs(b[1]-player.ty)));if(c.length&&Math.abs(c[0][0]-player.tx)+Math.abs(c[0][1]-player.ty)<Math.abs(n.tx-player.tx)+Math.abs(n.ty-player.ty)){n.tx=c[0][0];n.ty=c[0][1];}}}
+  else if(!n.ybCrew){/* 0.131: OSRS-style dumb chase. Step diagonally toward the player when both side tiles are open, else along x, else along y. Never pathfinds, so safespots work. */const sx=Math.sign(player.tx-n.tx),sy=Math.sign(player.ty-n.ty),F=(x,y)=>npcFree(x,y,n,true);let m=null;if(sx&&sy&&F(n.tx+sx,n.ty+sy)&&F(n.tx+sx,n.ty)&&F(n.tx,n.ty+sy)&&!(Math.abs(player.tx-n.tx)===1&&Math.abs(player.ty-n.ty)===1))m=[n.tx+sx,n.ty+sy];else if(sx&&F(n.tx+sx,n.ty))m=[n.tx+sx,n.ty];else if(sy&&F(n.tx,n.ty+sy))m=[n.tx,n.ty+sy];if(m){n.tx=m[0];n.ty=m[1];}}}
  else if(Math.random()<(n.body==='human'?.07:.12)){const d=DIRS[Math.floor(Math.random()*4)],x=n.tx+d[0],y=n.ty+d[1];if(npcFree(x,y,n,false)){n.tx=x;n.ty=y;}}}}
 function updateNpcs(){const a=Math.min(1,tickAcc/TICK);for(const n of npcs){const ox=n.x;n.x=n.px+.5+(n.tx-n.px)*a;n.y=n.py+.5+(n.ty-n.py)*a;const s0=iso(n.px+.5,n.py+.5),s1=iso(n.tx+.5,n.ty+.5);let tx=s1[0]-s0[0];if(n.target&&Math.abs(tx)<.5){const pp=iso(player.x,player.y);tx=pp[0]-s1[0];}if(Math.abs(tx)>.5)n.face=tx>0?1:-1;}}
 function drawRat(n,t){if(n.wall){ctx.save();ctx.translate(0,-12*KH);const r=drawRat2(n,t);ctx.restore();if(r)r[1]-=12*KH;return r;}return drawRat2(n,t);}
@@ -3549,6 +3549,7 @@ const PATCHES=[
   'Marksmanship styles: Accurate (hits more often), Rapid (one tick faster) and Longrange (2 more tiles of range, shares XP with Defence).',
   'Weapons now need an Attack level, and armor needs a Defence level. Ray\'s list for the fence now asks for Attack 30 and Strength 30 in place of Melee 30.',
   'Auto-retaliate has moved to the combat tab.',
+  'Enemies now step diagonally when they chase you, like OSRS monsters. They still walk straight at you, so you can trap them behind obstacles and attack from safe spots.',
   'Marlowe keeps running when you minimise it or switch to another tab. Fights, skilling and walking carry on while you are away.',
   'If your device freezes the page (most phones do this to save battery), up to 5 minutes is made up when you come back.',
   'The game now always runs at its true speed of one tick every 0.6 seconds. Before, a low frame rate slowed everything down.',
