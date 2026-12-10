@@ -11,6 +11,8 @@ Marlowe is Cam's isometric crime-sim game inspired by Old School RuneScape. The 
 - The tone is serious, not jokey. There is no crime in Marlowe itself; all crime skills happen past the fence (Old Sable Road, Sable City).
 
 ## Release workflow
+**Cam's rule (from 0.131): do NOT push to GitHub, publish the artifact or send release files until Cam says so.** Build and test locally, commit locally, and suggest when a patch is ready to go out. Several changes can be batched into one patch.
+Every patch that goes out gets an entry at the top of `PATCHES` (search `0.131: patch notes`): version, date, a title and player-facing notes in plain words. Players who haven't opened the newest notes get a chat line pointing them to Settings → Patch notes (`PNKEY` in localStorage).
 1. Edit `index.html`. Small patches work best as Python string replacements with an assert that each target appears exactly once.
 2. Syntax check: pull the largest `<script>` out of the file and run `node --check` on it.
 3. Test with Playwright on a copy. Put `window.__qa=e=>eval(e);` just before the final `}\n</script>` (the whole game sits in one block, so it has to go inside it). Then call `__qa("...")` to set state and check results. Before testing, hide the tutorial: `tutActive=false; cine=null; dlgClose();`.
@@ -34,7 +36,8 @@ Marlowe is Cam's isometric crime-sim game inspired by Old School RuneScape. The 
 - The Hole in the Fence walkthrough: project `6dd3ad87-4e95-4a9c-9657-d2df3e1e5418`.
 - Road to Sable City design doc (fence storyline background).
 
-## Where things stand (0.130)
+## Where things stand (0.131, not pushed yet)
+- **Done in 0.131 (local only, waiting for Cam):** patch notes system: `PATCHES`, `openPatchNotes()` (#pnw), Settings button `#setpn`, chat line (class `pn`) on load until the newest notes are opened. The 0.131 notes cover everything from 0.128-0.130 (background ticking, real-time ticks, tick-queued inventory clicks, food delay, FPS and auto-retaliate toggles) plus the notes themselves.
 - **Done in 0.130:** Settings now saves an object `SETS` in `marlowe-settings` (`rd`, `fps`, `ar`; `setSave()`). Show FPS toggle (`#fps` top left, `fpsFrame`/`fpsShow`). Auto-retaliate toggle (`SETS.ar`, default on; gate in `npcTick`); Cam wants it moved to the combat tab when Attack/Strength/Defence come in. Inventory clicks (Wield, Wear, Eat, Drink, Bury, Drop, Open, Ditch) go into `invQ` and run at the start of the next `gameTick` (`invQueue`, checks the slot still holds the same item). Food has a 3-tick delay (`eatCd`; extra eats in that window are ignored), drinks their own (`drinkCd`).
 - **Done in 0.129:** ticks follow real time. `frame()` sets `realDt` (unclamped, max 5s) and `update()` adds that to `tickAcc` (max 10 ticks per frame); the clamped `dt` is only for camera and animation. At ~10 fps the game still runs 1 tick per 0.6s (tested).
 - **Done in 0.128:** the game keeps running when the tab is hidden or minimized (search `0.128: keep the game running`). rAF stops in hidden tabs, so a Blob Worker clock (fallback setInterval) calls `bgRun()`, which runs `gameTick()` from real elapsed time (max 300s / 600 ticks per catch-up). `update()` only adds ticks when `!document.hidden`, so ticks never double. `visibilitychange` resets `bgLast`/`last`.
