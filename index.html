@@ -3287,14 +3287,12 @@ function pvCam(W,H){const N=v=>{const l=Math.hypot(v[0],v[1],v[2]);return[v[0]/l
 function pvCast(q){const L=PV.cand,D=[q[0]-L[0],q[1]-L[1],Math.max(q[2],L[2]+.06)-L[2]];let t=1e9;
  if(D[2]>0)t=Math.min(t,(PV.cz-L[2])/D[2]);if(D[1]>0)t=Math.min(t,(PV.by-L[1])/D[1]);if(D[0]>0)t=Math.min(t,(PV.rx-L[0])/D[0]);if(D[0]<0)t=Math.min(t,(PV.lx-L[0])/D[0]);
  return[L[0]+D[0]*t,L[1]+D[1]*t,L[2]+D[2]*t];}
-/* Augie, front-on outline in metres (x across, h up), right half; mirrored for the left. Loose flannel shirt, arms close to the body. */
-const AUG_R=[[0,1.79],[.03,1.788],[.055,1.775],[.074,1.75],[.083,1.72],[.084,1.69],[.086,1.672],[.092,1.666],[.095,1.648],[.092,1.626],[.085,1.614],[.081,1.605],[.077,1.58],[.068,1.556],[.054,1.537],[.05,1.522],[.056,1.502],[.11,1.49],[.165,1.475],[.205,1.445],[.228,1.395],[.238,1.3],[.243,1.18],[.246,1.06],[.244,.95],[.238,.86],[.226,.81],[.205,.8],[.19,.83],[.188,.92],[.186,1.05],[.183,1.18],[.175,1.21],[.172,1.1],[.17,.98],[.172,.9],[.168,.75],[.158,.56],[.148,.42],[.135,.22],[.128,.08],[.142,.03],[.138,0],[.05,0],[.052,.06],[.055,.25],[.058,.45],[.05,.66],[.03,.78],[0,.8]];
-function pvAugie(T){const sm=x=>x<=0?0:x>=1?1:x*x*(3-2*x),w=sm((T-3.4)/2.6),px=-.75+.35*w,py=2.15-.05*w,ang=-.12+.18*w;
- const walking=T>3.4&&T<6,ph=walking?(T-3.4)/2.6*Math.PI*4:0,st=Math.sin(ph)*(walking?1:0),bob=walking?Math.abs(Math.sin(ph))*.02:0,br=Math.sin(T*1.7)*.004;
- const ex=Math.cos(ang),ey=Math.sin(ang);const pts=[];
- const leg=(x,h,side)=>{if(h>.8)return x;const k=(.8-h)/.8;return x+side*st*.07*k;};
- const R=AUG_R.map(([x,h])=>[leg(x,h,1),h+(h>.8?bob+br:bob*h/.8)]),Lf=AUG_R.slice().reverse().map(([x,h])=>[-leg(x,h,-1)*1,h+(h>.8?bob+br:bob*h/.8)]);
- for(const[x,h]of R.concat(Lf))pts.push([px+x*ex,py+x*ey,h]);return pts;}
+/* Augie side-on, facing away from you (front = -x), head bowed, forearms out in front working at something. h = height in metres. 'h' marks hand/forearm points that move. */
+const AUG_P=[[.02,1.76],[.068,1.73],[.088,1.675],[.078,1.62],[.06,1.585],[.056,1.53],[.1,1.49],[.128,1.42],[.136,1.3],[.13,1.16],[.11,1.02],[.122,.93],[.115,.83],[.09,.66],[.075,.48],[.085,.32],[.06,.12],[.065,0],[-.17,0],[-.165,.04],[-.09,.08],[-.045,.3],[-.06,.5],[-.075,.72],[-.105,.9],[-.125,.98],[-.19,.975,'h'],[-.29,.955,'h'],[-.335,.97,'h'],[-.34,1.005,'h'],[-.3,1.025,'h'],[-.2,1.055,'h'],[-.15,1.1],[-.135,1.22],[-.12,1.36],[-.09,1.46],[-.075,1.5],[-.095,1.535],[-.125,1.555],[-.14,1.585],[-.158,1.6],[-.145,1.625],[-.135,1.66],[-.125,1.7],[-.1,1.74],[-.055,1.765]];
+function pvAugie(T){const sm=x=>x<=0?0:x>=1?1:x*x*(3-2*x),w=sm((T-3.4)/2.6),px=-.38+.28*w,py=2.05-.08*w,ang=0;
+ const walking=T>3.4&&T<6,ph=walking?(T-3.4)/2.6*Math.PI*4:0,bob=walking?Math.abs(Math.sin(ph))*.018:0,br=Math.sin(T*1.7)*.004;
+ const busy=1-(walking?1:0),hx=busy*(Math.sin(T*2.6)*.025+Math.sin(T*6.1)*.008),hh=busy*Math.sin(T*3.3+1)*.018,nod=busy*Math.sin(T*1.3)*.008;
+ const ex=Math.cos(ang),ey=Math.sin(ang);return AUG_P.map(([x,h,t])=>{let X=x,Hh=h+(h>.8?bob+br:bob*h/.8);if(t==='h'){X+=hx*((-x-.15)/.19);Hh+=hh*((-x-.15)/.19);}if(h>1.52){X+=nod*(h-1.52)*8;if(x<0)Hh-=.035*(h-1.5)/.25;X-=.025*(h-1.5)/.25;}return[px+X*ex,py+X*ey,Hh];});}
 function pvShadow(g,P,T){const pts=pvAugie(T),out=[];for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[2]-a[2])/.025));for(let k=0;k<n;k++){const f=k/n;out.push(P(pvCast([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f])));}}
  g.beginPath();g.moveTo(out[0][0],out[0][1]);for(const p of out)g.lineTo(p[0],p[1]);g.closePath();g.fill();}
 const POV_DUR=9.5;
