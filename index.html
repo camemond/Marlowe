@@ -140,7 +140,7 @@ body.tour #tabs .btn{visibility:hidden}body.tour #tabs .btn.show{visibility:visi
 <div id="shop" aria-label="Shop"><div class="top"><span id="shopname">Lucky Pawn</span><button class="btn x" id="shopx" aria-label="Close shop">&times;</button></div><div class="grid" id="shopgrid"></div></div>
 <script>
 {
-const CAMPF=[],CAMPN={ar:5200,max:9,waves:[0,4,2,3,3,4]};const N=170,XO=40,XL=-40,XR=130,HW=32,MN=44,VY=92;let OFS=[0,0];const WE0=new Set();let RDIST=200,WDEP=null;let SETS={};try{SETS=JSON.parse(localStorage.getItem('marlowe-settings')||'{}')||{};if(SETS.rd)RDIST=SETS.rd;}catch(_){}const setSave=()=>{try{localStorage.setItem('marlowe-settings',JSON.stringify(SETS));}catch(_){}};const FLZ=68,BL1=new Uint8Array(N*N).fill(1),SIDEV={N:[0,-1],S:[0,1],E:[1,0],W:[-1,0]},WROOM={},RBLD={};let curRoom=null,wkGate=0,kOK=0;const WE=new Set(),eK=(a,b,c,d)=>(a<c||a===c&&b<d)?a+','+b+','+c+','+d:c+','+d+','+a+','+b;const WI=[{x1:-4,y1:28,x2:-1,y2:30,door:[-2,28]}];let HH=16,KH=1,pitch=Math.PI/6;function setPitch(e){pitch=Math.max(12*Math.PI/180,Math.min(66*Math.PI/180,e));HH=HW*Math.sin(pitch);KH=Math.cos(pitch)/Math.cos(Math.PI/6);}
+const CAMPF=[],CAMPN={ar:5200,max:9,waves:[0,4,2,3,3,4]};const N=170,XO=40,XL=-40,XR=130,HW=32,MN=44,VY=92;let OFS=[0,0];const WE0=new Set();let RDIST=24,WDEP=null;let SETS={};try{SETS=JSON.parse(localStorage.getItem('marlowe-settings')||'{}')||{};if(SETS.rd)RDIST=SETS.rd;}catch(_){}const setSave=()=>{try{localStorage.setItem('marlowe-settings',JSON.stringify(SETS));}catch(_){}};const FLZ=68,BL1=new Uint8Array(N*N).fill(1),SIDEV={N:[0,-1],S:[0,1],E:[1,0],W:[-1,0]},WROOM={},RBLD={};let curRoom=null,wkGate=0,kOK=0;const WE=new Set(),eK=(a,b,c,d)=>(a<c||a===c&&b<d)?a+','+b+','+c+','+d:c+','+d+','+a+','+b;const WI=[{x1:-4,y1:28,x2:-1,y2:30,door:[-2,28]}];let HH=16,KH=1,pitch=Math.PI/6;function setPitch(e){pitch=Math.max(12*Math.PI/180,Math.min(66*Math.PI/180,e));HH=HW*Math.sin(pitch);KH=Math.cos(pitch)/Math.cos(Math.PI/6);}
 const cv=document.getElementById('c');let ctx=cv.getContext('2d');
 const mini=document.getElementById('mini'),mctx=mini.getContext('2d');
 const hoverEl=document.getElementById('hover'),chatEl=document.getElementById('chat'),menuEl=document.getElementById('menu'),areaEl=document.getElementById('area');
@@ -3882,6 +3882,7 @@ const PATCHES=[
   'Dying now has an animation.',
   'Clicking an enemy over and over no longer makes you attack faster. Attacks always follow your weapon\'s speed.',
   'Items you drop on the ground disappear after 3 minutes.',
+  'Render distance now starts at Medium. You can change it in Settings.',
   '## Marlowe',
   'The west side of town climbs a hill behind the Lucky Pawn and Bait & Tackle, with stone retaining walls around the flat lots.',
   'New world map: press Map, next to Run. Drag to move and zoom with the buttons or the mouse wheel.',

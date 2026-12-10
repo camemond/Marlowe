@@ -37,7 +37,7 @@ Every patch that goes out gets an entry at the top of `PATCHES` (search `0.131: 
 - Road to Sable City design doc (fence storyline background).
 - Marlowe gear vs OSRS tiers: https://claude.ai/artifact/JYji51M4ZXrhmAAtCNEzLQ. Every weapon/armor/ammo item is matched to the OSRS tier at its level (1 bronze/iron, 5 steel, 10 black, 20 mithril, 30 adamant, 40 rune, 60 dragon); new gear should follow it. Enemies now chase with OSRS-style diagonal steps (0.131, npcTick).
 
-## Where things stand (0.131 released 10 Dec 2026: pushed, artifact published)
+## Where things stand (0.132 released 10 Dec 2026: pushed, artifact published)
 - **0.132 (local only, NOT pushed, NOT released; BUILD still '0.131'):** three local commits on top of 0.131:
   - Storylines renamed: Return to Sender → Ray's Last Route, Brass Tacks → Behind the Counter, Thread of Truth → Hand-Stitched, Unmarked → Six Feet, Square Corners (Sanctuary, Crook's Assistant, The Hole in the Fence unchanged). Only display names changed; story keys (`rts`, `brass`, `thread`, `unm`) stay so saves still work.
   - Behind the Counter: the 10 fishing hooks are replaced by washers plus a new item `plock` "Padlock latch" (Fabrication 1, from 1 tin). Icon: a locked brass padlock hanging through the latch tab (Cam approved).
