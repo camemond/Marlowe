@@ -3295,6 +3295,11 @@ function pvAugie(T){const sm=x=>x<=0?0:x>=1?1:x*x*(3-2*x),w=sm((T-3.4)/2.6),px=-
  const ex=Math.cos(ang),ey=Math.sin(ang);return AUG_P.map(([x,h,t])=>{let X=x,Hh=h+(h>.8?bob+br:bob*h/.8);if(t==='h'){const f=Math.max(0,(h-1.42)/.55);X+=hx*f;Hh+=hh*f;}if(h>1.52&&t!=='h')X+=nod*(h-1.52)*6;return[px+X*ex,py+X*ey,Hh];});}
 function pvShadow(g,P,T){const pts=pvAugie(T),out=[];for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[2]-a[2])/.025));for(let k=0;k<n;k++){const f=k/n;out.push(P(pvCast([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f])));}}
  g.beginPath();g.moveTo(out[0][0],out[0][1]);for(const p of out)g.lineTo(p[0],p[1]);g.closePath();g.fill();}
+/* blur that works in every browser (Safari ignores ctx.filter): shrink, then scale back up in steps */
+function pvSoft(src,W,H,r){if(r<1)return src;let cur=src,cw=W,ch=H;const steps=[];let k=1;while(k*2<=r/1.5&&steps.length<6){k*=2;steps.push(k);}
+ for(const k2 of steps){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(W/k2));c.height=Math.max(1,Math.round(H/k2));const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(cur,0,0,cw,ch,0,0,c.width,c.height);cur=c;cw=c.width;ch=c.height;}
+ for(let i=steps.length-2;i>=-1;i--){const k2=i>=0?steps[i]:1,c=document.createElement('canvas');c.width=Math.round(W/k2);c.height=Math.round(H/k2);const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(cur,0,0,cw,ch,0,0,c.width,c.height);cur=c;cw=c.width;ch=c.height;}
+ return cur;}
 const POV_DUR=9.5;
 /* tilt the view up until the bottom of the screen sits above where the shadow's legs end, at any screen shape */
 let PVT=null;function pvTilt(W,H){const key=W+'x'+H;PV.tgt[0]=W>=H?.78:.12;if(PVT&&PVT.k===key){PV.tgt[2]=PVT.z;return;}const pts=[];for(const T of[0,3,4.5,6,9])for(const q of pvAugie(T))pts.push(pvCast(q));let z=2.1;for(;z<4.5;z+=.05){PV.tgt[2]=z;const P=pvCam(W,H);if(pts.every(q=>P(q)[1]<H*.96||true)&&Math.max(...pts.map(q=>P(q)[1]))>H*1.06)break;}PVT={k:key,z};PV.tgt[2]=z;}
@@ -3332,11 +3337,11 @@ function povDraw(g,W,H,T){g.save();pvTilt(W,H);const P=pvCam(W,H),Q=pts=>{g.begi
  /* corner shading: the right wall faces the candle less */
  l.globalCompositeOperation='destination-out';l.fillStyle='rgba(0,0,0,.35)';l.beginPath();{const a=SURF.right.map(P);l.moveTo(a[0][0],a[0][1]);for(const p of a)l.lineTo(p[0],p[1]);}l.closePath();l.fill();
  {const sc=document.createElement('canvas');sc.width=W;sc.height=H;const s2=sc.getContext('2d');s2.fillStyle='#000';const j=[Math.sin(T*13.1)*.004,Math.cos(T*9.7)*.003];PV.cand[0]+=j[0];PV.cand[1]+=j[1];pvShadow(s2,P,T);PV.cand[0]-=j[0];PV.cand[1]-=j[1];
-  l.save();l.globalAlpha=.9;l.filter='blur('+Math.max(6,Math.min(W,H)/34).toFixed(1)+'px)';l.drawImage(sc,0,0);l.restore();}
+  l.save();l.globalAlpha=.9;l.drawImage(pvSoft(sc,W,H,Math.max(6,Math.min(W,H)/34)*2.2),0,0,W,H);l.restore();}
  l.globalCompositeOperation='source-over';
  const lit=document.createElement('canvas');lit.width=W;lit.height=H;const li=lit.getContext('2d');li.drawImage(base,0,0);li.globalCompositeOperation='multiply';li.drawImage(lc,0,0);li.globalCompositeOperation='lighter';li.globalAlpha=.55;li.drawImage(lc,0,0);
  li.globalCompositeOperation='destination-in';li.globalAlpha=1;li.drawImage(base,0,0);
- g.filter=bl>.3?'blur('+bl.toFixed(1)+'px)':'none';g.drawImage(base,0,0);g.drawImage(lit,0,0);g.filter='none';
+ {const sc2=document.createElement('canvas');sc2.width=W;sc2.height=H;const x=sc2.getContext('2d');x.drawImage(base,0,0);x.drawImage(lit,0,0);g.drawImage(bl>.3?pvSoft(sc2,W,H,bl*2.2*Math.max(1,W/1100)):sc2,0,0,W,H);}
  const vg=g.createRadialGradient(W/2,H/2,H*.25,W/2,H/2,Math.hypot(W,H)*.6);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.8)');g.fillStyle=vg;g.fillRect(0,0,W,H);
  const lid=(1-op)*H*.5+2;g.fillStyle='#000';g.beginPath();g.moveTo(-10,-10);g.lineTo(W+10,-10);g.lineTo(W+10,lid);g.quadraticCurveTo(W/2,lid+H*.18*op,-10,lid);g.closePath();g.fill();
  g.beginPath();g.moveTo(-10,H+10);g.lineTo(W+10,H+10);g.lineTo(W+10,H-lid);g.quadraticCurveTo(W/2,H-lid-H*.18*op,-10,H-lid);g.closePath();g.fill();
