@@ -2668,7 +2668,7 @@ function renderAll(){renderInv();if(shopOpen)renderShop();save();}
 function openShop(key){shop=SHOPS[key];shopOpen=true;document.getElementById('shopname').textContent=shop.name;shopEl.classList.add('open');setTab('inv');renderShop();chat(shop.hello);}
 function closeShop(){shopOpen=false;shop=null;shopEl.classList.remove('open');}
 document.getElementById('shopx').onclick=closeShop;
-const BUILD='0.131',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
+const BUILD='0.132',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;let grant20b=false;
 
 /* ---------- save backup: download / restore ---------- */
 {const fin=document.createElement('input');fin.type='file';fin.accept='.json,application/json';fin.style.display='none';document.body.appendChild(fin);
