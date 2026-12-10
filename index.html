@@ -3279,17 +3279,17 @@ function campTick(){if(CAMP.ph!==2)return;const F=story.fence;CAMP.t++;
 function campReset(){CAMP.ph=0;CAMP.wave=0;CAMP.brute=null;ybHud(null);for(let k=npcs.length-1;k>=0;k--){const n=npcs[k];if(!n.camp)continue;if(!n.amb){npcs.splice(k,1);continue;}n.dead=0;n.dying=0;n.hp=n.hpMax;n.tx=n.px=n.sx;n.ty=n.py=n.sy;n.x=n.sx+.5;n.y=n.sy+.5;n.passive=1;n.target=false;}if(action&&action.type==='fight')action=null;}
 /* 0.132: wake-up scene. You lie on the floor of 18 Juniper Court looking up into a corner of the room.
    A candle on the floor beside you throws Augie's shadow up the back wall and across the ceiling. Real 3D: room box, camera, ray-cast shadow. */
-const PV={cz:2.5,by:3.2,rx:2.0,lx:-1.8,ny:.55,cand:[.15,.6,.24],cam:[-.05,.05,.28],tgt:[1.25,2.7,1.75],fov:78};
+const PV={cz:2.5,by:3.2,rx:2.0,lx:-1.8,ny:.55,cand:[.15,.6,.24],cam:[-.05,.05,.28],tgt:[1.15,2.7,2.35],fov:78};
 function pvCam(W,H){const N=v=>{const l=Math.hypot(v[0],v[1],v[2]);return[v[0]/l,v[1]/l,v[2]/l];},X=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
- const c=PV.cam,f=N([PV.tgt[0]-c[0],PV.tgt[1]-c[1],PV.tgt[2]-c[2]]),r=N(X(f,[0,0,1])),u=X(r,f),F=W/2/Math.tan(PV.fov*Math.PI/360);
+ const c=PV.cam,f=N([PV.tgt[0]-c[0],PV.tgt[1]-c[1],PV.tgt[2]-c[2]]),r=N(X(f,[0,0,1])),u=X(r,f),F=Math.max(W,H)/2/Math.tan(PV.fov*Math.PI/360);
  return p=>{const d=[p[0]-c[0],p[1]-c[1],p[2]-c[2]],z=Math.max(.05,d[0]*f[0]+d[1]*f[1]+d[2]*f[2]);return[W/2+(d[0]*r[0]+d[1]*r[1]+d[2]*r[2])/z*F,H/2-(d[0]*u[0]+d[1]*u[1]+d[2]*u[2])/z*F];};}
 /* where a ray from the candle through point q lands on the walls or ceiling */
 function pvCast(q){const L=PV.cand,D=[q[0]-L[0],q[1]-L[1],Math.max(q[2],L[2]+.06)-L[2]];let t=1e9;
  if(D[2]>0)t=Math.min(t,(PV.cz-L[2])/D[2]);if(D[1]>0)t=Math.min(t,(PV.by-L[1])/D[1]);if(D[0]>0)t=Math.min(t,(PV.rx-L[0])/D[0]);if(D[0]<0)t=Math.min(t,(PV.lx-L[0])/D[0]);
  return[L[0]+D[0]*t,L[1]+D[1]*t,L[2]+D[2]*t];}
 /* Augie, front-on outline in metres (x across, h up), right half; mirrored for the left. Loose flannel shirt, arms close to the body. */
-const AUG_R=[[0,1.775],[.045,1.765],[.078,1.73],[.092,1.68],[.088,1.62],[.07,1.575],[.055,1.545],[.058,1.515],[.11,1.495],[.165,1.475],[.205,1.445],[.228,1.395],[.238,1.3],[.243,1.18],[.246,1.06],[.244,.95],[.238,.86],[.226,.81],[.205,.8],[.19,.83],[.188,.92],[.186,1.05],[.183,1.18],[.175,1.21],[.172,1.1],[.17,.98],[.172,.9],[.168,.75],[.158,.56],[.148,.42],[.135,.22],[.128,.08],[.142,.03],[.138,0],[.05,0],[.052,.06],[.055,.25],[.058,.45],[.05,.66],[.03,.78],[0,.8]];
-function pvAugie(T){const sm=x=>x<=0?0:x>=1?1:x*x*(3-2*x),w=sm((T-3.4)/2.6),px=.05+.5*w,py=2.05-.1*w,ang=-.12+.18*w;
+const AUG_R=[[0,1.79],[.03,1.788],[.055,1.775],[.074,1.75],[.083,1.72],[.084,1.69],[.086,1.672],[.092,1.666],[.095,1.648],[.092,1.626],[.085,1.614],[.081,1.605],[.077,1.58],[.068,1.556],[.054,1.537],[.05,1.522],[.056,1.502],[.11,1.49],[.165,1.475],[.205,1.445],[.228,1.395],[.238,1.3],[.243,1.18],[.246,1.06],[.244,.95],[.238,.86],[.226,.81],[.205,.8],[.19,.83],[.188,.92],[.186,1.05],[.183,1.18],[.175,1.21],[.172,1.1],[.17,.98],[.172,.9],[.168,.75],[.158,.56],[.148,.42],[.135,.22],[.128,.08],[.142,.03],[.138,0],[.05,0],[.052,.06],[.055,.25],[.058,.45],[.05,.66],[.03,.78],[0,.8]];
+function pvAugie(T){const sm=x=>x<=0?0:x>=1?1:x*x*(3-2*x),w=sm((T-3.4)/2.6),px=-.75+.35*w,py=2.15-.05*w,ang=-.12+.18*w;
  const walking=T>3.4&&T<6,ph=walking?(T-3.4)/2.6*Math.PI*4:0,st=Math.sin(ph)*(walking?1:0),bob=walking?Math.abs(Math.sin(ph))*.02:0,br=Math.sin(T*1.7)*.004;
  const ex=Math.cos(ang),ey=Math.sin(ang);const pts=[];
  const leg=(x,h,side)=>{if(h>.8)return x;const k=(.8-h)/.8;return x+side*st*.07*k;};
@@ -3298,7 +3298,9 @@ function pvAugie(T){const sm=x=>x<=0?0:x>=1?1:x*x*(3-2*x),w=sm((T-3.4)/2.6),px=.
 function pvShadow(g,P,T){const pts=pvAugie(T),out=[];for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[2]-a[2])/.025));for(let k=0;k<n;k++){const f=k/n;out.push(P(pvCast([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f])));}}
  g.beginPath();g.moveTo(out[0][0],out[0][1]);for(const p of out)g.lineTo(p[0],p[1]);g.closePath();g.fill();}
 const POV_DUR=9.5;
-function povDraw(g,W,H,T){g.save();const P=pvCam(W,H),Q=pts=>{g.beginPath();const a=pts.map(P);g.moveTo(a[0][0],a[0][1]);for(const p of a)g.lineTo(p[0],p[1]);g.closePath();};
+/* tilt the view up until the bottom of the screen sits above where the shadow's legs end, at any screen shape */
+let PVT=null;function pvTilt(W,H){const key=W+'x'+H;PV.tgt[0]=W>=H?.78:.12;if(PVT&&PVT.k===key){PV.tgt[2]=PVT.z;return;}const pts=[];for(const T of[0,3,4.5,6,9])for(const q of pvAugie(T))pts.push(pvCast(q));let z=2.1;for(;z<4.5;z+=.05){PV.tgt[2]=z;const P=pvCam(W,H);if(pts.every(q=>P(q)[1]<H*.96||true)&&Math.max(...pts.map(q=>P(q)[1]))>H*1.06)break;}PVT={k:key,z};PV.tgt[2]=z;}
+function povDraw(g,W,H,T){g.save();pvTilt(W,H);const P=pvCam(W,H),Q=pts=>{g.beginPath();const a=pts.map(P);g.moveTo(a[0][0],a[0][1]);for(const p of a)g.lineTo(p[0],p[1]);g.closePath();};
  const op=T<1.2?T/1.2*.25:T<2?.25-(T-1.2)/.8*.22:T<3.2?.03+(T-2)/1.2*.55:T<3.6?.58-(T-3.2)/.4*.4:Math.min(1,.18+(T-3.6)/1.6*.82);
  const bl=Math.max(0,10-T*1.8),fl=.86+.08*Math.sin(T*9.3)+.06*Math.sin(T*23.7);
  const cz=PV.cz,by=PV.by,rx=PV.rx,lx=PV.lx,ny=PV.ny;
