@@ -35,6 +35,7 @@ Every patch that goes out gets an entry at the top of `PATCHES` (search `0.131: 
 - Larceny skill design: https://claude.ai/artifact/TV9FpEYyX25pPfn8HbJopK. This is the current plan; the older "Lockpicking" doc is marked Replaced.
 - The Hole in the Fence walkthrough: project `6dd3ad87-4e95-4a9c-9657-d2df3e1e5418`.
 - Road to Sable City design doc (fence storyline background).
+- Marlowe gear vs OSRS tiers: https://claude.ai/artifact/JYji51M4ZXrhmAAtCNEzLQ. Every weapon/armor/ammo item is matched to the OSRS tier at its level (1 bronze/iron, 5 steel, 10 black, 20 mithril, 30 adamant, 40 rune, 60 dragon); new gear should follow it. Enemies now chase with OSRS-style diagonal steps (0.131, npcTick).
 
 ## Where things stand (0.131, not pushed yet)
 - **0.131 is one big patch (Cam):** it holds all the make-it-more-like-OSRS work, done and still to come (Attack/Strength/Defence split with OSRS hit rolls, combat tab with auto-retaliate, NPC diagonal steps...). Add each piece to the 0.131 notes as it's built. Don't push until Cam says.
