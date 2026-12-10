@@ -3277,55 +3277,67 @@ function campTick(){if(CAMP.ph!==2)return;const F=story.fence;CAMP.t++;
  if(CAMP.brute&&!CAMP.brute.dead){const b=CAMP.brute;if(b.hp<b.hpMax*.5)b.hp=b.hpMax;if(!orthoAdj(b.tx,b.ty,player.tx,player.ty))ybStep(b,player.tx,player.ty);}
  if(!CAMP.brute&&(al.length<2||CAMP.t%12===0)){CAMP.wave++;const k=Math.min(CAMP.wave,8-al.length);let c=0;for(const[x,y]of CAMPS){if(c>=k)break;if(block[y*N+XO+x]||npcs.some(o=>!o.dead&&o.tx===x&&o.ty===y)||(player.tx===x&&player.ty===y))continue;const n=campMk(x,y,0);n.passive=0;n.target=true;n.cd=3;c++;}ybHud('The scrappers keep coming · wave '+CAMP.wave);}}
 function campReset(){CAMP.ph=0;CAMP.wave=0;CAMP.brute=null;ybHud(null);for(let k=npcs.length-1;k>=0;k--){const n=npcs[k];if(!n.camp)continue;if(!n.amb){npcs.splice(k,1);continue;}n.dead=0;n.dying=0;n.hp=n.hpMax;n.tx=n.px=n.sx;n.ty=n.py=n.sy;n.x=n.sx+.5;n.y=n.sy+.5;n.passive=1;n.target=false;}if(action&&action.type==='fight')action=null;}
-/* 0.132: Augie's shadow on the ceiling. A real 3D figure projected from a candle on the floor onto the ceiling plane. */
-const SHC={cz:.22,ch:2.55};/* candle flame height, ceiling height (metres) */
-function shKey(T){const sm=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
- /* keyframes: where Augie stands (from the candle), which way he faces, crouch, walk */
- const K=[[0,[-.5,1.3],1.45,0,0],[2.6,[-.45,1.32],1.6,0,0],[3.3,[-.4,1.3],1.0,0,1],[5.6,[.15,1.08],.3,0,1],[6.3,[.18,1.05],1.57,.1,0],[8.1,[.18,1.05],1.57,.65,0],[20,[.18,1.05],1.57,.65,0]];
- let i=0;while(i<K.length-2&&T>K[i+1][0])i++;const a=K[i],b=K[i+1],f=sm((T-a[0])/(b[0]-a[0]));const L=(p,q)=>p+(q-p)*f;
- return{px:L(a[1][0],b[1][0]),py:L(a[1][1],b[1][1]),ang:L(a[2],b[2]),cr:L(a[3],b[3]),walk:a[4]&&b[4]?1:a[4]&&!b[4]?1-f:0};}
-function shPose(T){const k=shKey(T),cr=k.cr,fx=Math.cos(k.ang),fy=Math.sin(k.ang),ux=-fy,uy=fx,ph=T*5.4,w=k.walk,br=Math.sin(T*1.9)*.012;
- const J=(fw,lat,h)=>[k.px+fx*fw+ux*lat,k.py+fy*fw+uy*lat,h];
- const lean=.28*cr,bob=w*Math.abs(Math.sin(ph))*.03;
- const hip=.95-.42*cr+bob,sh=1.45-.5*cr+bob+br,hd=1.64-.54*cr+bob+br,nk=1.52-.51*cr+bob+br;
- const sw=w*Math.sin(ph),work=(1-w)*(1-cr);/* hands busy with something while he stands */
- const reach=cr*Math.max(0,Math.min(1,(T-6.8)/1.2));
- return{u:[ux,uy],
-  head:J(lean+.04,0,hd),neck:[J(lean,0,nk),J(lean*.9,0,sh)],
-  sh:[J(lean,-.2,sh-.03),J(lean,.2,sh-.03)],yoke:[J(lean*.95,-.075,sh+.07),J(lean*.95,.075,sh+.07),J(lean,.22,sh-.02),J(lean,-.22,sh-.02)],hip:[J(0,-.16,hip),J(0,.16,hip)],
-  knee:[J(.06+.3*cr+.16*sw,-.11,.5-.06*cr),J(.06+.3*cr-.16*sw,.11,.5-.06*cr)],
-  foot:[J(-.04+.26*sw,-.12,.06),J(-.04-.26*sw,.12,.06)],
-  elb:[J(lean+.06-.12*sw+.12*work,-.25,1.13-.45*cr+.06*work*Math.sin(T*3.1)),J(lean+.06+.12*sw+.18*work+.3*reach,.25,1.13-.45*cr+.1*work+.2*reach)],
-  hand:[J(lean+.12-.2*sw+.28*work,-.22,.84-.4*cr+.14*work*Math.sin(T*3.1)),J(lean+.14+.2*sw+.36*work+.55*reach,.2,.86-.36*cr+.22*work*Math.sin(T*2.3+1)+.3*reach)]};}
-function shProj(p,fl){const c=SHC.cz,h=Math.max(p[2],c+.1),t=(SHC.ch-c)/(h-c);return[(p[0]+fl[0])*t,(p[1]+fl[1])*t];}
-function shDraw(g,W,H,T,alpha){const P=shPose(T),S=H*.3,O=[W*.5,-H*.36],fl=[Math.sin(T*13.1)*.006,Math.cos(T*9.7)*.006];
- const scr=p=>{const q=shProj(p,fl);return[O[0]+q[0]*S,O[1]+q[1]*S];};
- const u=P.u,off=(p,r)=>[[p[0]-u[0]*r,p[1]-u[1]*r,p[2]],[p[0]+u[0]*r,p[1]+u[1]*r,p[2]]];
- const cl=(a,b)=>{const c=SHC.cz+.12;if(a[2]>=c&&b[2]>=c)return[a,b];if(a[2]<c&&b[2]<c)return null;const lo=a[2]<c?a:b,hi=lo===a?b:a,f=(c-lo[2])/(hi[2]-lo[2]);const m=[lo[0]+(hi[0]-lo[0])*f,lo[1]+(hi[1]-lo[1])*f,c];return lo===a?[m,b]:[a,m];};
- const limb=(a,b,r1,r2)=>{const s=cl(a,b);if(!s)return;const A=off(s[0],r1),B=off(s[1],r2),pts=[A[0],B[0],B[1],A[1]].map(scr);g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(const p of pts)g.lineTo(p[0],p[1]);g.closePath();g.fill();
-  for(const[q,r]of[[s[0],r1],[s[1],r2]]){if(q[2]<SHC.cz+.12)continue;g.beginPath();for(let i=0;i<=12;i++){const a2=i/12*Math.PI*2,pt=scr([q[0]+u[0]*Math.cos(a2)*r,q[1]+u[1]*Math.cos(a2)*r,q[2]+Math.sin(a2)*r]);i?g.lineTo(pt[0],pt[1]):g.moveTo(pt[0],pt[1]);}g.closePath();g.fill();}};
- const c=document.createElement('canvas');c.width=W;c.height=H;const k=c.getContext('2d');const g0=g;g=k;g.fillStyle='#000';g.strokeStyle='#000';g.lineWidth=Math.max(2,H/160);g.lineJoin='round';{const f0=g.fill.bind(g);g.fill=()=>{f0();g.stroke();};}
- /* torso as a quad, shoulders to hips */
- {const q=[P.sh[0],P.sh[1],P.hip[1],P.hip[0]].map(scr);g.beginPath();g.moveTo(q[0][0],q[0][1]);for(const p of q)g.lineTo(p[0],p[1]);g.closePath();g.fill();}
- {const q=P.yoke.map(scr);g.beginPath();g.moveTo(q[0][0],q[0][1]);for(const p of q)g.lineTo(p[0],p[1]);g.closePath();g.fill();}
- limb(P.neck[0],P.neck[1],.06,.08);
- for(let s=0;s<2;s++){limb(P.hip[s],P.knee[s],.09,.065);limb(P.knee[s],P.foot[s],.06,.05);limb(P.sh[s],P.elb[s],.048,.05);limb(P.elb[s],P.hand[s],.05,.045);}
- /* head: an ellipsoid outline, plus a little hair at the back */
- {const h=P.head;g.beginPath();for(let i=0;i<=20;i++){const a2=i/20*Math.PI*2,pt=scr([h[0]+u[0]*Math.cos(a2)*.1,h[1]+u[1]*Math.cos(a2)*.1,h[2]+Math.sin(a2)*.13]);i?g.lineTo(pt[0],pt[1]):g.moveTo(pt[0],pt[1]);}g.closePath();g.fill();}
- g=g0;g.save();g.globalAlpha=alpha;g.filter='blur('+Math.max(3,W/260).toFixed(1)+'px)';g.drawImage(c,0,0);g.restore();}
+/* 0.132: wake-up scene. You lie on the floor of 18 Juniper Court looking up into a corner of the room.
+   A candle on the floor beside you throws Augie's shadow up the back wall and across the ceiling. Real 3D: room box, camera, ray-cast shadow. */
+const PV={cz:2.5,by:3.2,rx:2.0,lx:-1.8,ny:.55,cand:[.15,.6,.24],cam:[-.05,.05,.28],tgt:[1.25,2.7,1.75],fov:78};
+function pvCam(W,H){const N=v=>{const l=Math.hypot(v[0],v[1],v[2]);return[v[0]/l,v[1]/l,v[2]/l];},X=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ const c=PV.cam,f=N([PV.tgt[0]-c[0],PV.tgt[1]-c[1],PV.tgt[2]-c[2]]),r=N(X(f,[0,0,1])),u=X(r,f),F=W/2/Math.tan(PV.fov*Math.PI/360);
+ return p=>{const d=[p[0]-c[0],p[1]-c[1],p[2]-c[2]],z=Math.max(.05,d[0]*f[0]+d[1]*f[1]+d[2]*f[2]);return[W/2+(d[0]*r[0]+d[1]*r[1]+d[2]*r[2])/z*F,H/2-(d[0]*u[0]+d[1]*u[1]+d[2]*u[2])/z*F];};}
+/* where a ray from the candle through point q lands on the walls or ceiling */
+function pvCast(q){const L=PV.cand,D=[q[0]-L[0],q[1]-L[1],Math.max(q[2],L[2]+.06)-L[2]];let t=1e9;
+ if(D[2]>0)t=Math.min(t,(PV.cz-L[2])/D[2]);if(D[1]>0)t=Math.min(t,(PV.by-L[1])/D[1]);if(D[0]>0)t=Math.min(t,(PV.rx-L[0])/D[0]);if(D[0]<0)t=Math.min(t,(PV.lx-L[0])/D[0]);
+ return[L[0]+D[0]*t,L[1]+D[1]*t,L[2]+D[2]*t];}
+/* Augie, front-on outline in metres (x across, h up), right half; mirrored for the left. Loose flannel shirt, arms close to the body. */
+const AUG_R=[[0,1.775],[.045,1.765],[.078,1.73],[.092,1.68],[.088,1.62],[.07,1.575],[.055,1.545],[.058,1.515],[.11,1.495],[.165,1.475],[.205,1.445],[.228,1.395],[.238,1.3],[.243,1.18],[.246,1.06],[.244,.95],[.238,.86],[.226,.81],[.205,.8],[.19,.83],[.188,.92],[.186,1.05],[.183,1.18],[.175,1.21],[.172,1.1],[.17,.98],[.172,.9],[.168,.75],[.158,.56],[.148,.42],[.135,.22],[.128,.08],[.142,.03],[.138,0],[.05,0],[.052,.06],[.055,.25],[.058,.45],[.05,.66],[.03,.78],[0,.8]];
+function pvAugie(T){const sm=x=>x<=0?0:x>=1?1:x*x*(3-2*x),w=sm((T-3.4)/2.6),px=.05+.5*w,py=2.05-.1*w,ang=-.12+.18*w;
+ const walking=T>3.4&&T<6,ph=walking?(T-3.4)/2.6*Math.PI*4:0,st=Math.sin(ph)*(walking?1:0),bob=walking?Math.abs(Math.sin(ph))*.02:0,br=Math.sin(T*1.7)*.004;
+ const ex=Math.cos(ang),ey=Math.sin(ang);const pts=[];
+ const leg=(x,h,side)=>{if(h>.8)return x;const k=(.8-h)/.8;return x+side*st*.07*k;};
+ const R=AUG_R.map(([x,h])=>[leg(x,h,1),h+(h>.8?bob+br:bob*h/.8)]),Lf=AUG_R.slice().reverse().map(([x,h])=>[-leg(x,h,-1)*1,h+(h>.8?bob+br:bob*h/.8)]);
+ for(const[x,h]of R.concat(Lf))pts.push([px+x*ex,py+x*ey,h]);return pts;}
+function pvShadow(g,P,T){const pts=pvAugie(T),out=[];for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[2]-a[2])/.025));for(let k=0;k<n;k++){const f=k/n;out.push(P(pvCast([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f])));}}
+ g.beginPath();g.moveTo(out[0][0],out[0][1]);for(const p of out)g.lineTo(p[0],p[1]);g.closePath();g.fill();}
 const POV_DUR=9.5;
-/* 0.132: waking up on your back in 18 Juniper Court: eyelids, blur, candle light, Augie's shadow on the ceiling */
-function povDraw(g,W,H,T){g.save();g.fillStyle='#000';g.fillRect(0,0,W,H);
+function povDraw(g,W,H,T){g.save();const P=pvCam(W,H),Q=pts=>{g.beginPath();const a=pts.map(P);g.moveTo(a[0][0],a[0][1]);for(const p of a)g.lineTo(p[0],p[1]);g.closePath();};
  const op=T<1.2?T/1.2*.25:T<2?.25-(T-1.2)/.8*.22:T<3.2?.03+(T-2)/1.2*.55:T<3.6?.58-(T-3.2)/.4*.4:Math.min(1,.18+(T-3.6)/1.6*.82);
- const bl=Math.max(0,10-T*1.8);g.filter=bl>.3?'blur('+bl.toFixed(1)+'px)':'none';const fl=.82+.1*Math.sin(T*9.3)+.08*Math.sin(T*23.7);
- g.fillStyle='#231d18';g.fillRect(-20,-20,W+40,H+40);
- for(let i=0;i<14;i++){const x=i*W/13-30;g.fillStyle=i%2?'#2a231d':'#262019';g.fillRect(x,-20,W/13-2,H+40);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x+W/13-3,-20,2,H+40);}
- g.fillStyle='#3a3026';g.fillRect(-20,H*.36,W+40,H*.1);g.fillStyle='rgba(0,0,0,.4)';g.fillRect(-20,H*.46,W+40,6);
- g.fillStyle='rgba(60,48,30,.35)';g.beginPath();g.ellipse(W*.68,H*.72,W*.13,H*.1,.3,0,7);g.fill();
- g.strokeStyle='rgba(10,8,6,.5)';g.lineWidth=2;g.beginPath();g.moveTo(W*.15,H*.62);g.lineTo(W*.24,H*.7);g.lineTo(W*.22,H*.82);g.moveTo(W*.24,H*.7);g.lineTo(W*.33,H*.74);g.stroke();
- g.strokeStyle='#111';g.lineWidth=2;g.beginPath();g.moveTo(W*.5,H*.46);g.lineTo(W*.5,H*.58);g.stroke();g.fillStyle='#3a3a30';g.beginPath();g.ellipse(W*.5,H*.6,9,7,0,0,7);g.fill();
- {const Lc=document.createElement('canvas');Lc.width=W;Lc.height=H;const l=Lc.getContext('2d'),lg=l.createRadialGradient(W*.5,-H*.25,0,W*.5,-H*.25,H*2.1*fl);lg.addColorStop(0,'rgba(255,180,95,'+(.9*fl).toFixed(3)+')');lg.addColorStop(.55,'rgba(225,130,60,.5)');lg.addColorStop(1,'rgba(0,0,0,0)');l.fillStyle=lg;l.fillRect(0,0,W,H);l.globalCompositeOperation='destination-out';shDraw(l,W,H,T,.92);g.drawImage(Lc,0,0);}
- const vg=g.createRadialGradient(W/2,H/2,H*.2,W/2,H/2,W*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.85)');g.fillStyle=vg;g.fillRect(0,0,W,H);g.filter='none';
+ const bl=Math.max(0,10-T*1.8),fl=.86+.08*Math.sin(T*9.3)+.06*Math.sin(T*23.7);
+ const cz=PV.cz,by=PV.by,rx=PV.rx,lx=PV.lx,ny=PV.ny;
+ const SURF={ceil:[[lx,ny,cz],[rx,ny,cz],[rx,by,cz],[lx,by,cz]],back:[[lx,by,0],[rx,by,0],[rx,by,cz],[lx,by,cz]],right:[[rx,ny,0],[rx,by,0],[rx,by,cz],[rx,ny,cz]],floor:[[lx,ny,0],[rx,ny,0],[rx,by,0],[lx,by,0]]};
+ /* the room in its own dark colours */
+ const base=document.createElement('canvas');base.width=W;base.height=H;const b=base.getContext('2d');const gs=g;g=b;
+ g.fillStyle='#050403';g.fillRect(0,0,W,H);
+ Q(SURF.floor);g.fillStyle='#141009';g.fill();Q(SURF.back);g.fillStyle='#2e261d';g.fill();Q(SURF.right);g.fillStyle='#262019';g.fill();Q(SURF.ceil);g.fillStyle='#29231c';g.fill();
+ const ln=(a,c,col,w)=>{const p=P(a),q=P(c);g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.stroke();};
+ for(let x=lx;x<rx;x+=.32)ln([x,by,0],[x,by,cz],'rgba(0,0,0,.16)',1.2);/* old wallpaper seams */
+ for(let y=ny;y<by;y+=.32)ln([rx,y,0],[rx,y,cz],'rgba(0,0,0,.16)',1.2);
+ for(let x=lx+.1;x<rx;x+=.19)ln([x,ny,cz],[x,by,cz],'rgba(0,0,0,.28)',1.4);/* ceiling boards */
+ ln([lx,by,cz-.09],[rx,by,cz-.09],'rgba(0,0,0,.4)',3);ln([rx,ny,cz-.09],[rx,by,cz-.09],'rgba(0,0,0,.4)',3);ln([rx,by,0],[rx,by,cz],'rgba(0,0,0,.55)',2.5);
+ ln([lx,by,.12],[rx,by,.12],'rgba(0,0,0,.45)',3);ln([rx,ny,.12],[rx,by,.12],'rgba(0,0,0,.45)',3);
+ /* water stain and a crack on the ceiling, a peeling strip on the back wall */
+ {const c=P([.9,2.3,cz]);g.fillStyle='rgba(70,56,34,.4)';g.beginPath();g.ellipse(c[0],c[1],W*.06,H*.035,.4,0,7);g.fill();}
+ ln([-.6,1.4,cz],[-.2,1.9,cz],'rgba(0,0,0,.45)',1.6);ln([-.2,1.9,cz],[-.3,2.4,cz],'rgba(0,0,0,.45)',1.6);
+ Q([[.5,by-.005,1.2],[.62,by-.005,1.2],[.6,by-.005,2.1],[.48,by-.005,2.1]]);g.fillStyle='rgba(18,12,8,.3)';g.fill();
+ /* tally marks on the back wall */
+ for(let gi=0;gi<4;gi++)for(let k=0;k<5;k++){const x0=-1.3+gi*.22+k*.035;if(k<4)ln([x0,by-.005,.75],[x0,by-.005,.95],'rgba(20,14,10,.75)',1.6);else ln([x0-.16,by-.005,.78],[x0+.01,by-.005,.92],'rgba(20,14,10,.75)',1.6);}
+ /* boarded window on the right wall, a little moonlight through the gaps */
+ {const y0=1.35,y1=2.15,z0=1.0,z1=1.85;Q([[rx-.005,y0,z0],[rx-.005,y1,z0],[rx-.005,y1,z1],[rx-.005,y0,z1]]);g.fillStyle='#0c0f16';g.fill();
+  for(let k=0;k<4;k++){const z=z0+.06+k*.2;g.fillStyle=k%2?'#3a2e22':'#33291e';Q([[rx-.01,y0-.06,z],[rx-.01,y1+.06,z+.03],[rx-.01,y1+.06,z+.17],[rx-.01,y0-.06,z+.14]]);g.fill();}
+  ln([rx-.012,y0+.1,z0+.2],[rx-.012,y1-.1,z0+.22],'rgba(120,150,200,.18)',2);}
+ /* dead bulb on its cord */
+ {const a=P([.55,1.75,cz]),c=P([.55,1.75,cz-.32]);g.strokeStyle='#0a0806';g.lineWidth=2;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(c[0],c[1]);g.stroke();g.fillStyle='#3a3830';g.beginPath();g.ellipse(c[0],c[1]+H*.012,W*.009,H*.018,0,0,7);g.fill();}
+ g=gs;
+ /* candle light: brighter close to the candle, falling off up the walls; Augie blocks it */
+ const lc=document.createElement('canvas');lc.width=W;lc.height=H;const l=lc.getContext('2d'),cp=P([PV.cand[0],PV.cand[1]+.4,.3]);
+ const lg=l.createRadialGradient(cp[0],cp[1],0,cp[0],cp[1],Math.hypot(W,H)*.95*fl);lg.addColorStop(0,'rgba(255,175,90,'+(.9*fl).toFixed(3)+')');lg.addColorStop(.45,'rgba(230,135,60,.5)');lg.addColorStop(1,'rgba(120,60,25,.08)');l.fillStyle=lg;l.fillRect(0,0,W,H);
+ /* corner shading: the right wall faces the candle less */
+ l.globalCompositeOperation='destination-out';l.fillStyle='rgba(0,0,0,.35)';l.beginPath();{const a=SURF.right.map(P);l.moveTo(a[0][0],a[0][1]);for(const p of a)l.lineTo(p[0],p[1]);}l.closePath();l.fill();
+ {const sc=document.createElement('canvas');sc.width=W;sc.height=H;const s2=sc.getContext('2d');s2.fillStyle='#000';const j=[Math.sin(T*13.1)*.004,Math.cos(T*9.7)*.003];PV.cand[0]+=j[0];PV.cand[1]+=j[1];pvShadow(s2,P,T);PV.cand[0]-=j[0];PV.cand[1]-=j[1];
+  l.save();l.globalAlpha=.9;l.filter='blur('+Math.max(2,W/320).toFixed(1)+'px)';l.drawImage(sc,0,0);l.restore();}
+ l.globalCompositeOperation='source-over';
+ const lit=document.createElement('canvas');lit.width=W;lit.height=H;const li=lit.getContext('2d');li.drawImage(base,0,0);li.globalCompositeOperation='multiply';li.drawImage(lc,0,0);li.globalCompositeOperation='lighter';li.globalAlpha=.55;li.drawImage(lc,0,0);
+ li.globalCompositeOperation='destination-in';li.globalAlpha=1;li.drawImage(base,0,0);
+ g.filter=bl>.3?'blur('+bl.toFixed(1)+'px)':'none';g.drawImage(base,0,0);g.drawImage(lit,0,0);g.filter='none';
+ const vg=g.createRadialGradient(W/2,H/2,H*.25,W/2,H/2,Math.hypot(W,H)*.6);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.8)');g.fillStyle=vg;g.fillRect(0,0,W,H);
  const lid=(1-op)*H*.5+2;g.fillStyle='#000';g.beginPath();g.moveTo(-10,-10);g.lineTo(W+10,-10);g.lineTo(W+10,lid);g.quadraticCurveTo(W/2,lid+H*.18*op,-10,lid);g.closePath();g.fill();
  g.beginPath();g.moveTo(-10,H+10);g.lineTo(W+10,H+10);g.lineTo(W+10,H-lid);g.quadraticCurveTo(W/2,H-lid-H*.18*op,-10,H-lid);g.closePath();g.fill();
  if(T>POV_DUR-1.2){g.fillStyle='rgba(0,0,0,'+Math.min(1,(T-(POV_DUR-1.2))/1.2).toFixed(3)+')';g.fillRect(0,0,W,H);}g.restore();}
