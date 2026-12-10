@@ -3277,6 +3277,42 @@ function campTick(){if(CAMP.ph!==2)return;const F=story.fence;CAMP.t++;
  if(CAMP.brute&&!CAMP.brute.dead){const b=CAMP.brute;if(b.hp<b.hpMax*.5)b.hp=b.hpMax;if(!orthoAdj(b.tx,b.ty,player.tx,player.ty))ybStep(b,player.tx,player.ty);}
  if(!CAMP.brute&&(al.length<2||CAMP.t%12===0)){CAMP.wave++;const k=Math.min(CAMP.wave,8-al.length);let c=0;for(const[x,y]of CAMPS){if(c>=k)break;if(block[y*N+XO+x]||npcs.some(o=>!o.dead&&o.tx===x&&o.ty===y)||(player.tx===x&&player.ty===y))continue;const n=campMk(x,y,0);n.passive=0;n.target=true;n.cd=3;c++;}ybHud('The scrappers keep coming · wave '+CAMP.wave);}}
 function campReset(){CAMP.ph=0;CAMP.wave=0;CAMP.brute=null;ybHud(null);for(let k=npcs.length-1;k>=0;k--){const n=npcs[k];if(!n.camp)continue;if(!n.amb){npcs.splice(k,1);continue;}n.dead=0;n.dying=0;n.hp=n.hpMax;n.tx=n.px=n.sx;n.ty=n.py=n.sy;n.x=n.sx+.5;n.y=n.sy+.5;n.passive=1;n.target=false;}if(action&&action.type==='fight')action=null;}
+/* 0.132: Augie's shadow on the ceiling. A real 3D figure projected from a candle on the floor onto the ceiling plane. */
+const SHC={cz:.22,ch:2.55};/* candle flame height, ceiling height (metres) */
+function shKey(T){const sm=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+ /* keyframes: where Augie stands (from the candle), which way he faces, crouch, walk */
+ const K=[[0,[-.5,1.3],1.45,0,0],[2.6,[-.45,1.32],1.6,0,0],[3.3,[-.4,1.3],1.0,0,1],[5.6,[.15,1.08],.3,0,1],[6.3,[.18,1.05],1.57,.1,0],[8.1,[.18,1.05],1.57,.65,0],[20,[.18,1.05],1.57,.65,0]];
+ let i=0;while(i<K.length-2&&T>K[i+1][0])i++;const a=K[i],b=K[i+1],f=sm((T-a[0])/(b[0]-a[0]));const L=(p,q)=>p+(q-p)*f;
+ return{px:L(a[1][0],b[1][0]),py:L(a[1][1],b[1][1]),ang:L(a[2],b[2]),cr:L(a[3],b[3]),walk:a[4]&&b[4]?1:a[4]&&!b[4]?1-f:0};}
+function shPose(T){const k=shKey(T),cr=k.cr,fx=Math.cos(k.ang),fy=Math.sin(k.ang),ux=-fy,uy=fx,ph=T*5.4,w=k.walk,br=Math.sin(T*1.9)*.012;
+ const J=(fw,lat,h)=>[k.px+fx*fw+ux*lat,k.py+fy*fw+uy*lat,h];
+ const lean=.28*cr,bob=w*Math.abs(Math.sin(ph))*.03;
+ const hip=.95-.42*cr+bob,sh=1.45-.5*cr+bob+br,hd=1.64-.54*cr+bob+br,nk=1.52-.51*cr+bob+br;
+ const sw=w*Math.sin(ph),work=(1-w)*(1-cr);/* hands busy with something while he stands */
+ const reach=cr*Math.max(0,Math.min(1,(T-6.8)/1.2));
+ return{u:[ux,uy],
+  head:J(lean+.04,0,hd),neck:[J(lean,0,nk),J(lean*.9,0,sh)],
+  sh:[J(lean,-.2,sh-.03),J(lean,.2,sh-.03)],yoke:[J(lean*.95,-.075,sh+.07),J(lean*.95,.075,sh+.07),J(lean,.22,sh-.02),J(lean,-.22,sh-.02)],hip:[J(0,-.16,hip),J(0,.16,hip)],
+  knee:[J(.06+.3*cr+.16*sw,-.11,.5-.06*cr),J(.06+.3*cr-.16*sw,.11,.5-.06*cr)],
+  foot:[J(-.04+.26*sw,-.12,.06),J(-.04-.26*sw,.12,.06)],
+  elb:[J(lean+.06-.12*sw+.12*work,-.25,1.13-.45*cr+.06*work*Math.sin(T*3.1)),J(lean+.06+.12*sw+.18*work+.3*reach,.25,1.13-.45*cr+.1*work+.2*reach)],
+  hand:[J(lean+.12-.2*sw+.28*work,-.22,.84-.4*cr+.14*work*Math.sin(T*3.1)),J(lean+.14+.2*sw+.36*work+.55*reach,.2,.86-.36*cr+.22*work*Math.sin(T*2.3+1)+.3*reach)]};}
+function shProj(p,fl){const c=SHC.cz,h=Math.max(p[2],c+.1),t=(SHC.ch-c)/(h-c);return[(p[0]+fl[0])*t,(p[1]+fl[1])*t];}
+function shDraw(g,W,H,T,alpha){const P=shPose(T),S=H*.3,O=[W*.5,-H*.36],fl=[Math.sin(T*13.1)*.006,Math.cos(T*9.7)*.006];
+ const scr=p=>{const q=shProj(p,fl);return[O[0]+q[0]*S,O[1]+q[1]*S];};
+ const u=P.u,off=(p,r)=>[[p[0]-u[0]*r,p[1]-u[1]*r,p[2]],[p[0]+u[0]*r,p[1]+u[1]*r,p[2]]];
+ const cl=(a,b)=>{const c=SHC.cz+.12;if(a[2]>=c&&b[2]>=c)return[a,b];if(a[2]<c&&b[2]<c)return null;const lo=a[2]<c?a:b,hi=lo===a?b:a,f=(c-lo[2])/(hi[2]-lo[2]);const m=[lo[0]+(hi[0]-lo[0])*f,lo[1]+(hi[1]-lo[1])*f,c];return lo===a?[m,b]:[a,m];};
+ const limb=(a,b,r1,r2)=>{const s=cl(a,b);if(!s)return;const A=off(s[0],r1),B=off(s[1],r2),pts=[A[0],B[0],B[1],A[1]].map(scr);g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(const p of pts)g.lineTo(p[0],p[1]);g.closePath();g.fill();
+  for(const[q,r]of[[s[0],r1],[s[1],r2]]){if(q[2]<SHC.cz+.12)continue;g.beginPath();for(let i=0;i<=12;i++){const a2=i/12*Math.PI*2,pt=scr([q[0]+u[0]*Math.cos(a2)*r,q[1]+u[1]*Math.cos(a2)*r,q[2]+Math.sin(a2)*r]);i?g.lineTo(pt[0],pt[1]):g.moveTo(pt[0],pt[1]);}g.closePath();g.fill();}};
+ const c=document.createElement('canvas');c.width=W;c.height=H;const k=c.getContext('2d');const g0=g;g=k;g.fillStyle='#000';g.strokeStyle='#000';g.lineWidth=Math.max(2,H/160);g.lineJoin='round';{const f0=g.fill.bind(g);g.fill=()=>{f0();g.stroke();};}
+ /* torso as a quad, shoulders to hips */
+ {const q=[P.sh[0],P.sh[1],P.hip[1],P.hip[0]].map(scr);g.beginPath();g.moveTo(q[0][0],q[0][1]);for(const p of q)g.lineTo(p[0],p[1]);g.closePath();g.fill();}
+ {const q=P.yoke.map(scr);g.beginPath();g.moveTo(q[0][0],q[0][1]);for(const p of q)g.lineTo(p[0],p[1]);g.closePath();g.fill();}
+ limb(P.neck[0],P.neck[1],.06,.08);
+ for(let s=0;s<2;s++){limb(P.hip[s],P.knee[s],.09,.065);limb(P.knee[s],P.foot[s],.06,.05);limb(P.sh[s],P.elb[s],.048,.05);limb(P.elb[s],P.hand[s],.05,.045);}
+ /* head: an ellipsoid outline, plus a little hair at the back */
+ {const h=P.head;g.beginPath();for(let i=0;i<=20;i++){const a2=i/20*Math.PI*2,pt=scr([h[0]+u[0]*Math.cos(a2)*.1,h[1]+u[1]*Math.cos(a2)*.1,h[2]+Math.sin(a2)*.13]);i?g.lineTo(pt[0],pt[1]):g.moveTo(pt[0],pt[1]);}g.closePath();g.fill();}
+ g=g0;g.save();g.globalAlpha=alpha;g.filter='blur('+Math.max(3,W/260).toFixed(1)+'px)';g.drawImage(c,0,0);g.restore();}
 const POV_DUR=9.5;
 /* 0.132: waking up on your back in 18 Juniper Court: eyelids, blur, candle light, Augie's shadow on the ceiling */
 function povDraw(g,W,H,T){g.save();g.fillStyle='#000';g.fillRect(0,0,W,H);
@@ -3288,8 +3324,7 @@ function povDraw(g,W,H,T){g.save();g.fillStyle='#000';g.fillRect(0,0,W,H);
  g.fillStyle='rgba(60,48,30,.35)';g.beginPath();g.ellipse(W*.68,H*.72,W*.13,H*.1,.3,0,7);g.fill();
  g.strokeStyle='rgba(10,8,6,.5)';g.lineWidth=2;g.beginPath();g.moveTo(W*.15,H*.62);g.lineTo(W*.24,H*.7);g.lineTo(W*.22,H*.82);g.moveTo(W*.24,H*.7);g.lineTo(W*.33,H*.74);g.stroke();
  g.strokeStyle='#111';g.lineWidth=2;g.beginPath();g.moveTo(W*.5,H*.46);g.lineTo(W*.5,H*.58);g.stroke();g.fillStyle='#3a3a30';g.beginPath();g.ellipse(W*.5,H*.6,9,7,0,0,7);g.fill();
- const sx=W*(-.15+Math.min(1,Math.max(0,(T-3))/5.5)*.8),sy=H*.55;g.save();g.translate(sx,sy);g.rotate(-.25);g.fillStyle='rgba(0,0,0,.55)';g.beginPath();g.ellipse(0,-H*.2,W*.045,H*.09,0,0,7);g.fill();g.beginPath();g.moveTo(-W*.12,H*.25);g.quadraticCurveTo(-W*.1,-H*.08,0,-H*.11);g.quadraticCurveTo(W*.1,-H*.08,W*.12,H*.25);g.closePath();g.fill();g.restore();
- const lg=g.createRadialGradient(W*.1,H*1.05,0,W*.1,H*1.05,W*.85*fl);lg.addColorStop(0,'rgba(255,170,80,'+(.62*fl).toFixed(3)+')');lg.addColorStop(.45,'rgba(200,110,40,.22)');lg.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=lg;g.fillRect(-20,-20,W+40,H+40);
+ {const Lc=document.createElement('canvas');Lc.width=W;Lc.height=H;const l=Lc.getContext('2d'),lg=l.createRadialGradient(W*.5,-H*.25,0,W*.5,-H*.25,H*2.1*fl);lg.addColorStop(0,'rgba(255,180,95,'+(.9*fl).toFixed(3)+')');lg.addColorStop(.55,'rgba(225,130,60,.5)');lg.addColorStop(1,'rgba(0,0,0,0)');l.fillStyle=lg;l.fillRect(0,0,W,H);l.globalCompositeOperation='destination-out';shDraw(l,W,H,T,.92);g.drawImage(Lc,0,0);}
  const vg=g.createRadialGradient(W/2,H/2,H*.2,W/2,H/2,W*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.85)');g.fillStyle=vg;g.fillRect(0,0,W,H);g.filter='none';
  const lid=(1-op)*H*.5+2;g.fillStyle='#000';g.beginPath();g.moveTo(-10,-10);g.lineTo(W+10,-10);g.lineTo(W+10,lid);g.quadraticCurveTo(W/2,lid+H*.18*op,-10,lid);g.closePath();g.fill();
  g.beginPath();g.moveTo(-10,H+10);g.lineTo(W+10,H+10);g.lineTo(W+10,H-lid);g.quadraticCurveTo(W/2,H-lid-H*.18*op,-10,H-lid);g.closePath();g.fill();
