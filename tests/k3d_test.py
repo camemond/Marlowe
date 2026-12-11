@@ -45,6 +45,9 @@ with sync_playwright() as pw:
     check('equipped items show in 3D', all(vis(n) for n in ('Brass_plated_helmet', 'Top_canvas_jacket', 'Pants_dk', 'Gloves_marksman')))
     check('replaced body parts hide', vis('Top_hoodie') is False and vis('Bottom_jeans') is False and vis('Hands') is False)
     g.q("unequip('body')"); time.sleep(0.5)
+    g.q("(()=>{let i=inv.findIndex(s=>s&&s.id==='vest');if(i<0){const b=bank.findIndex(s=>s.id==='vest');bank.splice(b,1);i=inv.indexOf(null);inv[i]={id:'vest',n:1};}equipItem(i);})()"); time.sleep(0.5)
+    check('leather vest shows over the sweatshirt', vis('Vest_leather') is True and vis('Top_hoodie') is True)
+    g.q("unequip('body')"); time.sleep(0.5)
     check('taking the jacket off shows the sweatshirt again', vis('Top_canvas_jacket') is False and vis('Top_hoodie') is True)
     # roofs
     roofs = lambda: fr.evaluate("window.__k3d.WI.map(w=>w.roof.every(m=>m.visible)?1:0)")

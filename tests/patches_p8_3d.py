@@ -21,7 +21,7 @@ old_open = s[s.index("function open3d(){"):s.index("addEventListener('message',e
 new_open = r'''/* 3D test (11 Dec 2026): the 3D view sits under the game's own interface (inventory, skills, bars, chat, settings),
    shows what you wear, and gets the Remove roofs setting. Every 3D item is given once (g3d), extras go to the bank. */
 const K3D_ITEMS=['moto','mh_tin','mh_alu','mh_steel','mh_brass','gaiter','padding','pc_tin','pc_alu','pc_steel','pc_brass','cjacket',
- 'lg_card','lg_tin','lg_alu','lg_steel','lg_brass','mlg_cargo','mlg_rip','mlg_dk','mlg_pad','lgloves','knuckles'];
+ 'lg_card','lg_tin','lg_alu','lg_steel','lg_brass','mlg_cargo','mlg_rip','mlg_dk','mlg_pad','lgloves','knuckles','wvest','vest'];
 var gift3d;   /* no initializer: load() may already have set it from the save */
 function eq3d(){const o={};for(const k of['head','body','legs','hands','weapon'])o[k]=equip[k]?equip[k].id:null;return o;}
 function k3dPost(){const f=document.querySelector('#k3dw iframe');if(f&&f.contentWindow)try{f.contentWindow.postMessage({marlowe3dEquip:eq3d(),marlowe3dNoRoofs:!!SETS.nr},'*');}catch(e){}}
