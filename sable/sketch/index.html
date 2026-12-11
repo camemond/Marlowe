@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marlowe sketch board</title>
+<meta name="claude:search" content="A sketch board for marking up game design pictures. Pick a picture, draw on it with coloured pens and arrows, add text notes, and save so the changes can be read back. Works like a markup or annotation tool, dark and neon styled.">
+<style>
+/* VOICE: a quiet workbench; the picture is the point.
+   IDEA: a light table with grease pencils over a printed plan.
+   PICTURE: the chosen design picture, full width, with your marks on it.
+   COLOUR and TYPE: night navy ground, neon pens (pink, cyan, yellow, white); Barlow Semi Condensed + Inter.
+   LAYOUT: thin tool bar on top, picture under it, notes below. */
+:root{color-scheme:dark;--bg:#0d0f1c;--panel:#161a2e;--line:#2b3150;--ink:#e8ecff;--dim:#98a0c4;--acc:#3ff2ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+</head><body>
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);padding:10px max(3vw,12px);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+h1{font:700 22px/1.05 'Barlow Semi Condensed',sans-serif;margin:0 6px 0 0;letter-spacing:.2px}
+.grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+select{background:#0d0f1c;border:1px solid var(--line);border-radius:8px;padding:0 10px;height:44px;max-width:260px;font-size:16px}
+.b{height:44px;min-width:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:#0d0f1c;cursor:pointer}
+.b[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset;color:var(--acc)}
+.b:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.sw{width:44px;height:44px;border-radius:50%;border:2px solid #0d0f1c;box-shadow:0 0 0 1px var(--line);cursor:pointer}
+.sw[aria-pressed=true]{box-shadow:0 0 0 3px #fff}
+.save{background:var(--acc);color:#06121a;border-color:var(--acc);font-weight:600}
+#st{color:var(--dim);font-size:13px}
+.stage{padding:12px max(3vw,12px) 0}
+.wrap{position:relative;margin:0 auto;max-width:1400px;background:#05060c;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.wrap img{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+.wrap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.empty{padding:60px 20px;text-align:center;color:var(--dim)}
+.note{position:absolute;transform:translate(-4px,-50%);font:600 15px/1.2 Inter,sans-serif;padding:3px 7px;border-radius:6px;background:rgba(5,6,12,.82);white-space:pre-wrap;max-width:40%;pointer-events:none}
+.notes{max-width:1400px;margin:0 auto;padding:16px max(3vw,12px) 40px;display:grid;gap:10px}
+.notes label{font:600 16px 'Barlow Semi Condensed',sans-serif;color:var(--dim)}
+textarea{width:100%;min-height:90px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;resize:vertical}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
+.dlg.on{display:flex}.dlg div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;width:min(420px,100%);display:grid;gap:10px}
+.hint{color:var(--dim);font-size:13px}
+</style>
+<div class="top">
+ <h1>Sketch board</h1>
+ <div class="grp"><select id="pic" aria-label="Picture"></select><button class="b" id="up" title="Add your own picture">Add picture</button><input type="file" id="file" accept="image/*" hidden></div>
+ <div class="grp" id="pens"></div>
+ <div class="grp"><button class="b" data-tool="pen" aria-pressed="true">Pen</button><button class="b" data-tool="arrow" aria-pressed="false">Arrow</button><button class="b" data-tool="box" aria-pressed="false">Box</button><button class="b" data-tool="text" aria-pressed="false">Text</button><button class="b" data-tool="erase" aria-pressed="false">Eraser</button></div>
+ <div class="grp"><button class="b" id="thin" aria-pressed="false">Thin</button><button class="b" id="undo">Undo</button><button class="b" id="clear">Clear</button><button class="b save" id="save">Save</button><span id="st">Loading…</span></div>
+</div>
+<div class="stage"><div class="wrap" id="wrap"><div class="empty" id="empty">Loading pictures…</div></div></div>
+<div class="notes"><label for="cm">Notes for Claude about this picture</label><textarea id="cm" placeholder="Anything easier to say in words: move the plaza north, bigger docks…"></textarea>
+<p class="hint">Draw with a finger, a pen or the mouse. Arrow drags from where you start to where you let go. Text puts a note where you tap. Eraser removes whatever mark you tap. Everything saves by itself a moment after you stop, and Save saves right away.</p></div>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div><b id="dlgT">Note</b><textarea id="dlgX" aria-label="Note text"></textarea><div class="grp" style="justify-content:flex-end"><button class="b" id="dlgC">Cancel</button><button class="b save" id="dlgO">Add note</button></div></div></div>
+<script>
+{
+const PENS=[['#ff3fd0','Pink'],['#3ff2ff','Cyan'],['#ffe24a','Yellow'],['#ffffff','White'],['#ff4a3a','Red']];
+const $=id=>document.getElementById(id),wrap=$('wrap'),pic=$('pic'),st=$('st');
+let db=null,assets=null,images=[],cur=null,marks={s:[],n:[]},col=PENS[0][0],tool='pen',thin=false,img=null,cv=null,ctx=null,drawing=null,dirty=false,timer=0,loadTok=0;
+const say=t=>{st.textContent=t;};
+function fresh(ref,ok){return new Promise(res=>{let last=null,done=false,un=null;const fin=v=>{if(done)return;done=true;clearTimeout(to);try{un&&un();}catch(_){}res(v);};const to=setTimeout(()=>fin(last),10000);
+ try{un=ref.onSnapshot(sn=>{last=sn;const cached=sn.metadata&&sn.metadata.fromCache;if(!cached||ok(sn))fin(sn);},()=>fin(last));}catch(_){ref.get().then(fin,()=>fin(null));}});}
+function penUI(){$('pens').innerHTML='';for(const[c,n]of PENS){const b=document.createElement('button');b.className='sw';b.style.background=c;b.title=n;b.setAttribute('aria-label',n+' pen');b.setAttribute('aria-pressed',c===col);b.onclick=()=>{col=c;penUI();};$('pens').appendChild(b);}}
+penUI();
+for(const b of document.querySelectorAll('[data-tool]'))b.onclick=()=>{tool=b.dataset.tool;for(const x of document.querySelectorAll('[data-tool]'))x.setAttribute('aria-pressed',x===b);};
+$('thin').onclick=()=>{thin=!thin;$('thin').setAttribute('aria-pressed',thin);};
+const W=()=>cv?cv.width:1,H=()=>cv?cv.height:1,lw=s=>Math.max(2,(s.w||4)*W()/1000);
+function redraw(){if(!ctx)return;ctx.clearRect(0,0,W(),H());for(const s of marks.s)stroke(s);for(const e of wrap.querySelectorAll('.note'))e.remove();for(const n of marks.n){const d=document.createElement('div');d.className='note';d.style.left=(n.x*100)+'%';d.style.top=(n.y*100)+'%';d.style.color=n.c;d.style.border='1px solid '+n.c;d.textContent=n.t;wrap.appendChild(d);}}
+function stroke(s){const p=s.p.map(q=>[q[0]*W(),q[1]*H()]);ctx.strokeStyle=s.c;ctx.fillStyle=s.c;ctx.lineWidth=lw(s);ctx.lineCap='round';ctx.lineJoin='round';ctx.shadowColor='rgba(0,0,0,.7)';ctx.shadowBlur=3;
+ if(s.k==='box'&&p.length>1){ctx.strokeRect(Math.min(p[0][0],p[1][0]),Math.min(p[0][1],p[1][1]),Math.abs(p[1][0]-p[0][0]),Math.abs(p[1][1]-p[0][1]));return;}
+ ctx.beginPath();ctx.moveTo(p[0][0],p[0][1]);for(const q of p.slice(1))ctx.lineTo(q[0],q[1]);ctx.stroke();
+ if(s.k==='arrow'&&p.length>1){const a=p[0],b=p[p.length-1],ang=Math.atan2(b[1]-a[1],b[0]-a[0]),L=Math.max(14,lw(s)*4.5);ctx.beginPath();ctx.moveTo(b[0],b[1]);ctx.lineTo(b[0]-L*Math.cos(ang-.45),b[1]-L*Math.sin(ang-.45));ctx.lineTo(b[0]-L*Math.cos(ang+.45),b[1]-L*Math.sin(ang+.45));ctx.closePath();ctx.fill();}}
+function pos(e){const r=cv.getBoundingClientRect();return[Math.round((e.clientX-r.left)/r.width*1e4)/1e4,Math.round((e.clientY-r.top)/r.height*1e4)/1e4];}
+function near(s,q){const tol=.012;if(s.k==='box'){const[a,b]=s.p;const x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),y0=Math.min(a[1],b[1]),y1=Math.max(a[1],b[1]);return q[0]>x0-tol&&q[0]<x1+tol&&q[1]>y0-tol&&q[1]<y1+tol&&!(q[0]>x0+tol&&q[0]<x1-tol&&q[1]>y0+tol&&q[1]<y1-tol);}
+ for(let i=0;i<s.p.length;i++){const a=s.p[i],b=s.p[i+1]||a,dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy||1e-9,t=Math.max(0,Math.min(1,((q[0]-a[0])*dx+(q[1]-a[1])*dy)/L));if(Math.hypot(q[0]-a[0]-t*dx,q[1]-a[1]-t*dy)<tol)return true;}return false;}
+function changed(){dirty=true;say('Unsaved changes');clearTimeout(timer);timer=setTimeout(save,1500);redraw();}
+function bindCanvas(){
+ cv.onpointerdown=e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);const q=pos(e);
+  if(tool==='text'){openNote(q);return;}
+  if(tool==='erase'){const ni=marks.n.findIndex(n=>Math.hypot(n.x-q[0],n.y-q[1])<.03);if(ni>=0){marks.n.splice(ni,1);changed();return;}for(let i=marks.s.length-1;i>=0;i--)if(near(marks.s[i],q)){marks.s.splice(i,1);changed();return;}return;}
+  drawing={k:tool,c:col,w:thin?2.5:5,p:[q,q]};marks.s.push(drawing);redraw();};
+ cv.onpointermove=e=>{if(!drawing)return;const q=pos(e);if(drawing.k==='pen'){const l=drawing.p[drawing.p.length-1];if(Math.hypot(q[0]-l[0],q[1]-l[1])>.0025)drawing.p.push(q);}else drawing.p[1]=q;redraw();};
+ cv.onpointerup=cv.onpointercancel=()=>{if(!drawing)return;if(drawing.k!=='pen'&&Math.hypot(drawing.p[1][0]-drawing.p[0][0],drawing.p[1][1]-drawing.p[0][1])<.004)marks.s.pop();drawing=null;changed();};}
+let noteAt=null;
+function noteOk(){const t=$('dlgX').value.trim();$('dlg').classList.remove('on');if(t&&noteAt){marks.n.push({x:noteAt[0],y:noteAt[1],c:col,t});changed();}}
+function openNote(q){noteAt=q;$('dlgX').value='';$('dlg').classList.add('on');setTimeout(()=>$('dlgX').focus(),30);}
+function resetDlg(){$('dlgX').style.display='';$('dlgT').textContent='Note';$('dlgO').textContent='Add note';$('dlgO').onclick=noteOk;}
+$('dlgC').onclick=()=>{$('dlg').classList.remove('on');resetDlg();};
+$('dlgO').onclick=noteOk;
+$('undo').onclick=()=>{if(marks.s.length||marks.n.length){if(marks.s.length)marks.s.pop();else marks.n.pop();changed();}};
+$('clear').onclick=()=>{if(!marks.s.length&&!marks.n.length)return;$('dlgT').textContent='Clear every mark on this picture?';$('dlgX').style.display='none';$('dlgO').textContent='Clear';$('dlg').classList.add('on');$('dlgO').onclick=()=>{$('dlg').classList.remove('on');resetDlg();marks={s:[],n:[]};changed();};};
+$('cm').oninput=()=>{dirty=true;say('Unsaved changes');clearTimeout(timer);timer=setTimeout(save,1500);};
+async function save(){clearTimeout(timer);if(!cur)return;if(!db){say('Can’t save here. Open it on claude.ai.');return;}if(!dirty){say('Saved');return;}dirty=false;say('Saving…');
+ try{await db.doc('marks/'+cur.id).set({image:cur.id,title:cur.title||'',strokes:JSON.stringify(marks.s),notes:JSON.stringify(marks.n),comment:$('cm').value,saved:new Date().toString()});say('Saved. Claude can read it now.');}catch(e){dirty=true;say('Save failed. Try Save again.');}}
+$('save').onclick=()=>{dirty=true;save();};
+async function show(im){if(dirty)await save();cur=im;const tok=++loadTok;marks={s:[],n:[]};$('cm').value='';wrap.innerHTML='';img=new Image();img.alt=im.title||'Picture';img.src=im.url;wrap.appendChild(img);cv=document.createElement('canvas');ctx=cv.getContext('2d');wrap.appendChild(cv);
+ img.onload=()=>{cv.width=img.naturalWidth;cv.height=img.naturalHeight;redraw();};bindCanvas();
+ if(db){say('Loading marks…');try{const sn=await fresh(db.doc('marks/'+im.id),x=>x.exists);if(tok!==loadTok)return;if(!sn){say('Could not load marks');return;}if(sn.exists){const d=sn.data();try{marks={s:JSON.parse(d.strokes||'[]'),n:JSON.parse(d.notes||'[]')};}catch(_){}$('cm').value=d.comment||'';}redraw();say(sn.exists?'Saved':'No marks yet');}catch(e){say('Could not load marks');}}}
+pic.onchange=()=>{const im=images.find(x=>x.id===pic.value);if(im)show(im);};
+function fillPics(keep){pic.innerHTML='';for(const im of images){const o=document.createElement('option');o.value=im.id;o.textContent=im.title||im.id;pic.appendChild(o);}if(keep)pic.value=keep;}
+$('up').onclick=()=>{if(!assets){say('Adding pictures works on claude.ai only.');return;}$('file').click();};
+$('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;say('Uploading…');try{const a=await assets.upload(f);const id='u'+Date.now();const im={id,title:f.name.replace(/\.[^.]+$/,''),url:a.url,order:Date.now()};await db.doc('images/'+id).set(im);images.push(im);fillPics(id);show(im);}catch(e){say(e&&e.message?e.message:'Upload failed');}$('file').value='';};
+window.addEventListener('resize',()=>redraw());
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();$('undo').click();}});
+(async()=>{const to=setTimeout(()=>{if(!db){$('empty').textContent='Can’t reach the saved pictures. Open this page on claude.ai while signed in.';say('Offline');}},10000);
+ try{db=await claude.use('db');assets=await claude.use('assets');}catch(_){}clearTimeout(to);
+ if(!db){$('empty').textContent='Can’t reach the saved pictures. Open this page on claude.ai while signed in.';say('Offline');return;}
+ try{const sn=await fresh(db.collection('images'),()=>false);if(!sn)throw 0;images=sn.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(b.order||0)-(a.order||0));}catch(e){$('empty').textContent='Could not load the pictures.';return;}
+ if(!images.length){$('empty').textContent='No pictures yet. Add one with Add picture.';say('');return;}
+ fillPics(images[0].id);show(images[0]);
+ try{db.collection('images').onSnapshot(sn=>{if(sn.metadata&&sn.metadata.fromCache)return;const list=sn.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(b.order||0)-(a.order||0));const newest=list[0],had=new Set(images.map(x=>x.id));images=list;fillPics(cur?cur.id:null);if(newest&&!had.has(newest.id)){say('New picture added: '+(newest.title||''));}});}catch(_){}
+ })();
+}
+</script>
+</body></html>
