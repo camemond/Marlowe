@@ -300,13 +300,19 @@ def add_visor(vm, bubble=True):
     return vm
 
 # ---------------------------------------------------------------- brass-plated version
-def build_brass_helmet(name="Brass_plated_helmet"):
-    """The sport helmet as the level-30 Brass-plated helmet: tinted visor (always down),
+def build_brass_helmet(name="Brass_plated_helmet", parts=("crown", "cheeks", "brow", "cage"), visor=False):
+    """The sport helmet as the level-30 Brass-plated helmet: open eye port (visor=True adds the tinted visor),
     riveted crown band, cheek plates over the visor hinges, brow bar and a cage of bars across the visor.
-    (No gasket / neck roll / hinge bosses - hidden or traded for brass to stay in budget.)"""
+    (No gasket / neck roll / hinge bosses - hidden or traded for brass to stay in budget.)
+    parts picks the plating for each metal tier (Cam, Dec 2026, from the item descriptions):
+    tin = crown band; aluminum = crown + cheek plates; steel = + brow bar; brass = + face cage.
+    The metal faces always use the brass material names; tiers.py swaps the materials."""
     hm = MB(["moto_shell", "moto_trim", "moto_visor", "brass", "brass_shadow", "brass_hi"])
-    build_shell(hm, gasket=False, neck_roll=False, pivots=False)
-    add_visor(hm, bubble=False)
+    # Cam, 11 Dec 2026: no visor on the current tiers (the eye port is open, its rim turned in by the gasket);
+    # the visor version is kept for later armor tiers (visor=True)
+    build_shell(hm, gasket=not visor, neck_roll=False, pivots=False)
+    if visor:
+        add_visor(hm, bubble=False)
 
     def ridge(pts, nrm, w, h, mat="brass"):
         rows = []
@@ -339,46 +345,50 @@ def build_brass_helmet(name="Brass_plated_helmet"):
     # crown band, side to side over the top
     # 13 points and 11 mm off the shell, so no stretch of band dips into the shell between points
     # (Cam, Dec 2026: the 6-point band showed the shell through it near the top)
-    pts, ns = [], []
-    for i in range(13):
-        a = math.radians(14 + i * 152 / 12)         # 14..166 deg in the X-Z plane
-        phi = 90 if a < math.pi / 2 else -90
-        t = math.degrees(a) if a < math.pi / 2 else 180 - math.degrees(a)
-        p, n = surf(phi, t, 0.011)
-        pts.append(p); ns.append(n)
-    ribbon(pts, ns, 0.024)
-    for i in (2, 10):
-        rivet(pts[i] + ns[i] * 0.004, ns[i])
+    if "crown" in parts:
+        pts, ns = [], []
+        for i in range(13):
+            a = math.radians(14 + i * 152 / 12)         # 14..166 deg in the X-Z plane
+            phi = 90 if a < math.pi / 2 else -90
+            t = math.degrees(a) if a < math.pi / 2 else 180 - math.degrees(a)
+            p, n = surf(phi, t, 0.011)
+            pts.append(p); ns.append(n)
+        ribbon(pts, ns, 0.024)
+        for i in (2, 10):
+            rivet(pts[i] + ns[i] * 0.004, ns[i])
 
     # cheek plates over the visor hinges: a 5 x 3 grid that follows the shell's curve with an even gap,
     # so the flat quads never dip into the shell between their corners (Cam, Dec 2026: they clipped before)
-    PH = (70, 80, 90, 100, 110); TT = (-20, 0, 20)
-    for sgn in (1, -1):
-        g = [[hm.vert(surf(sgn * ph, t, 0.016)[0]) for ph in PH] for t in TT]
-        out = surf(sgn * 90, 0)[1]
-        for r in range(len(TT) - 1):
-            for c in range(len(PH) - 1):
-                hm.face([g[r][c], g[r][c + 1], g[r + 1][c + 1], g[r + 1][c]], "brass", out=out)
+    if "cheeks" in parts:
+        PH = (70, 80, 90, 100, 110); TT = (-20, 0, 20)
+        for sgn in (1, -1):
+            g = [[hm.vert(surf(sgn * ph, t, 0.016)[0]) for ph in PH] for t in TT]
+            out = surf(sgn * 90, 0)[1]
+            for r in range(len(TT) - 1):
+                for c in range(len(PH) - 1):
+                    hm.face([g[r][c], g[r][c + 1], g[r + 1][c + 1], g[r + 1][c]], "brass", out=out)
 
     # brow bar along the top of the eye port
-    pts, ns = [], []
-    for ph in (-60, -20, 20, 60):
-        p, n = surf(ph, PORT_TOP + 1, 0.007)
-        pts.append(p); ns.append(n)
-    ridge(pts, ns, 0.017, 0.008)
+    if "brow" in parts:
+        pts, ns = [], []
+        for ph in (-60, -20, 20, 60):
+            p, n = surf(ph, PORT_TOP + 1, 0.007)
+            pts.append(p); ns.append(n)
+        ridge(pts, ns, 0.017, 0.008)
 
     # cage: three bars down the eye port and one across, clear of the visor
-    LIFT = 0.024
-    for ph in (-21, 0, 21):
-        a, na = surf(ph, PORT_TOP, 0.006)
-        b, nb = surf(ph, PORT_BOT - 2, 0.006)
-        m, nm = surf(ph, (PORT_TOP + PORT_BOT) / 2, LIFT)
-        ribbon([a, m, b], [na, nm, nb], 0.0075)
-    pts, ns = [], []
-    for ph in (-50, -17, 17, 50):                   # enough bends to stay outside the visor
-        p, n = surf(ph, (PORT_TOP + PORT_BOT) / 2, 0.022)
-        pts.append(p); ns.append(n)
-    ribbon(pts, ns, 0.008)
+    if "cage" in parts:
+        LIFT = 0.024
+        for ph in (-21, 0, 21):
+            a, na = surf(ph, PORT_TOP, 0.006)
+            b, nb = surf(ph, PORT_BOT - 2, 0.006)
+            m, nm = surf(ph, (PORT_TOP + PORT_BOT) / 2, LIFT)
+            ribbon([a, m, b], [na, nm, nb], 0.0075)
+        pts, ns = [], []
+        for ph in (-50, -17, 17, 50):                   # enough bends to stay outside the visor
+            p, n = surf(ph, (PORT_TOP + PORT_BOT) / 2, 0.022)
+            pts.append(p); ns.append(n)
+        ribbon(pts, ns, 0.008)
 
     ob = hm.build(name)
     ob["item"] = "Brass-plated helmet"; ob["slot"] = "head"; ob["level"] = 30
@@ -386,8 +396,13 @@ def build_brass_helmet(name="Brass_plated_helmet"):
 
 # ---------------------------------------------------------------- run
 if __name__ == "__main__":
-    hm = build_shell(MB(["moto_shell", "moto_trim", "moto_visor"]), gasket=False)   # rim is hidden by the visor
-    add_visor(hm)
+    # Cam, 11 Dec 2026: the motorcycle helmet has no visor for now: open eye port with the rim turned in
+    hm = build_shell(MB(["moto_shell", "moto_trim", "moto_visor"]), gasket=True)
     helmet = hm.build("Motorcycle_helmet")
     helmet["item"] = "Motorcycle helmet"; helmet["slot"] = "head"
+    # the visor version, kept (hidden) for later armor tiers
+    hm = build_shell(MB(["moto_shell", "moto_trim", "moto_visor"]), gasket=False)   # rim is hidden by the visor
+    add_visor(hm)
+    hv = hm.build("Motorcycle_helmet_visor")
+    hv["note"] = "visor version, for later armor tiers"; hv.hide_render = True; hv.hide_viewport = True
     bpy.ops.wm.save_as_mainfile(filepath=OUT)

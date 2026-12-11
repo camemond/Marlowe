@@ -83,8 +83,12 @@ TIERS = {
     "Aluminium": {"brass": ("#b3b7bb", 0.95), "brass_shadow": ("#93979b", 0.95), "brass_hi": ("#c6c9cc", 0.95), "helmet": True},
     "Steel":     {"brass": ("#5e646b", 0.32), "brass_shadow": ("#474c52", 0.38), "brass_hi": ("#7b8188", 0.28), "helmet": True},
 }
-PIECES = [("Brass_plate_carrier", "plate_carrier", "body"), ("Brass_leg_guards", "leg_guards", "legs"),
-          ("Brass_plated_helmet", "plated_helmet", "head")]
+PIECES = [("Brass_plate_carrier", "plate_carrier", "body"), ("Brass_leg_guards", "leg_guards", "legs")]
+# helmets are built per tier with that tier's plating (moto_helmet.build_brass_helmet docstring):
+# tin = crown band; aluminium = + cheek plates; steel = + brow bar (brass adds the face cage). No visor (Cam).
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import moto_helmet as mh
+HELM_PARTS = {"Tin": ("crown",), "Aluminium": ("crown", "cheeks"), "Steel": ("crown", "cheeks", "brow")}
 
 made = []
 for tier, spec in TIERS.items():
@@ -107,6 +111,18 @@ for tier, spec in TIERS.items():
         if spec.get("rust"):
             box_uv(ob)
         ob["item"] = f"{tier} {suffix.replace('_', ' ')}"; ob["slot"] = slot
+        ob.hide_render = True
+        made.append(ob.name)
+        ob.data.calc_loop_triangles()
+        print(f"{ob.name:28s} {len(ob.data.loop_triangles):4d} tris")
+    if spec["helmet"]:
+        ob = mh.build_brass_helmet(f"{tier}_plated_helmet", HELM_PARTS[tier])
+        for i, m in enumerate(ob.data.materials):
+            if m and m.name in mats:
+                ob.data.materials[i] = mats[m.name]
+        if spec.get("rust"):
+            box_uv(ob)
+        ob["item"] = f"{tier} plated helmet"; ob["slot"] = "head"
         ob.hide_render = True
         made.append(ob.name)
         ob.data.calc_loop_triangles()
