@@ -241,6 +241,13 @@ def run():
           for(let y=b.y1-2;y<=b.y2+2;y++)for(let x=b.x1-2;x<=b.x2+2;x++)if(!block[y*N+XO+x]&&nearRectAt(b,x,y)){player.tx=x;player.ty=y;}
           const x0=xp.cooking;kStart(b,'kgut','');let n=0;while(action&&n<50){gameTick();n++;}const r=[countItem('gfish'),xp.cooking-x0];for(let i=0;i<inv.length;i++)inv[i]=keep[i];return r;})()""")
         check('gutting with no fish gives nothing', gut == [0, 0], str(gut))
+        g.q("player.fl=0;player.tx=21;player.ty=19;player.x=21.5;player.y=19.5;camW.x=player.x;camW.y=player.y;player.path=[];interact=null;action=null;")
+        g.frames(8)
+        lamp = g.q("""(()=>{const e=pick.find(p=>p.o&&p.o.type==='lamp'&&!p.poly);if(!e)return null;const mx=(e.r[0]+e.r[2]/2-camX)*zoom+W/2,my=(e.r[1]+e.r[3]*.35-camY)*zoom+H/2;
+          const under=screenToWorld(mx,my).map(Math.floor);player.path=[];leftClick(mx,my);const d=player.path.length?player.path[player.path.length-1]:[player.tx,player.ty];
+          openMenu(mx,my);const m=document.getElementById('menu').textContent;closeMenu();player.path=[];return [d[0]===under[0]&&d[1]===under[1],m.includes('Examine')];})()""")
+        check('left-clicking a streetlight walks to the ground under the cursor', bool(lamp and lamp[0]), str(lamp))
+        check('the streetlight still has Examine on right click', bool(lamp and lamp[1]), str(lamp))
         g.q("inv[27]={id:'cash',n:4242};")
         g.page.evaluate("window.dispatchEvent(new Event('pagehide'))")
         check('closing the page saves', '4242' in (g.q('localStorage.getItem(SAVE)') or ''))

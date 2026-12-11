@@ -2414,12 +2414,15 @@ chat('Welcome to Marlowe.','w');const verLine=chatEl.lastChild;chat('Click a til
 setTimeout(()=>areaEl.style.opacity=0,2600);
 let mouse={x:-1,y:-1,in:false,touch:false},hovered=null,pick=[],camX=0,camY=0;
 function screenToWorld(mx,my){const wx=(mx-W/2)/zoom+camX,wy=(my-H/2)/zoom+camY+(player.fl&&scene==='world'?FLZ*KH:0);let p=wsToWorld(wx,wy);for(let k=0;k<4;k++){const h=topoAt(p[0],p[1]);if(!h)break;p=wsToWorld(wx,wy+h*KH);}return p;}
-function pickAt(mx,my){const wx=(mx-W/2)/zoom+camX,wy=(my-H/2)/zoom+camY;for(let i=pick.length-1;i>=0;i--){const e=pick[i];if(e.poly?inPoly([wx,wy],e.poly):(wx>=e.r[0]&&wx<=e.r[0]+e.r[2]&&wy>=e.r[1]&&wy<=e.r[1]+e.r[3]))return e.o;}return null;}
+/* Scenery: props with nothing to do but Examine. Left click and hover pass through them (Cam, Dec 2026);
+   the right-click menu still lists Examine. The fence hole and Dale's junker keep their story hints on left click. */
+const isScenery=o=>!!o&&(o.kind==='p'||o.kind==='f')&&o.type!=='fhole'&&o.type!=='qcar'&&(a=>a==='Walk here '||a==='Examine ')(actOf(o));
+function pickAt(mx,my,skipScenery){const wx=(mx-W/2)/zoom+camX,wy=(my-H/2)/zoom+camY;for(let i=pick.length-1;i>=0;i--){const e=pick[i];if(e.poly?inPoly([wx,wy],e.poly):(wx>=e.r[0]&&wx<=e.r[0]+e.r[2]&&wy>=e.r[1]&&wy<=e.r[1]+e.r[3])){if(skipScenery&&isScenery(e.o))continue;return e.o;}}return null;}
 function tileOf(o){if(o.kind==='b')return o.doorTile||[o.x1,o.y1];if(o.kind==='gi')return[o.g.x,o.g.y];if(o.kind==='pg')return[Math.floor(o.x),Math.floor(o.y)];if(o.kind==='npc')return[o.tx,o.ty];return[o.x1,o.y1];}
 function markTile(x,y){marker={x1:x,y1:y,x2:x,y2:y,red:false,t:performance.now()};}
 function markObj(o){let x1,y1,x2,y2;if(o.kind==='gi'){x1=x2=o.g.x;y1=y2=o.g.y;}else if(o.kind==='pg'){x1=x2=Math.floor(o.x);y1=y2=Math.floor(o.y);}else if(o.kind==='npc'){x1=x2=o.tx;y1=y2=o.ty;}else{x1=o.x1;y1=o.y1;x2=o.x2===undefined?o.x1:o.x2;y2=o.y2===undefined?o.y1:o.y2;}marker={x1,y1,x2,y2,red:true,t:performance.now()};}
 
-function leftClick(mx,my){if(csit)return;const o=pickAt(mx,my);
+function leftClick(mx,my){if(csit)return;const o=pickAt(mx,my,useSel===null);
  if(o&&o.go&&useSel===null){goTo(o);return;}
  if(useSel!==null){if(o){useOn(o);return;}{const w=screenToWorld(mx,my),tx=Math.floor(w[0]),ty=Math.floor(w[1]),it=inv[useSel]&&ITEMS[inv[useSel].id];if(it&&it.ev&&tx>=XL&&ty>=0&&tx<XR&&ty<N&&tile[ty*N+XO+tx]===WATER){useOn({kind:'p',type:'canal',x1:tx,y1:ty,x2:tx,y2:ty,name:'Canal'});return;}}clearUse();}
  if(o&&o.kind==='npc'){attackNpc(o);return;}
@@ -4097,7 +4100,7 @@ function frameBody(now){flushUI();dlgFrame(now);fpsFrame(now);const dt=Math.min(
  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='rgba(255,170,90,.05)';ctx.fillRect(0,0,W,H);
  chapUpdate(now,dt);copUpdate(dt,now);shopUpdate(now);if(lookEl.classList.contains('open'))drawLookPreview(lookCv,look,lookView,t);if(fadeA>0){ctx.fillStyle='rgba(0,0,0,'+Math.min(1,fadeA).toFixed(3)+')';ctx.fillRect(0,0,W,H);}
 
- const ho=mouse.in&&!mouse.touch?pickAt(mouse.x,mouse.y):null,hk=(ho?ho.name:'')+'|'+useSel;hoverO=ho||(menuEl.style.display==='block'?menuO:null);if(hk!==hovered){hovered=hk;hoverEl.textContent='';if(useSel!==null&&inv[useSel]){hoverEl.append('Use ');const a=document.createElement('span');a.className='or';a.textContent=ITEMS[inv[useSel].id].name;hoverEl.append(a,' -> ');if(ho){const sp=document.createElement('span');sp.className=ho.kind==='gi'?'or':ho.talk?'ye':'cy';sp.textContent=ho.name;hoverEl.append(sp);}}else if(ho&&actOf(ho)==='Walk here ')hoverEl.textContent='Walk here';else if(ho){const a=actOf(ho);hoverEl.append(a);const sp=document.createElement('span');sp.className=ho.kind==='gi'?'or':(ho.talk||ho.kind==='npc')?'ye':'cy';sp.textContent=ho.kind==='fs'?ho.name.replace(' spot','').toLowerCase():ho.name;hoverEl.append(sp,' / more options');}else hoverEl.textContent='Walk here';}
+ const ho=mouse.in&&!mouse.touch?pickAt(mouse.x,mouse.y,useSel===null):null,hk=(ho?ho.name:'')+'|'+useSel;hoverO=ho||(menuEl.style.display==='block'?menuO:null);if(hk!==hovered){hovered=hk;hoverEl.textContent='';if(useSel!==null&&inv[useSel]){hoverEl.append('Use ');const a=document.createElement('span');a.className='or';a.textContent=ITEMS[inv[useSel].id].name;hoverEl.append(a,' -> ');if(ho){const sp=document.createElement('span');sp.className=ho.kind==='gi'?'or':ho.talk?'ye':'cy';sp.textContent=ho.name;hoverEl.append(sp);}}else if(ho&&actOf(ho)==='Walk here ')hoverEl.textContent='Walk here';else if(ho){const a=actOf(ho);hoverEl.append(a);const sp=document.createElement('span');sp.className=ho.kind==='gi'?'or':(ho.talk||ho.kind==='npc')?'ye':'cy';sp.textContent=ho.kind==='fs'?ho.name.replace(' spot','').toLowerCase():ho.name;hoverEl.append(sp,' / more options');}else hoverEl.textContent='Walk here';}
  drawMini();}
 requestAnimationFrame(frame);
 /* 0.128: keep the game running while the tab is hidden or minimized. Browsers stop requestAnimationFrame then,
