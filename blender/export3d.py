@@ -1,6 +1,6 @@
 """Marlowe - one glb for the in-game 3D test: the final player and every 3D item on one rig (11 Dec 2026).
 
-Body: Head, Hands, Top_hoodie, Bottom_jeans, Shoes (bald, no facial hair) + Relaxed/Walk/Jog.
+Body: Head, Hands, Top_hoodie, Bottom_jeans, Shoes, every Hair_* and Beard_* style + Relaxed/Walk/Jog.
 Items (hidden or shown by the page from the player's equipment):
   brass set, motorcycle helmet, cardboard/tin/aluminium/steel tiers, Marksmanship pants, canvas jacket,
   neck gaiter, Marksman's gloves.
@@ -41,6 +41,8 @@ for o in list(bpy.data.objects):
     if o.type == "ARMATURE" and o is not RIG:
         bpy.data.objects.remove(o)
 BODY = [bpy.data.objects[n] for n in ("Head", "Hands", "Top_hoodie", "Bottom_jeans", "Shoes")]
+# every haircut and facial hair style too: the page shows the one in your look (hidden under helmets and masks)
+BODY += [o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith(("Hair_", "Beard_"))]
 for o in bpy.data.objects: o.select_set(False)
 for o in BODY + items + [RIG]:
     o.hide_set(False); o.select_set(True)

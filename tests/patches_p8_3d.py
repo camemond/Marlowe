@@ -24,14 +24,14 @@ const K3D_ITEMS=['moto','mh_tin','mh_alu','mh_steel','mh_brass','gaiter','paddin
  'lg_card','lg_tin','lg_alu','lg_steel','lg_brass','mlg_cargo','mlg_rip','mlg_dk','mlg_pad','lgloves','knuckles','wvest','vest','jacket','mask'];
 var gift3d;   /* no initializer: load() may already have set it from the save */
 function eq3d(){const o={};for(const k of['head','body','legs','hands','weapon'])o[k]=equip[k]?equip[k].id:null;return o;}
-function k3dPost(){const f=document.querySelector('#k3dw iframe');if(f&&f.contentWindow)try{f.contentWindow.postMessage({marlowe3dEquip:eq3d(),marlowe3dNoRoofs:!!SETS.nr},'*');}catch(e){}}
+function k3dPost(){const f=document.querySelector('#k3dw iframe');if(f&&f.contentWindow)try{f.contentWindow.postMessage({marlowe3dLook:look,marlowe3dEquip:eq3d(),marlowe3dNoRoofs:!!SETS.nr},'*');}catch(e){}}
 function give3d(){if(gift3d)return;let toInv=0,toBank=0;
  for(const id of K3D_ITEMS){if(!ITEMS[id])continue;if(addItem(id,1))toInv++;else{bankAdd(id,1);toBank++;}}
  gift3d=1;renderInv();save();chat('You get every 3D item to try on: '+toInv+' in your pack'+(toBank?', '+toBank+' in the bank':'')+'.');}
 function open3d(){
  if(document.getElementById('k3dw'))return;
  give3d();try{save();}catch(e){}
- const init={embedded:true,ui:true,pos:scene==='world'?[Math.floor(player.x),Math.floor(player.y)]:null,fence:(story&&story.fence&&story.fence.st)||0,equip:eq3d(),noRoofs:!!SETS.nr};
+ const init={embedded:true,ui:true,pos:scene==='world'?[Math.floor(player.x),Math.floor(player.y)]:null,fence:(story&&story.fence&&story.fence.st)||0,equip:eq3d(),noRoofs:!!SETS.nr,look};
  const html=new TextDecoder().decode(Uint8Array.from(atob(K3D_B64),c=>c.charCodeAt(0)));
  const w=document.createElement('div');w.id='k3dw';w.style.cssText='position:fixed;inset:0;z-index:0;background:#b4bfc4';
  const f=document.createElement('iframe');f.style.cssText='border:0;width:100%;height:100%;display:block';

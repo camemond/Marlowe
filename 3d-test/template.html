@@ -749,15 +749,30 @@ const EQ3D={moto:['Motorcycle_helmet'],mh_tin:['Tin_plated_helmet'],mh_alu:['Alu
 const EQ_REPL={cjacket:['Top_hoodie'],jacket:['Top_hoodie'],mlg_cargo:['Bottom_jeans'],mlg_rip:['Bottom_jeans'],mlg_dk:['Bottom_jeans'],mlg_pad:['Bottom_jeans'],lgloves:['Hands']};
 const ITEM_MESH=new Set(Object.values(EQ3D).flat());
 let EQ=INIT.equip||{};
+/* your look from the game (11 Dec 2026): haircut, facial hair and colours. The 2D styles map to the nearest 3D cut. */
+const HAIR3D={buzz:'Hair_buzz',crop:'Hair_tcrop',fade:'Hair_crew',slick:'Hair_swept',spiky:'Hair_tcrop',mohawk:'Hair_crew',afro:'Hair_messy',curly:'Hair_messy',dreads:'Hair_long',cornrows:'Hair_buzz',bun:'Hair_tied',long:'Hair_long'};
+const BEARD3D={stubble:'Beard_stubble',mustache:'Beard_mustache',goatee:'Beard_stache',chin:'Beard_short',full:'Beard_full',longb:'Beard_full'};
+const HIDE_HAIR=new Set(['moto','mh_tin','mh_alu','mh_steel','mh_brass','mask']),HIDE_BEARD=new Set([...HIDE_HAIR,'gaiter']);
+let LOOK=INIT.look||null;
+const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),toh=a=>'#'+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+const mixc=(a,b,t)=>{a=hx(a);b=hx(b);return toh(a.map((v,i)=>v+(b[i]-v)*t));},shc=(a,k)=>{a=hx(a);return toh(a.map(v=>v*k));};
+function applyLook(root,L,eq){if(!L)return;const head=eq&&eq.head;
+  const hairN=HIDE_HAIR.has(head)?null:HAIR3D[L.hair]||null,beardN=HIDE_BEARD.has(head)?null:BEARD3D[L.beard]||null;
+  const sk=L.skin||'#c99a76',h=L.hairC||'#8a6a4a',b=L.beardC||h,top=L.topC||'#556040',leg=L.legC||'#34425e',sh=L.shoeC||'#e8e4dc';
+  const C={hair:h,hair_2side:h,brow:shc(h,.68),buzz:mixc(sk,h,.55),stubble:mixc(sk,h,.45),beard:mixc(b,shc(b,.55),.35),beard_stubble:mixc(sk,b,.42),
+    beard_mouth:mixc(mixc(b,shc(b,.55),.35),'#1a100c',.55),skin:sk,lip:mixc(sk,'#2e1814',.7),hoodie:top,hoodie_rib:shc(top,.84),jeans:leg,jeans_seam:shc(leg,.82),
+    shoe:sh,laces:shc(sh,.86),sole:sh==='#e8e4dc'?'#8e8a84':shc(sh,.6)};
+  root.traverse(o=>{if(o.name.startsWith('Hair_'))o.visible=o.name===hairN;else if(o.name.startsWith('Beard_'))o.visible=o.name===beardN;
+    if(o.isMesh){for(const m of [].concat(o.material)){const n=(m.name||'').split('.')[0];if(C[n])m.color.set(C[n]);}}});}
 function applyEquip(root,eq){const show=new Set(),hide=new Set();for(const id of Object.values(eq||{})){if(!id)continue;(EQ3D[id]||[]).forEach(n=>show.add(n));(EQ_REPL[id]||[]).forEach(n=>hide.add(n));}
   root.traverse(o=>{if(ITEM_MESH.has(o.name))o.visible=show.has(o.name);else if(['Top_hoodie','Bottom_jeans','Hands'].includes(o.name))o.visible=!hide.has(o.name);});}
 new GLTFLoader().parse(b64buf(GLB_B64),'',gltf=>{
   model=gltf.scene;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
-  applyEquip(model,EQ);
+  applyEquip(model,EQ);applyLook(model,LOOK,EQ);
   scene.add(model);mixer=new THREE.AnimationMixer(model);for(const c of gltf.animations)ACT[c.name]=mixer.clipAction(c);play('Relaxed');
   const relaxed=gltf.animations.find(c=>c.name==='Relaxed');
   for(const p of NPCS){const L=LOOKS[p.t];const n=SkeletonUtils.clone(gltf.scene);
-    n.traverse(o=>{if(ITEM_MESH.has(o.name))o.visible=false;if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material=o.material.clone();const m=o.material.name;
+    n.traverse(o=>{if(ITEM_MESH.has(o.name)||o.name.startsWith('Hair_')||o.name.startsWith('Beard_'))o.visible=false;if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material=o.material.clone();const m=o.material.name;
       if(m==='hoodie')o.material.color.set(L.top);if(m==='hoodie_rib')o.material.color.set(L.top2);if(m==='jeans')o.material.color.set(L.leg);if(m==='jeans_seam')o.material.color.set(shade(L.leg,.8));
       if(m==='skin')o.material.color.set(L.skin);if(m==='shoe')o.material.color.set(L.shoe);}});
     n.position.set((p.x1+.5)*S,base(p),(p.y1+.5)*S);n.rotation.y={N:Math.PI,S:0,E:Math.PI/2,W:-Math.PI/2}[L.face];scene.add(n);
@@ -834,7 +849,7 @@ const runB=document.getElementById('run');const setRun=v=>{player.run=v;runB.cla
 const leaveB=document.getElementById('leave');function leave(){try{parent.postMessage({marlowe3d:'leave'},'*');}catch(e){}}
 if(INIT.embedded){leaveB.style.display='';leaveB.onclick=leave;addEventListener('keydown',e=>{if(e.key==='Escape')leave();});}
 /* messages from the game: equipment changed, roof setting changed */
-addEventListener('message',e=>{const d=e.data||{};if(d.marlowe3dEquip){EQ=d.marlowe3dEquip;if(model)applyEquip(model,EQ);}
+addEventListener('message',e=>{const d=e.data||{};if(d.marlowe3dLook)LOOK=d.marlowe3dLook;if(d.marlowe3dEquip){EQ=d.marlowe3dEquip;if(model){applyEquip(model,EQ);applyLook(model,LOOK,EQ);}}
   if('marlowe3dNoRoofs' in d){NOROOFS=!!d.marlowe3dNoRoofs;insideB=undefined;updateInside();}});
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')hold.rl=1;if(k==='arrowright'||k==='d')hold.rr=1;if(k==='arrowup'||k==='w')hold.tu=1;if(k==='arrowdown'||k==='s')hold.td=1;if(k==='r')setRun(!player.run);});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')hold.rl=0;if(k==='arrowright'||k==='d')hold.rr=0;if(k==='arrowup'||k==='w')hold.tu=0;if(k==='arrowdown'||k==='s')hold.td=0;});

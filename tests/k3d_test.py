@@ -18,7 +18,7 @@ qa = H.make_qa_copy()
 with sync_playwright() as pw:
     g = H.Game(pw, qa)
     g.page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', route)
-    g.q("tutDone=true;glovesGiven=1;for(const k in xp)xp[k]=XPT[50];for(const k in LVC)delete LVC[k];for(let i=0;i<inv.length;i++)inv[i]=i<10?{id:Object.keys(ITEMS).find(k=>!ITEMS[k].stack&&!ITEMS[k].eq&&!ITEMS[k].story),n:1}:null;inv[0]={id:'cash',n:50};bank.length=0;gift3d=0;save();")
+    g.q("look.hair='crop';look.hairC='#141210';look.beard='full';look.beardC='#141210';tutDone=true;glovesGiven=1;for(const k in xp)xp[k]=XPT[50];for(const k in LVC)delete LVC[k];for(let i=0;i<inv.length;i++)inv[i]=i<10?{id:Object.keys(ITEMS).find(k=>!ITEMS[k].stack&&!ITEMS[k].eq&&!ITEMS[k].story),n:1}:null;inv[0]={id:'cash',n:50};bank.length=0;gift3d=0;save();")
     # real rAF for the 3D page: the harness only fakes it in the top page, the iframe has its own window
     real_before = g.page.evaluate("localStorage.getItem('marlowe-save-0.22')")
     g.q("open3d()")
@@ -37,11 +37,15 @@ with sync_playwright() as pw:
         if fr and fr.evaluate("!!(window.__k3d&&window.__k3d.model)"): break
     check('3D page loaded the new model', fr is not None and fr.evaluate("!!(window.__k3d&&window.__k3d.model)"))
     vis = lambda n: fr.evaluate("n=>{let v=null;window.__k3d.model.traverse(o=>{if(o.name===n)v=o.visible;});return v}", n)
+    check('your haircut and beard show (look: crop + full beard)', vis('Hair_tcrop') is True and vis('Beard_full') is True and vis('Hair_long') is False and vis('Beard_stubble') is False)
+    col = fr.evaluate("(()=>{let c=null;window.__k3d.model.traverse(o=>{if(o.isMesh&&!c)for(const m of [].concat(o.material))if(m.name==='hair')c='#'+m.color.getHexString();});return c})()")
+    check('hair colour from your look', col is not None and col.lower() != '#8a6a4a', col)
     check('nothing extra worn at start', vis('Brass_plated_helmet') is False and vis('Top_hoodie') is True and vis('Pants_dk') is False)
     # equip from the game's own inventory: brass helmet, canvas jacket, double-knee pants, gloves
     for iid in ('mh_brass', 'cjacket', 'mlg_dk', 'lgloves'):
         g.q(f"(()=>{{const i=inv.findIndex(s=>s&&s.id==='{iid}');if(i<0){{const b=bank.findIndex(s=>s.id==='{iid}');bank.splice(b,1);const j=inv.indexOf(null);inv[j]={{id:'{iid}',n:1}};equipItem(j);}}else equipItem(i);}})()")
     time.sleep(0.6)
+    check('a full helmet hides hair and beard', vis('Hair_tcrop') is False and vis('Beard_full') is False)
     check('equipped items show in 3D', all(vis(n) for n in ('Brass_plated_helmet', 'Top_canvas_jacket', 'Pants_dk', 'Gloves_marksman')))
     check('replaced body parts hide', vis('Top_hoodie') is False and vis('Bottom_jeans') is False and vis('Hands') is False)
     g.q("unequip('body')"); time.sleep(0.5)
