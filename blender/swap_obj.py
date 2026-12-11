@@ -18,7 +18,12 @@ for o in dst.objects:
     o.parent = RIG; o.matrix_parent_inverse.identity()
     for md in o.modifiers:
         if md.type == "ARMATURE": md.object = RIG
-    o.data.calc_loop_triangles(); print("swapped", o.name, len(o.data.loop_triangles), "tris")
+    # the appended copy brings its own materials as 'brass.002' etc.; use the target's own (the tier script
+    # swaps materials by name, and found none on the renamed copies: the steel carrier came out brass)
+    for i, m in enumerate(o.data.materials):
+        base = m.name.split(".")[0] if m else None
+        if base and base != m.name and bpy.data.materials.get(base): o.data.materials[i] = bpy.data.materials[base]
+    o.data.calc_loop_triangles(); print("swapped", o.name, len(o.data.loop_triangles), "tris", [m.name for m in o.data.materials])
 for o in list(bpy.data.objects):
     if o.type == "ARMATURE" and o is not RIG: bpy.data.objects.remove(o)
 bpy.ops.wm.save_as_mainfile(filepath=TGT)
