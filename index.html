@@ -2698,7 +2698,7 @@ function renderAll(){renderInv();if(shopOpen)renderShop();save();}
 function openShop(key){shop=SHOPS[key];shopOpen=true;document.getElementById('shopname').textContent=shop.name;shopEl.classList.add('open');setTab('inv');renderShop();chat(shop.hello);}
 function closeShop(){shopOpen=false;shop=null;shopEl.classList.remove('open');}
 document.getElementById('shopx').onclick=closeShop;
-const BUILD='0.132',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;
+const BUILD='0.133',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;
 
 /* ---------- save backup: download / restore ---------- */
 {const fin=document.createElement('input');fin.type='file';fin.accept='.json,application/json';fin.style.display='none';document.body.appendChild(fin);
@@ -3912,6 +3912,23 @@ function update(dt){if(player.dieT){player.path=[];action=null;}petUpdate(dt);rf
  for(let i=ground.length-1;i>=0;i--)if(ground[i].t&&performance.now()-ground[i].t>180000)ground.splice(i,1);}
 /* 0.131: patch notes. Newest first. When a player loads a version whose notes they haven't opened, the chat tells them where to find them. */
 const PATCHES=[
+ {v:'0.133',date:'11 December 2026',title:'Fixes and cleanup',notes:[
+  '## Fixes',
+  'The game no longer freezes if something goes wrong in the background. It keeps running, and the problem is saved for bug reports.',
+  'If you log out upstairs in the Calloway, you now log back in upstairs.',
+  'Old Sable Road houses you have already been through stay shut after you reload, until the whole area resets.',
+  'The game now saves when you switch away from it or close the page.',
+  'Skills now stop at level 99.',
+  'You can only buy back items you sold to Manny in the amount you sold. His own stock is still unlimited.',
+  'Clicking the cutting board in the Golden Lantern kitchen with no fish no longer gives you gutted fish or XP.',
+  'Half-earned order slips in the kitchen are no longer lost when you reload.',
+  '## Jobs',
+  'Morgue work now takes as long as it should: about two seconds to take a body from the drawers and about five seconds to cremate. Each body now gives 40 Nerve XP: 31 for cremating and 9 for shelving the urn.',
+  'Grave digging: the first stage of each grave now takes as long as the other two.',
+  '## Controls',
+  'Streetlights, trees, fences, the cemetery archway and other scenery no longer catch your left click. You walk where you clicked. Right-click still lets you examine them.',
+  '## Performance',
+  'The skills panel and saving do less work during fights, which helps on phones.']},
  {v:'0.132',date:'10 December 2026',title:'The Hole in the Fence',notes:[
   '## New storyline: The Hole in the Fence',
   'Someone cut a hole in the fence, then chained it shut again. Ray wants to know what is on the other side. Once you have finished Crook\'s Assistant, Ray\'s Last Route, Behind the Counter, Hand-Stitched and Sanctuary, go and find Ray.',
