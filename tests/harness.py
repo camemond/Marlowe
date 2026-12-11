@@ -28,7 +28,7 @@ INIT = r"""
 (()=>{let s=__SEED__>>>0;Math.random=function(){s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};
 window.__raf=[];window.requestAnimationFrame=cb=>{window.__raf.push(cb);return window.__raf.length;};
 window.__errs=[];window.addEventListener('error',e=>window.__errs.push(String(e.message)));
-const pre=__PRELOAD__;if(pre!==null&&!sessionStorage.getItem('__pl')){sessionStorage.setItem('__pl','1');localStorage.clear();localStorage.setItem('__SAVEKEY__',pre);}})();
+const pre=__PRELOAD__;if(pre!==null&&localStorage.getItem('__pl')!=='__PLID__'){localStorage.clear();localStorage.setItem('__SAVEKEY__',pre);localStorage.setItem('__pl','__PLID__');}})();
 """
 
 
@@ -51,7 +51,7 @@ class Game:
         self.errors = []
         self.page.on('pageerror', lambda e: self.errors.append(str(e)))
         self.page.on('console', lambda m: m.type == 'error' and self.errors.append('console: ' + m.text))
-        self.page.add_init_script(INIT.replace('__SEED__', str(seed)).replace('__SAVEKEY__', SAVE).replace('__PRELOAD__', json.dumps(preload)))
+        self.page.add_init_script(INIT.replace('__SEED__', str(seed)).replace('__SAVEKEY__', SAVE).replace('__PRELOAD__', json.dumps(preload)).replace('__PLID__', '%d_%f' % (os.getpid(), time.time())))
         self.qa = qa
         self.open()
 
@@ -217,6 +217,13 @@ def run():
         g.frames(3); alive = g.frames(1) > 0
         g.q("drawMini=window.__o")
         check('an error while drawing does not freeze the game', alive)
+        cap = g.q("xp.fishing=14391160;const a=lvl('fishing');xp.fishing=2e8;const b=lvl('fishing');xp.fishing=XPT[98];const c=lvl('fishing');[a,b,c]")
+        check('max level is 99', cap == [99, 99, 98], str(cap))
+        g.q("xp.cooking=0;addXp('cooking',XPT[50]);")
+        g.frames(1)
+        panel = g.q("document.getElementById('skills')?document.getElementById('skills').textContent:skEl.textContent")
+        check('skills panel updates after an XP drop', 'Cooking50' in panel.replace(' ', ''), panel[:200])
+        check('XP drop is saved', json.loads(g.q('localStorage.getItem(SAVE)'))['xp']['cooking'] >= 101333)
         g.q("inv[27]={id:'cash',n:4242};")
         g.page.evaluate("window.dispatchEvent(new Event('pagehide'))")
         check('closing the page saves', '4242' in (g.q('localStorage.getItem(SAVE)') or ''))
