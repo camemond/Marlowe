@@ -1,5 +1,5 @@
 """3D test checks (11 Dec 2026): the game's interface over the 3D view, equipment shown in 3D, Remove roofs,
-the one-time gift of every 3D item. three.js comes from a local npm pack (the CDN is blocked here):
+the maxed test character (your own save is never touched). three.js comes from a local npm pack (the CDN is blocked here):
   cd /tmp/three && npm pack three@0.170.0 && tar xzf three-0.170.0.tgz
 Run: python3 -I tests/k3d_test.py [index.html]"""
 import os, sys, time, json
@@ -20,12 +20,16 @@ with sync_playwright() as pw:
     g.page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', route)
     g.q("tutDone=true;glovesGiven=1;for(const k in xp)xp[k]=XPT[50];for(const k in LVC)delete LVC[k];for(let i=0;i<inv.length;i++)inv[i]=i<10?{id:Object.keys(ITEMS).find(k=>!ITEMS[k].stack&&!ITEMS[k].eq&&!ITEMS[k].story),n:1}:null;inv[0]={id:'cash',n:50};bank.length=0;gift3d=0;save();")
     # real rAF for the 3D page: the harness only fakes it in the top page, the iframe has its own window
+    real_before = g.page.evaluate("localStorage.getItem('marlowe-save-0.22')")
     g.q("open3d()")
-    filler = g.q("Object.keys(ITEMS).find(k=>!ITEMS[k].stack&&!ITEMS[k].eq&&!ITEMS[k].story)")
-    inv_ids = g.q("inv.filter(Boolean).map(s=>s.id)"); bank_ids = g.q("bank.map(s=>s.id)")
+    check('test character: every skill 99', g.q("Object.keys(xp).every(k=>lvl(k)===99)"))
+    check('test character: every storyline finished', g.q("Object.keys(STFIN).every(k=>story[k].st===STFIN[k])"))
+    check('test character: full health and nerve', g.q("hp===lvl('health')&&nv===lvl('nerve')"))
     n3 = g.q("K3D_ITEMS.length")
-    check('every 3D item given once (pack + bank)', len([i for i in inv_ids if i not in ('cash',filler)]) + len(bank_ids) == n3, (len(inv_ids), len(bank_ids), n3))
-    check('pack filled first, rest in the bank', len(inv_ids) == 28 and len(bank_ids) == n3 - 18, (len(inv_ids), len(bank_ids)))
+    have = g.q("K3D_ITEMS.filter(id=>countItem(id)||bank.some(b=>b.id===id)).length")
+    check('test character has every 3D item (pack first, then bank)', have == n3 and g.q("inv.filter(Boolean).length") == 28, (have, n3))
+    g.q("save()")
+    check('real save untouched while in the 3D test', g.page.evaluate("localStorage.getItem('marlowe-save-0.22')") == real_before)
     fr = None
     for _ in range(120):
         time.sleep(0.5)
@@ -59,13 +63,11 @@ with sync_playwright() as pw:
     fr.evaluate("parent.postMessage({marlowe3dChat:'Test line from 3D'},'*')"); time.sleep(0.3)
     check('3D chat lines show in the game chat', 'Test line from 3D' in g.q("document.getElementById('chat').textContent"))
     shot = '/home/claude/work/k3d_ui.png'; g.page.screenshot(path=shot)
-    # leave, reload: the gift is not repeated
-    fr.evaluate("parent.postMessage({marlowe3d:'leave'},'*')"); time.sleep(0.3)
-    check('Leave closes the 3D view and shows the 2D world', g.q("!document.getElementById('k3dw')&&document.getElementById('c').style.visibility===''"))
-    g.q("save()"); n_before = g.q("[...inv,...bank].filter(s=>s&&K3D_ITEMS.includes(s.id)).length+Object.values(equip).filter(e=>e&&K3D_ITEMS.includes(e.id)).length")
-    g.reload(); g.q("open3d()")
-    n_after = g.q("[...inv,...bank].filter(s=>s&&K3D_ITEMS.includes(s.id)).length+Object.values(equip).filter(e=>e&&K3D_ITEMS.includes(e.id)).length")
-    check('gift is given only once (kept in the save)', n_before == n_after == n3 and g.q("gift3d") == 1, (n_before, n_after))
+    # Leave goes back to your own character (the page reloads from the real save)
+    fr.evaluate("parent.postMessage({marlowe3d:'leave'},'*')")
+    time.sleep(2); g.page.wait_for_function('typeof window.__qa==="function"', timeout=60000); time.sleep(3.2)
+    check('Leave brings back your own character', g.q("lvl('attack')") < 99 and g.page.evaluate("localStorage.getItem('marlowe-save-0.22')") == real_before)
+    check('2D world shows again', g.q("!document.getElementById('k3dw')&&document.getElementById('c').style.visibility===''"))
     errs = [e for e in g.errors if 'favicon' not in e]
     check('no page errors', not errs, errs[:3])
     g.close()

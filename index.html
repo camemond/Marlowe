@@ -3570,7 +3570,7 @@ const SAVED=[
  ['ld',()=>[...LDONE],v=>{if(Array.isArray(v))for(const id of v)if(typeof id==='string'&&LARC[id])LDONE.add(id);}]];/* ld: Old Sable Road houses already been through (was lost on reload before) */
 function saveFields(){const o={};for(const[k,g]of SAVED)o[k]=g();return o;}
 function loadFields(d){for(const[k,,set]of SAVED)set(d?d[k]:undefined);}
-function save(){if(loadingBackup)return;try{localStorage.setItem(SAVE,JSON.stringify({...saveFields(),job,inv:inv.map(s=>s&&(s.id==='wfish'||s.id==='gfish'||INST_ITEMS.includes(s.id))?null:s),bank,equip,xp,hp,nv,look,lf:lookFree,story,pet:{own:PET.own,out:PET.out,form:PET.form},pgr:1,fl:scene==='world'&&player.fl?1:0,x:scene==='world'?player.tx:(chap||shopv)?(chap||shopv).door[0]:instOut?instOut[0]:7,y:scene==='world'?player.ty:(chap||shopv)?(chap||shopv).door[1]:instOut?instOut[1]:18}));}catch(_){}}
+function save(){if(loadingBackup)return;try{localStorage.setItem(k3dChar?SAVE+'-3dtest':SAVE,JSON.stringify({...saveFields(),job,inv:inv.map(s=>s&&(s.id==='wfish'||s.id==='gfish'||INST_ITEMS.includes(s.id))?null:s),bank,equip,xp,hp,nv,look,lf:lookFree,story,pet:{own:PET.own,out:PET.out,form:PET.form},pgr:1,fl:scene==='world'&&player.fl?1:0,x:scene==='world'?player.tx:(chap||shopv)?(chap||shopv).door[0]:instOut?instOut[0]:7,y:scene==='world'?player.ty:(chap||shopv)?(chap||shopv).door[1]:instOut?instOut[1]:18}));}catch(_){}}
 /* ---------- walk-in buildings (0.88) ---------- */
 
 function wiPt(o,x,y){const r=o.inR||o.w;return x>=r.x1&&x<=r.x2&&y>=r.y1&&y<=r.y2;}
@@ -4315,7 +4315,7 @@ const K3D_B64="PCFET0NUWVBFIGh0bWw+CjxodG1sIGxhbmc9ImVuIj4KPGhlYWQ+CjxtZXRhIGNoY
    shows what you wear, and gets the Remove roofs setting. Every 3D item is given once (g3d), extras go to the bank. */
 const K3D_ITEMS=['moto','mh_tin','mh_alu','mh_steel','mh_brass','gaiter','padding','pc_tin','pc_alu','pc_steel','pc_brass','cjacket',
  'lg_card','lg_tin','lg_alu','lg_steel','lg_brass','mlg_cargo','mlg_rip','mlg_dk','mlg_pad','lgloves','knuckles'];
-var gift3d;   /* no initializer: load() may already have set it from the save */
+var gift3d,k3dChar=false;   /* k3dChar: the maxed 3D test character is loaded; saves go to a separate key */   /* no initializer: load() may already have set it from the save */
 function eq3d(){const o={};for(const k of['head','body','legs','hands','weapon'])o[k]=equip[k]?equip[k].id:null;return o;}
 function k3dPost(){const f=document.querySelector('#k3dw iframe');if(f&&f.contentWindow)try{f.contentWindow.postMessage({marlowe3dEquip:eq3d(),marlowe3dNoRoofs:!!SETS.nr},'*');}catch(e){}}
 function give3d(){if(gift3d)return;let toInv=0,toBank=0;
@@ -4323,7 +4323,12 @@ function give3d(){if(gift3d)return;let toInv=0,toBank=0;
  gift3d=1;renderInv();save();chat('You get every 3D item to try on: '+toInv+' in your pack'+(toBank?', '+toBank+' in the bank':'')+'.');}
 function open3d(){
  if(document.getElementById('k3dw'))return;
- give3d();try{save();}catch(e){}
+ try{save();}catch(e){}   /* your real character, saved as it is before the switch */
+ k3dChar=true;
+ for(const k in xp)xp[k]=XPT[MAXLV];for(const k in LVC)delete LVC[k];
+ for(const k in STFIN)if(story[k])story[k].st=STFIN[k];
+ for(const id of K3D_ITEMS){if(!ITEMS[id]||countItem(id)||bank.some(b=>b.id===id)||Object.values(equip).some(e=>e&&e.id===id))continue;if(!addItem(id,1))bankAdd(id,1);}
+ hp=lvl('health');nv=lvl('nerve');renderInv();renderBars();renderSkillsNow();renderGear();try{save();}catch(e){}
  const init={embedded:true,ui:true,pos:scene==='world'?[Math.floor(player.x),Math.floor(player.y)]:null,fence:(story&&story.fence&&story.fence.st)||0,equip:eq3d(),noRoofs:!!SETS.nr};
  const html=new TextDecoder().decode(Uint8Array.from(atob(K3D_B64),c=>c.charCodeAt(0)));
  const w=document.createElement('div');w.id='k3dw';w.style.cssText='position:fixed;inset:0;z-index:0;background:#b4bfc4';
@@ -4332,9 +4337,9 @@ function open3d(){
  f.onload=()=>{try{f.focus();}catch(e){}};
  w.appendChild(f);document.body.insertBefore(w,document.body.firstChild);
  const c2=document.getElementById('c');if(c2)c2.style.visibility='hidden';   /* the 2D world would draw over the 3D view */   /* first in the page: everything of the game's interface draws over it */
- chat('You step into the 3D test of Marlowe. Your inventory, skills and settings work as usual; press Leave to go back.');
+ chat('You step into the 3D test as a test character: every skill 99, every storyline done and every 3D item. Your own character is safe; press Leave to go back to it.');
 }
-addEventListener('message',e=>{if(e.data&&typeof e.data.marlowe3dChat==='string'&&document.getElementById('k3dw'))chat(e.data.marlowe3dChat.slice(0,300));if(e.data&&e.data.marlowe3d==='leave'){const c2=document.getElementById('c');if(c2)c2.style.visibility='';const w=document.getElementById('k3dw');if(w){w.remove();chat('You step back into Marlowe.');}}});
+addEventListener('message',e=>{if(e.data&&typeof e.data.marlowe3dChat==='string'&&document.getElementById('k3dw'))chat(e.data.marlowe3dChat.slice(0,300));if(e.data&&e.data.marlowe3d==='leave'){if(k3dChar){try{save();}catch(_){}loadingBackup=true;location.reload();return;}const c2=document.getElementById('c');if(c2)c2.style.visibility='';const w=document.getElementById('k3dw');if(w){w.remove();chat('You step back into Marlowe.');}}});
 }
 </script>
 </body></html>
