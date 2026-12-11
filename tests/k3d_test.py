@@ -69,6 +69,56 @@ with sync_playwright() as pw:
     chat0 = g.q("document.getElementById('chat').textContent.length")
     fr.evaluate("parent.postMessage({marlowe3dChat:'Test line from 3D'},'*')"); time.sleep(0.3)
     check('3D chat lines show in the game chat', 'Test line from 3D' in g.q("document.getElementById('chat').textContent"))
+    # ---- the Calloway (11 Dec): walk up the stair tower to Lou's, a cut from Lou, Ida's racks, a shop window
+    def opts():
+        return g.q("(()=>{let n=0;while(dlg&&!dlg.lines[dlg.i].opts&&n++<20){dlg.ch=1e9;dlgNext();}return dlg?dlg.lines[dlg.i].opts.map(o=>o[0]):null})()")
+    def choose(label):
+        g.q("(()=>{const o=dlg.lines[dlg.i].opts.find(o=>o[0]===%s);dlgClose();o[1]();})()" % json.dumps(label))
+    def arrive(n=40):
+        for _ in range(n):
+            time.sleep(.6)
+            if fr.evaluate("__dbg.player.path.length===0&&!__dbg.player.moving&&!__dbg.player.target"): return True
+        return False
+    fr.evaluate("__dbg.tp(16,37,0)"); time.sleep(.8)
+    check("Lou's floor is hidden while you're in the thrift store", fr.evaluate("__dbg.f2On===false"))
+    fr.evaluate("__dbg.walkTo(16,36,1)")
+    steps = fr.evaluate("__dbg.player.path.map(p=>p.join(','))")
+    check("a path from the thrift store up the tower stairs to Lou's", bool(steps) and '22,38,0' in steps and '22,35,0' in steps and '22,34,1' in steps and steps[-1] == '16,36,1', steps)
+    arrive()
+    check('you end up on the second floor', fr.evaluate("__dbg.player.fl===1&&__dbg.player.x===16&&__dbg.player.y===36"))
+    check("Lou's floor shows while you're upstairs", fr.evaluate("__dbg.f2On===true"))
+    check('standing at second-floor height', abs(fr.evaluate("window.__k3d.model.position.y") - 68 * .043) < .05, fr.evaluate("window.__k3d.model.position.y"))
+    fr.evaluate("__dbg.walkToObj(__dbg.PICK.find(p=>p.t==='lou'))"); arrive(); time.sleep(.5)
+    o = opts()
+    check('talking to Lou in 3D opens his options in the game', o == ['A haircut.', 'Bobby pins.', 'Never mind.'], o)
+    choose('Bobby pins.'); time.sleep(.3)
+    check("Lou's pins open the game's shop window", g.q("shopOpen&&shop===SHOPS.lou"))
+    g.q("closeShop()")
+    fr.evaluate("__dbg.walkToObj(__dbg.PICK.find(p=>p.t==='lou'))"); arrive(); time.sleep(.5); opts(); choose('A haircut.'); time.sleep(.3)
+    check("a haircut opens the barber window where you stand", g.q("document.getElementById('lookw').classList.contains('open')&&shopv&&shopv.kind==='barber'&&shopv.inplace===1"))
+    g.q("equip.head=null;renderGear();look.hair='long';look.beard='stubble';"); time.sleep(.9)
+    check('the 3D character changes while you choose', vis('Hair_long') is True and vis('Beard_stubble') is True, (g.q("[look.hair,look.beard,equip.head&&equip.head.id,k3dLookT,k3dLookJ.slice(0,60)]"), fr.evaluate("(()=>{const v=[];window.__k3d.model.traverse(o=>{if((o.name.startsWith('Hair_')||o.name.startsWith('Beard_'))&&o.visible)v.push(o.name)});return v})()")))
+    cash0 = g.q("countItem('cash')")
+    g.q("closeLook(true)"); time.sleep(.4)
+    check('Done keeps the cut and Lou finishes up', g.q("!shopv&&look.hair==='long'") and 'Lou finishes up' in g.q("document.getElementById('chat').textContent"))
+    fr.evaluate("__dbg.walkTo(17,37,0)"); arrive()
+    check('back down the stairs to the thrift store', fr.evaluate("__dbg.player.fl===0&&__dbg.player.x===17&&__dbg.player.y===37&&__dbg.f2On===false"))
+    g.q("story.thread.h.jg=1")   # the maxed test character would get Ida's field-jacket scene first
+    fr.evaluate("__dbg.walkToObj(__dbg.PICK.find(p=>p.t==='dee'))"); arrive(); time.sleep(.5)
+    o = opts()
+    check("talking to Ida in 3D opens her dialogue", bool(o) and 'I want to try on clothes.' in o and 'What do you have for sale?' in o, o)
+    if o and 'I want to try on clothes.' in o: choose('I want to try on clothes.'); time.sleep(.3)
+    check("Ida's racks open the clothes window where you stand", g.q("document.getElementById('lookw').classList.contains('open')&&shopv&&shopv.kind==='thrift'"))
+    g.q("closeLook(false)"); time.sleep(.3)
+    mn = fr.evaluate("(()=>{const p=__dbg.PICK.find(p=>p.t==='manny');return p?[p.x1,p.y1]:null})()")
+    if mn:
+        fr.evaluate("__dbg.tp(%d,%d,0)" % (mn[0] + 1, mn[1] + 2)); time.sleep(.6)
+        g.q("dlgClose()")
+        fr.evaluate("__dbg.walkToObj(__dbg.PICK.find(p=>p.t==='manny'))"); arrive(); time.sleep(.5)
+        o = opts() if g.q("!!dlg") else None
+        if o and 'What do you have for sale?' in o: choose('What do you have for sale?'); time.sleep(.3)
+        check("Manny's shop opens from 3D", g.q("shopOpen&&shop===SHOPS.pawn"), o)
+        g.q("closeShop()")
     shot = '/home/claude/work/k3d_ui.png'; g.page.screenshot(path=shot)
     # Leave goes back to your own character (the page reloads from the real save)
     fr.evaluate("parent.postMessage({marlowe3d:'leave'},'*')")
