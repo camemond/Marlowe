@@ -43,14 +43,14 @@ textarea{width:100%;min-height:90px;background:var(--panel);border:1px solid var
 </style>
 <div class="top">
  <h1>Sketch board</h1>
- <div class="grp"><select id="pic" aria-label="Picture"></select><button class="b" id="up" title="Add your own picture">Add picture</button><input type="file" id="file" accept="image/*" hidden></div>
+ <div class="grp"><select id="pic" aria-label="Picture"></select><button class="b" id="up" title="Add your own picture">Add picture</button><button class="b" id="rm" title="Remove this picture from the list">Remove</button><input type="file" id="file" accept="image/*" hidden></div>
  <div class="grp" id="pens"></div>
  <div class="grp"><button class="b" data-tool="pen" aria-pressed="true">Pen</button><button class="b" data-tool="arrow" aria-pressed="false">Arrow</button><button class="b" data-tool="box" aria-pressed="false">Box</button><button class="b" data-tool="text" aria-pressed="false">Text</button><button class="b" data-tool="erase" aria-pressed="false">Eraser</button></div>
  <div class="grp"><button class="b" id="thin" aria-pressed="false">Thin</button><button class="b" id="undo">Undo</button><button class="b" id="clear">Clear</button><button class="b save" id="save">Save</button><span id="st">Loading…</span></div>
 </div>
 <div class="stage"><div class="wrap" id="wrap"><div class="empty" id="empty">Loading pictures…</div></div></div>
 <div class="notes"><label for="cm">Notes for Claude about this picture</label><textarea id="cm" placeholder="Anything easier to say in words: move the plaza north, bigger docks…"></textarea>
-<p class="hint">Draw with a finger, a pen or the mouse. Arrow drags from where you start to where you let go. Text puts a note where you tap. Eraser removes whatever mark you tap. Everything saves by itself a moment after you stop, and Save saves right away.</p></div>
+<p class="hint">Draw with a finger, a pen or the mouse. Arrow drags from where you start to where you let go. Text puts a note where you tap. Eraser removes whatever mark you tap. Everything saves by itself a moment after you stop, and Save saves right away. Remove takes the picture you're looking at off the list, with its marks.</p></div>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div><b id="dlgT">Note</b><textarea id="dlgX" aria-label="Note text"></textarea><div class="grp" style="justify-content:flex-end"><button class="b" id="dlgC">Cancel</button><button class="b save" id="dlgO">Add note</button></div></div></div>
 <script>
 {
@@ -98,6 +98,11 @@ async function show(im){if(dirty)await save();cur=im;const tok=++loadTok;marks={
  if(db){say('Loading marks…');try{const sn=await fresh(db.doc('marks/'+im.id),x=>x.exists);if(tok!==loadTok)return;if(!sn){say('Could not load marks');return;}if(sn.exists){const d=sn.data();try{marks={s:JSON.parse(d.strokes||'[]'),n:JSON.parse(d.notes||'[]')};}catch(_){}$('cm').value=d.comment||'';}redraw();say(sn.exists?'Saved':'No marks yet');}catch(e){say('Could not load marks');}}}
 pic.onchange=()=>{const im=images.find(x=>x.id===pic.value);if(im)show(im);};
 function fillPics(keep){pic.innerHTML='';for(const im of images){const o=document.createElement('option');o.value=im.id;o.textContent=im.title||im.id;pic.appendChild(o);}if(keep)pic.value=keep;}
+$('rm').onclick=()=>{if(!cur)return;if(!db){say('Removing works on claude.ai only.');return;}const im=cur;$('dlgT').textContent='Remove “'+(im.title||'this picture')+'” and its marks?';$('dlgX').style.display='none';$('dlgO').textContent='Remove';$('dlg').classList.add('on');
+ $('dlgO').onclick=async()=>{$('dlg').classList.remove('on');resetDlg();clearTimeout(timer);dirty=false;say('Removing…');
+  try{await db.doc('images/'+im.id).delete();try{await db.doc('marks/'+im.id).delete();}catch(_){}}catch(e){say('Could not remove it. Try again.');return;}
+  images=images.filter(x=>x.id!==im.id);cur=null;
+  if(images.length){fillPics(images[0].id);show(images[0]);say('Removed');}else{pic.innerHTML='';wrap.innerHTML='<div class="empty" id="empty">No pictures yet. Add one with Add picture.</div>';cv=null;ctx=null;say('Removed');}};};
 $('up').onclick=()=>{if(!assets){say('Adding pictures works on claude.ai only.');return;}$('file').click();};
 $('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;say('Uploading…');try{const a=await assets.upload(f);const id='u'+Date.now();const im={id,title:f.name.replace(/\.[^.]+$/,''),url:a.url,order:Date.now()};await db.doc('images/'+id).set(im);images.push(im);fillPics(id);show(im);}catch(e){say(e&&e.message?e.message:'Upload failed');}$('file').value='';};
 window.addEventListener('resize',()=>redraw());
