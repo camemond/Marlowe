@@ -336,16 +336,18 @@ def build_brass_helmet(name="Brass_plated_helmet"):
             hm.face([base[k], base[(k + 1) % 3], top], "brass_hi", out=n)
 
     # crown band, side to side over the top
+    # 13 points and 11 mm off the shell, so no stretch of band dips into the shell between points
+    # (Cam, Dec 2026: the 6-point band showed the shell through it near the top)
     pts, ns = [], []
-    for i in range(6):
-        a = math.radians(14 + i * 30.4)             # 14..166 deg in the X-Z plane
+    for i in range(13):
+        a = math.radians(14 + i * 152 / 12)         # 14..166 deg in the X-Z plane
         phi = 90 if a < math.pi / 2 else -90
         t = math.degrees(a) if a < math.pi / 2 else 180 - math.degrees(a)
-        p, n = surf(phi, t, 0.007)
+        p, n = surf(phi, t, 0.011)
         pts.append(p); ns.append(n)
     ribbon(pts, ns, 0.024)
-    for i in (1, 4):
-        rivet(pts[i] + ns[i] * 0.002, ns[i])
+    for i in (2, 10):
+        rivet(pts[i] + ns[i] * 0.004, ns[i])
 
     # cheek plates over the visor hinges: a 5 x 3 grid that follows the shell's curve with an even gap,
     # so the flat quads never dip into the shell between their corners (Cam, Dec 2026: they clipped before)
