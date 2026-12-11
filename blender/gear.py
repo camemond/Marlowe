@@ -40,22 +40,32 @@ def outer(tree, o, d, far=0.3):
         trav += dist + 1e-5; best = trav; p = loc + d * 1e-5
     return best
 
-def finish(name, bm, mats, src):
-    """mesh from bm; weights copied from the nearest vertex of src; parented to the rig with an armature modifier"""
-    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
-    ob = bpy.data.objects.new(name, me); sc.collection.objects.link(ob)
-    for m in mats: me.materials.append(m)
+def near_w(src):
     kd = KDTree(len(src.data.vertices))
     for v in src.data.vertices: kd.insert(v.co, v.index)
     kd.balance()
     names = {g.index: g.name for g in src.vertex_groups}
+    def get(co):
+        _, idx, _ = kd.find(co)
+        return {names[g.group]: g.weight for g in src.data.vertices[idx].groups}
+    return get
+def finish(name, bm, mats, src, low=None, z0=0.0, z1=0.0):
+    """mesh from bm; weights copied from the nearest vertex of src (blending to the nearest vertex of `low`
+    below z1 and fully below z0); parented to the rig with an armature modifier"""
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    ob = bpy.data.objects.new(name, me); sc.collection.objects.link(ob)
+    for m in mats: me.materials.append(m)
+    hi_w = near_w(src); lo_w = near_w(low) if low else None
     groups = {}
     for v in me.vertices:
-        _, idx, _ = kd.find(v.co)
-        for g in src.data.vertices[idx].groups:
-            n = names[g.group]
+        w = hi_w(v.co)
+        if lo_w and v.co.z < z1:
+            t = sstep(z0, z1, v.co.z); wl = lo_w(v.co)
+            w = {k: w.get(k, 0) * t + wl.get(k, 0) * (1 - t) for k in set(w) | set(wl)}
+            tot = sum(w.values()) or 1; w = {k: x / tot for k, x in w.items() if x > 1e-4}
+        for n, x in w.items():
             if n not in groups: groups[n] = ob.vertex_groups.new(name=n)
-            groups[n].add([v.index], g.weight, "REPLACE")
+            groups[n].add([v.index], x, "REPLACE")
     ob.parent = RIG
     md = ob.modifiers.new("Armature", "ARMATURE"); md.object = RIG
     for p in me.polygons: p.use_smooth = True
@@ -100,6 +110,26 @@ for _ in range(4):
             new[r][k] = max(FLOOR[r][k], avg)
     RRm = new
 grid = [[o + d * RRm[r][k] for k, (o, d) in enumerate(OD[r])] for r in range(NR + 1)]
+# Cam (sketch board): low on the back the gaiter dipped under the sweatshirt and a patch of it poked out.
+# Any gaiter point inside the sweatshirt is lifted out onto it (8 mm, so it stays out while he moves).
+def inside_shirt(p):
+    votes = 0
+    for d in (Vector((1, 0, 0)), Vector((-1, 0, 0)), Vector((0, 1, 0)), Vector((0, -1, 0)), Vector((0, 0, 1))):
+        n, o = 0, p.copy()
+        for _ in range(12):
+            loc, _, _, _ = ST.ray_cast(o, d, 1.0)
+            if loc is None: break
+            n += 1; o = loc + d * 1e-5
+        votes += n % 2
+    return votes >= 3
+for r in range(NR + 1):
+    for k in range(NA):
+        p = grid[r][k]
+        near_, _, _, dist_ = ST.find_nearest(p)
+        if p.z < 1.56 and (inside_shirt(p) or dist_ < 0.006):
+            loc, nrm, _, _ = ST.find_nearest(p)
+            grid[r][k] = loc + nrm * 0.008
+
 V_ = [[bm.verts.new(p) for p in row] for row in grid]
 for r in range(NR):
     for k in range(NA):
@@ -114,7 +144,7 @@ for k in range(NA):
     k2 = (k + 1) % NA
     bm.faces.new((V_[0][k], V_[0][k2], lip[k2], lip[k])).material_index = 1
 bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-gaiter = finish("Neck_gaiter", bm, [G_KNIT, G_HEM], HEAD)
+gaiter = finish("Neck_gaiter", bm, [G_KNIT, G_HEM], HEAD, TOPO, 1.50, 1.56)   # the bottom moves with the sweatshirt, the top with the head
 gaiter["slot"] = "head"; gaiter["item"] = "Neck gaiter"; gaiter["hides"] = "facial hair"
 
 # ================================================================ Marksman's gloves
