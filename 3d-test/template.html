@@ -17,6 +17,10 @@
   button:active{filter:brightness(1.2)}
   #title{position:absolute;left:8px;top:8px;color:#1f1b14;background:rgba(214,200,164,.85);border:2px solid #5a4a32;border-radius:4px;padding:4px 8px;font-size:13px}
   #hover{position:absolute;left:8px;top:40px;color:#fff;font:600 14px Georgia,serif;text-shadow:1px 1px 0 #000,-1px -1px 0 #000;pointer-events:none}
+  body.ui #title,body.ui #chat{display:none}
+  body.ui #hud{right:auto;left:8px;top:30px;align-items:flex-start}
+  body.ui .row{justify-content:flex-start}
+  body.ui #hover{top:8px;left:250px}
   #load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#2a2418;font-size:18px}
 </style>
 </head>
@@ -25,7 +29,7 @@
 <div id="title">Marlowe 3D test · Marlowe <span id="fps"></span></div>
 <div id="hover"></div>
 <div id="hud">
-  <div class="row"><button id="leave" style="display:none">Leave</button><button id="run">Run</button><button id="armor">Brass set</button><button id="lights" class="on">Lights</button></div>
+  <div class="row"><button id="leave" style="display:none">Leave</button><button id="run">Run</button><button id="lights" class="on">Lights</button></div>
   <div class="row"><button id="rl" title="Rotate left">◀</button><button id="tu" title="Tilt up">▲</button><button id="rr" title="Rotate right">▶</button></div>
   <div class="row"><button id="zo" title="Zoom out">−</button><button id="td" title="Tilt down">▼</button><button id="zi" title="Zoom in">+</button></div>
 </div>
@@ -728,33 +732,41 @@ for(const [name,list] of Object.entries(BIN)){
 
 /* ------------------------------------------------------------------ chat + UI */
 const chatEl=[...document.querySelectorAll('#chat div')];
-const lines=[];function chat(t,cls=''){lines.push([t,cls]);while(lines.length>4)lines.shift();chatEl.forEach((d,i)=>{const l=lines[i];d.textContent=l?l[0]:'';d.className=l?l[1]:'';});}
-chat(INIT.embedded?'You step into the 3D test of Marlowe. Press Leave to go back.':'Welcome to Marlowe. This is a 3D test of the town.');
-chat('Click or tap to walk. Drag, ◀ ▶ or arrow keys turn the camera; ▲ ▼ tilt; pinch or scroll to zoom. R toggles run.');
+const lines=[];function chat(t,cls=''){if(INIT.ui){try{parent.postMessage({marlowe3dChat:t},'*');}catch(e){}}lines.push([t,cls]);while(lines.length>4)lines.shift();chatEl.forEach((d,i)=>{const l=lines[i];d.textContent=l?l[0]:'';d.className=l?l[1]:'';});}
+if(INIT.ui)document.body.classList.add('ui');
+if(!INIT.ui)chat(INIT.embedded?'You step into the 3D test of Marlowe. Press Leave to go back.':'Welcome to Marlowe. This is a 3D test of the town.');
+if(!INIT.ui)chat('Click or tap to walk. Drag, ◀ ▶ or arrow keys turn the camera; ▲ ▼ tilt; pinch or scroll to zoom. R toggles run.');
 
 /* ------------------------------------------------------------------ player + NPCs */
 const player={x:26,y:26,path:[],run:false,from:new THREE.Vector3(),to:[],t0:0,moving:false,face:0,target:null};
 /* start where the player stands in the game, if that spot is part of this area */
 if(INIT.pos&&inMap(INIT.pos[0],INIT.pos[1])&&!isBlk(INIT.pos[0],INIT.pos[1])){player.x=INIT.pos[0];player.y=INIT.pos[1];}
 let model,mixer,ACT={},cur;const NPCMIX=[];
-let armOn=false;const armB=document.getElementById('armor');
 function b64buf(b){const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a.buffer;}
-const ARMOR=['Brass_plated_helmet','Brass_plate_carrier','Brass_leg_guards','Brass_knuckles'];
-const ARMOR_KEY={helmet:'Brass_plated_helmet',carrier:'Brass_plate_carrier',legs:'Brass_leg_guards',knuckles:'Brass_knuckles'};
-function setArmor(on){if(!model)return;model.traverse(o=>{if(ARMOR.includes(o.name))o.visible=typeof on==='object'?!!on[o.name]:on;});}
+/* game item id -> the meshes it shows, and the body meshes it replaces (11 Dec 2026: all 3D items so far) */
+const EQ3D={moto:['Motorcycle_helmet'],mh_tin:['Tin_plated_helmet'],mh_alu:['Aluminium_plated_helmet'],mh_steel:['Steel_plated_helmet'],mh_brass:['Brass_plated_helmet'],gaiter:['Neck_gaiter'],
+  padding:['Cardboard_plate_carrier'],pc_tin:['Tin_plate_carrier'],pc_alu:['Aluminium_plate_carrier'],pc_steel:['Steel_plate_carrier'],pc_brass:['Brass_plate_carrier'],cjacket:['Top_canvas_jacket'],
+  lg_card:['Cardboard_leg_guards'],lg_tin:['Tin_leg_guards'],lg_alu:['Aluminium_leg_guards'],lg_steel:['Steel_leg_guards'],lg_brass:['Brass_leg_guards'],
+  mlg_cargo:['Pants_cargo'],mlg_rip:['Pants_ripstop'],mlg_dk:['Pants_dk'],mlg_pad:['Pants_padded'],lgloves:['Gloves_marksman'],knuckles:['Brass_knuckles']};
+const EQ_REPL={cjacket:['Top_hoodie'],mlg_cargo:['Bottom_jeans'],mlg_rip:['Bottom_jeans'],mlg_dk:['Bottom_jeans'],mlg_pad:['Bottom_jeans'],lgloves:['Hands']};
+const ITEM_MESH=new Set(Object.values(EQ3D).flat());
+let EQ=INIT.equip||{};
+function applyEquip(root,eq){const show=new Set(),hide=new Set();for(const id of Object.values(eq||{})){if(!id)continue;(EQ3D[id]||[]).forEach(n=>show.add(n));(EQ_REPL[id]||[]).forEach(n=>hide.add(n));}
+  root.traverse(o=>{if(ITEM_MESH.has(o.name))o.visible=show.has(o.name);else if(['Top_hoodie','Bottom_jeans','Hands'].includes(o.name))o.visible=!hide.has(o.name);});}
 new GLTFLoader().parse(b64buf(GLB_B64),'',gltf=>{
   model=gltf.scene;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
-  {const a=INIT.armor||{};const on={};let any=false;for(const k in ARMOR_KEY){on[ARMOR_KEY[k]]=!!a[k];any=any||!!a[k];}setArmor(on);if(any){armOn=true;armB.classList.add('on');}}
+  applyEquip(model,EQ);
   scene.add(model);mixer=new THREE.AnimationMixer(model);for(const c of gltf.animations)ACT[c.name]=mixer.clipAction(c);play('Relaxed');
   const relaxed=gltf.animations.find(c=>c.name==='Relaxed');
   for(const p of NPCS){const L=LOOKS[p.t];const n=SkeletonUtils.clone(gltf.scene);
-    n.traverse(o=>{if(ARMOR.includes(o.name))o.visible=false;if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material=o.material.clone();const m=o.material.name;
+    n.traverse(o=>{if(ITEM_MESH.has(o.name))o.visible=false;if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material=o.material.clone();const m=o.material.name;
       if(m==='hoodie')o.material.color.set(L.top);if(m==='hoodie_rib')o.material.color.set(L.top2);if(m==='jeans')o.material.color.set(L.leg);if(m==='jeans_seam')o.material.color.set(shade(L.leg,.8));
       if(m==='skin')o.material.color.set(L.skin);if(m==='shoe')o.material.color.set(L.shoe);}});
     n.position.set((p.x1+.5)*S,base(p),(p.y1+.5)*S);n.rotation.y={N:Math.PI,S:0,E:Math.PI/2,W:-Math.PI/2}[L.face];scene.add(n);
     const mx=new THREE.AnimationMixer(n);if(relaxed){const a=mx.clipAction(relaxed);a.time=rnd(p.x1,p.y1)*1;a.play();}NPCMIX.push(mx);}
   document.getElementById('load').remove();placePlayer();
 },e=>{document.getElementById('load').textContent='Could not load the player model: '+e;});
+window.__k3d={get model(){return model},WI,get noRoofs(){return NOROOFS}};   /* for tests */
 function play(name){const a=ACT[name];if(!a||a===cur)return;a.reset().play();if(cur)a.crossFadeFrom(cur,.18,false);cur=a;}
 function placePlayer(){model.position.set((player.x+.5)*S,tileH(player.x,player.y),(player.y+.5)*S);}
 
@@ -820,7 +832,9 @@ for(const k of ['rl','rr','tu','td','zi','zo'])bindHold(k,k);
 const runB=document.getElementById('run');const setRun=v=>{player.run=v;runB.classList.toggle('on',v);};runB.onclick=()=>setRun(!player.run);
 const leaveB=document.getElementById('leave');function leave(){try{parent.postMessage({marlowe3d:'leave'},'*');}catch(e){}}
 if(INIT.embedded){leaveB.style.display='';leaveB.onclick=leave;addEventListener('keydown',e=>{if(e.key==='Escape')leave();});}
-armB.onclick=()=>{armOn=!armOn;armB.classList.toggle('on',armOn);setArmor(armOn);chat(armOn?'You put on the brass set.':'You take off the brass set.');};
+/* messages from the game: equipment changed, roof setting changed */
+addEventListener('message',e=>{const d=e.data||{};if(d.marlowe3dEquip){EQ=d.marlowe3dEquip;if(model)applyEquip(model,EQ);}
+  if('marlowe3dNoRoofs' in d){NOROOFS=!!d.marlowe3dNoRoofs;insideB=undefined;updateInside();}});
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')hold.rl=1;if(k==='arrowright'||k==='d')hold.rr=1;if(k==='arrowup'||k==='w')hold.tu=1;if(k==='arrowdown'||k==='s')hold.td=1;if(k==='r')setRun(!player.run);});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')hold.rl=0;if(k==='arrowright'||k==='d')hold.rr=0;if(k==='arrowup'||k==='w')hold.tu=0;if(k==='arrowdown'||k==='s')hold.td=0;});
 addEventListener('wheel',e=>{cam.dist=THREE.MathUtils.clamp(cam.dist*(1+Math.sign(e.deltaY)*.1),5,30);},{passive:true});
@@ -840,9 +854,9 @@ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{ptr.
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 
 /* ------------------------------------------------------------------ walk-ins + occlusion fading */
-let insideB=null;
+let insideB=undefined,NOROOFS=!!INIT.noRoofs;   // undefined: the first updateInside() always sets the roofs
 function updateInside(){const now=walkinAt(player.x,player.y);if(now===insideB)return;insideB=now;
-  for(const w of WI){const on=w.b===insideB;for(const m of w.roof)m.visible=!on;}}
+  for(const w of WI){const on=w.b===insideB;for(const m of w.roof)m.visible=!on&&!NOROOFS;}}
 function setGroupOpacity(g,a){const mats=(g.mats&&g.mats.length)?g.mats:g.objs.map(o=>o.material);
   for(const m of mats){const base=m.userData.base??(m.userData.base=m.opacity);const t=Math.min(base,a);m.opacity+=(t-m.opacity)*.25;m.depthWrite=m.opacity>.95;}}
 const _seg=new THREE.Ray(),_hit=new THREE.Vector3();

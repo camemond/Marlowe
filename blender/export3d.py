@@ -1,0 +1,52 @@
+"""Marlowe - one glb for the in-game 3D test: the final player and every 3D item on one rig (11 Dec 2026).
+
+Body: Head, Hands, Top_hoodie, Bottom_jeans, Shoes (bald, no facial hair) + Relaxed/Walk/Jog.
+Items (hidden or shown by the page from the player's equipment):
+  brass set, motorcycle helmet, cardboard/tin/aluminium/steel tiers, Marksmanship pants, canvas jacket,
+  neck gaiter, Marksman's gloves.
+Usage: python -I export3d.py out.glb   (reads the model blends in ../models)
+"""
+import bpy, sys, os
+OUT = sys.argv[1]
+M = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "models")
+bpy.ops.wm.open_mainfile(filepath=os.path.join(M, "Marlowe player rigged.blend"))
+RIG = bpy.data.objects["Marlowe_rig"]
+SRC = {
+    "Marlowe player brass set.blend": ["Brass_plated_helmet", "Brass_plate_carrier", "Brass_leg_guards", "Brass_knuckles"],
+    "Marlowe player moto helmet.blend": ["Motorcycle_helmet"],
+    "Marlowe player armor tiers.blend": [f"{t}_{p}" for t in ("Cardboard", "Tin", "Aluminium", "Steel")
+                                         for p in ("plate_carrier", "leg_guards", "plated_helmet") if not (t == "Cardboard" and p == "plated_helmet")],
+    "Marlowe player pants.blend": ["Pants_cargo", "Pants_ripstop", "Pants_dk", "Pants_padded"],
+    "Marlowe player canvas jacket.blend": ["Top_canvas_jacket"],
+    "Marlowe player gaiter and gloves.blend": ["Neck_gaiter", "Gloves_marksman"],
+}
+items = []
+for f, names in SRC.items():
+    with bpy.data.libraries.load(os.path.join(M, f), link=False) as (src, dst):
+        dst.objects = [n for n in names if n in src.objects]
+        missing = [n for n in names if n not in src.objects]
+        assert not missing, (f, missing)
+    for o in dst.objects:
+        bpy.context.scene.collection.objects.link(o)
+        o.parent = RIG; o.matrix_parent_inverse.identity()
+        for md in o.modifiers:
+            if md.type == "ARMATURE": md.object = RIG
+        o.hide_render = False; o.hide_viewport = False; o.hide_set(False)
+        items.append(o)
+# drop the rig copies that came along with the items
+for o in list(bpy.data.objects):
+    if o.type == "ARMATURE" and o is not RIG:
+        bpy.data.objects.remove(o)
+BODY = [bpy.data.objects[n] for n in ("Head", "Hands", "Top_hoodie", "Bottom_jeans", "Shoes")]
+for o in bpy.data.objects: o.select_set(False)
+for o in BODY + items + [RIG]:
+    o.hide_set(False); o.select_set(True)
+bpy.context.view_layer.objects.active = RIG
+bpy.context.scene.render.fps = 24
+tris = 0
+for o in items:
+    o.data.calc_loop_triangles(); tris += len(o.data.loop_triangles)
+print("items", len(items), "tris", tris, [o.name for o in items])
+print("tracks", [t.name for t in RIG.animation_data.nla_tracks] if RIG.animation_data else None)
+bpy.ops.export_scene.gltf(filepath=OUT, use_selection=True, export_animations=True, export_animation_mode="NLA_TRACKS")
+print("wrote", OUT, os.path.getsize(OUT) // 1024, "KB")

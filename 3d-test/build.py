@@ -4,7 +4,7 @@
 
 template.html  the three.js page (map data and player model are filled in here)
 map.json       tiles, blocking and props for x 10-35, y 20-39, dumped from the live game
-player.glb     the player model with the brass set and Relaxed/Walk/Jog animations
+player.glb     the final player and every 3D item on one rig, Relaxed/Walk/Jog (blender/export3d.py)
 Writes 3d-test/kwik3d.html (standalone copy) and replaces the K3D_B64 string in index.html.
 """
 import base64, json, os, re
