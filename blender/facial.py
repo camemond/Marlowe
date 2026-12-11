@@ -65,16 +65,22 @@ def beard_full():
     m=build_patch('full_stache',.11,lambda f:NOSE_Z+.006,lambda f:MOUTH_Z-.004-.01*sstep(.06,.11,f),
                   lambda f,s:.0075*(1-.4*sstep(.07,.11,f)),70,BEARDM,NA=16,NR=6)
     return join('Beard_full',[o,m])
-FACIAL=[beard_stubble,beard_stache,beard_short,beard_full]
+def beard_mustache():
+    """moustache only (Cam, 11 Dec 2026): a full moustache on a clean-shaven face, a touch thicker than the one
+    over stubble, with the ends turned a little further down past the mouth corners"""
+    # a small grid (12 x 4) left undecimated: decimating it made the lower edge ragged
+    return build_patch('Beard_mustache',.11,lambda f:NOSE_Z+.006-.007*sstep(.05,.11,f),lambda f:MOUTH_Z-.003-.011*sstep(.06,.11,f),
+                       lambda f,s:.0062*(.25+.75*sstep(0,.45,s))*(1-.7*sstep(.06,.11,f)),999,BEARDM,NA=12,NR=4)   # thin at the top edge and the ends so it blends into the skin; full at the lip
+FACIAL=[beard_stubble,beard_stache,beard_short,beard_full,beard_mustache]
 BEARDOBJ=[]
 for fn in FACIAL:
     o=fn();BEARDOBJ.append(o);print('BEARD',o.name,tris(o))
-def mouth_on(o,dz=0):
+def mouth_on(o,dz=0,head_only=False):
     """the flat-line mouth (7 points, 4.3 cm wide, thinner at the corners) laid on the front of facial hair object o"""
     bm=FB.new();N_=7;top=[];bot=[];z=ctr.z+MOUTH_Z+dz
     for i in range(N_):
         u=-1+2*i/(N_-1);x=u*.0252;th=.00216*(1-.55*abs(u)**2)
-        ok,loc,nor,_=o.ray_cast(V((x,-1,z)),V((0,1,0)))
+        ok,loc,nor,_=(False,0,0,0) if head_only else o.ray_cast(V((x,-1,z)),V((0,1,0)))
         if not ok:ok,loc,nor,_=HEAD.ray_cast(V((x,-1,z)),V((0,1,0)))
         c=loc+nor*.0012
         top.append(bm.verts.new(c+V((0,0,th))));bot.append(bm.verts.new(c-V((0,0,th))))
@@ -82,6 +88,6 @@ def mouth_on(o,dz=0):
     me=bpy.data.meshes.new('mouth_'+o.name);bm.to_mesh(me);bm.free();mo=bpy.data.objects.new('mouth_'+o.name,me);sc.collection.objects.link(mo);mo.data.materials.append(BMOUTH)
     for p in mo.data.polygons:p.use_smooth=True
     return join(o.name,[o,mo])
-BEARDOBJ=[mouth_on(o,-.0065 if o.name=='Beard_stache' else -.0085 if o.name=='Beard_full' else 0) for o in BEARDOBJ]   # under a moustache the mouth shows just below its edge
+BEARDOBJ=[mouth_on(o,-.0065 if o.name in('Beard_stache','Beard_mustache') else -.0085 if o.name=='Beard_full' else 0,o.name=='Beard_mustache') for o in BEARDOBJ]   # moustache only: mouth lies on the lip, not on the moustache ends   # under a moustache the mouth shows just below its edge
 for o in BEARDOBJ:print('BEARD+mouth',o.name,tris(o))
 for o in BEARDOBJ[1:]:o.hide_render=True
