@@ -28,7 +28,7 @@ INIT = r"""
 (()=>{let s=__SEED__>>>0;Math.random=function(){s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};
 window.__raf=[];window.requestAnimationFrame=cb=>{window.__raf.push(cb);return window.__raf.length;};
 window.__errs=[];window.addEventListener('error',e=>window.__errs.push(String(e.message)));
-const pre=__PRELOAD__;if(pre!==null&&localStorage.getItem('__pl')!=='__PLID__'){localStorage.clear();localStorage.setItem('__SAVEKEY__',pre);localStorage.setItem('__pl','__PLID__');}})();
+})();
 """
 
 
@@ -51,12 +51,18 @@ class Game:
         self.errors = []
         self.page.on('pageerror', lambda e: self.errors.append(str(e)))
         self.page.on('console', lambda m: m.type == 'error' and self.errors.append('console: ' + m.text))
-        self.page.add_init_script(INIT.replace('__SEED__', str(seed)).replace('__SAVEKEY__', SAVE).replace('__PRELOAD__', json.dumps(preload)).replace('__PLID__', '%d_%f' % (os.getpid(), time.time())))
+        self.page.add_init_script(INIT.replace('__SEED__', str(seed)).replace('__SAVEKEY__', SAVE))
         self.qa = qa
+        if preload is not None:
+            # Write the save from a blank page in the same folder, before the game ever runs.
+            blank = os.path.join(os.path.dirname(qa), 'blank.html')
+            if not os.path.exists(blank):
+                open(blank, 'w').write('<!doctype html><title>blank</title>')
+            self.page.goto('file://' + blank)
+            self.page.evaluate('([k,v])=>{localStorage.clear();localStorage.setItem(k,v);}', [SAVE, preload])
         self.open()
 
     def open(self):
-        # A preloaded save is written by the init script before the game runs (first load only).
         self.page.goto('file://' + self.qa)
         self.page.wait_for_function('typeof window.__qa==="function"', timeout=60000)
         time.sleep(3.2)  # let the load-time chat/gift timers fire
@@ -103,7 +109,7 @@ for(let i=0;i<inv.length;i++)inv[i]=null;
 const give=['cash','bpins','rocket','bearings','hammer','needle','thread','tin','steel','brass','popnote','wenpicks'];
 let i=0;for(const id of give)if(ITEMS[id]){inv[i++]={id,n:ITEMS[id].stack?([99,250,1000][i%3]):1};}
 bank.length=0;for(const id of Object.keys(ITEMS).slice(0,60))if(!ITEMS[id].story)bankAdd(id,7);
-story.fence.h.lx=1;hp=lvl('health');nv=lvl('nerve');kjob=true;mjob=true;cremDone=12;gjob=true;gdone=9;gplot=2;
+story.fence.h.lx=1;tutDone=true;glovesGiven=1;hp=lvl('health');nv=lvl('nerve');kjob=true;mjob=true;cremDone=12;gjob=true;gdone=9;gplot=2;
 player.tx=21;player.ty=19;player.x=21.5;player.y=19.5;player.path=[];
 save();return localStorage.getItem(SAVE);})()"""
 
@@ -224,6 +230,13 @@ def run():
         panel = g.q("document.getElementById('skills')?document.getElementById('skills').textContent:skEl.textContent")
         check('skills panel updates after an XP drop', 'Cooking50' in panel.replace(' ', ''), panel[:200])
         check('XP drop is saved', json.loads(g.q('localStorage.getItem(SAVE)'))['xp']['cooking'] >= 101333)
+        shopr = g.q("""(()=>{const keep=inv.slice();for(let i=0;i<inv.length;i++)inv[i]=null;inv[0]={id:'cash',n:100000};inv[1]={id:'knuckles',n:1};
+          shop=SHOPS.pawn;shopOpen=true;sell('knuckles',1);const st=shop.stock.find(x=>x.id==='knuckles');buy(st,10);const a=countItem('knuckles'),gone=!shop.stock.includes(st);
+          buy(shop.stock.find(x=>x.id==='hammer'),10);const h=countItem('hammer');shopOpen=false;for(let i=0;i<inv.length;i++)inv[i]=keep[i];return [a,gone,h];})()""")
+        check('Manny only sells back what you sold him', shopr[0] == 1 and shopr[1], str(shopr))
+        check("Manny's own stock is still unlimited", shopr[2] == 10, str(shopr))
+        g.q("slipCarry=1;save();"); g.reload()
+        check('half a kitchen order slip is saved', g.q('slipCarry') == 1)
         g.q("inv[27]={id:'cash',n:4242};")
         g.page.evaluate("window.dispatchEvent(new Event('pagehide'))")
         check('closing the page saves', '4242' in (g.q('localStorage.getItem(SAVE)') or ''))
