@@ -138,6 +138,61 @@ def inflate(ob, d):
         if v.co.z < 0.86: v.co += v.normal * d
     me.update()
 
+def knee_layer(ob, thick=0.0025, z_bot=0.43, z_top=0.79, tilt=0.45, half=72):
+    """Double-knee layer (Cam, 11 Dec 2026, from his reference photo): a thin second layer over the whole front of each
+    leg, from just under the front pocket down to just below the knee. The top edge rises toward the outer side.
+    Made from the pants' own faces: the region is cut out with planes, copied and lifted 2.5 mm, and its edge closed
+    with a dark stitched rim, so it sits flush with no gaps or flicker."""
+    me = ob.data
+    bm = bmesh.new(); bm.from_mesh(me)
+    for sx in (1, -1):
+        a = axis(sx, 0.6)
+        cuts = [(Vector((0, 0, z_bot)), Vector((0, 0, 1))),
+                (Vector((a.x, 0, z_top)), Vector((-sx * tilt, 0, 1)).normalized())]
+        for ang in (-half, half):
+            r = math.radians(ang); d = Vector((sx * math.sin(r), -math.cos(r), 0))
+            cuts.append((a, d.cross(Vector((0, 0, 1))).normalized()))
+        for co, no in cuts:
+            # cut only this leg's faces around the panel, so the rest of the pants keeps its triangle count
+            fs = [f for f in bm.faces if (lambda c: c.x * sx > 0.01 and z_bot - 0.03 < c.z < z_top + 0.07
+                  and math.degrees(math.atan2(sx * (c.x - axis(sx, c.z).x), -(c.y - axis(sx, c.z).y))) < half + 25
+                  and math.degrees(math.atan2(sx * (c.x - axis(sx, c.z).x), -(c.y - axis(sx, c.z).y))) > -half - 25)(f.calc_center_median())]
+            es = list({e for f in fs for e in f.edges}); vs = list({v for f in fs for v in f.verts})
+            bmesh.ops.bisect_plane(bm, geom=vs + es + fs, plane_co=co, plane_no=no, dist=1e-5)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+    bm.faces.ensure_lookup_table()
+    def inside(c):
+        for sx in (1, -1):
+            if c.x * sx < 0.02: continue
+            ax = axis(sx, c.z)
+            if c.z < z_bot or c.z > z_top + sx * tilt * (c.x - axis(sx, 0.6).x): continue
+            d = Vector((c.x - ax.x, c.y - ax.y, 0))
+            if d.length < 1e-4: continue
+            ang = math.degrees(math.atan2(sx * d.x, -d.y))
+            if abs(ang) <= half: return True
+        return False
+    bm.normal_update()
+    region = [f for f in bm.faces if inside(f.calc_center_median())]
+    nrm = {v: v.normal.copy() for f in region for v in f.verts}
+    ret = bmesh.ops.duplicate(bm, geom=region)
+    vmap = ret["vert_map"]
+    knee_i = [m.name for m in me.materials].index("dk_knee"); st_i = [m.name for m in me.materials].index("dk_stitch")
+    newf = [g for g in ret["geom"] if isinstance(g, bmesh.types.BMFace)]
+    for f in newf: f.material_index = knee_i
+    for v_old, v_new in list(vmap.items()):
+        if isinstance(v_old, bmesh.types.BMVert) and v_old in nrm:
+            v_new.co = v_old.co + nrm[v_old] * thick
+    # rim: boundary edges of the region joined back down to the pants
+    rset = set(region)
+    for f in region:
+        for e in f.edges:
+            if sum(1 for lf in e.link_faces if lf in rset) == 1:
+                a0, b0 = e.verts
+                rim = bm.faces.new((a0, b0, vmap[b0], vmap[a0])); rim.material_index = st_i
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    bm.to_mesh(me); bm.free()
+    for p in me.polygons: p.use_smooth = True
+
 PAIRS = []
 # ---- cargo
 c_base = make_mat("cargo", "#5e6448"); c_seam = make_mat("cargo_seam", "#565c40"); c_pock = make_mat("cargo_pocket", "#565c40"); c_flap = make_mat("cargo_flap", "#3a3f2a")
@@ -154,7 +209,7 @@ PAIRS.append(ob)
 # ---- double-knee
 d_base = make_mat("dk", "#8a7448"); d_seam = make_mat("dk_seam", "#6e5c38"); d_knee = make_mat("dk_knee", "#7a6640"); d_st = make_mat("dk_stitch", "#5e4e2e")
 ob = make_pair("Pants_dk", [d_knee, d_st], d_base, d_seam)
-add_patches(ob, [(sx, 0.42, 0.66, -62, 62, 0.0055, ["dk_stitch", "dk_knee", "dk_knee", "dk_knee", "dk_stitch"], 6) for sx in (1, -1)])
+knee_layer(ob)
 PAIRS.append(ob)
 # ---- padded
 p_base = make_mat("padded", "#2e3a2e", tex=quilt_png(os.path.join(HERE, "quilt.png"), "#2e3a2e")); p_seam = make_mat("padded_seam", "#1e281e")
