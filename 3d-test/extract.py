@@ -19,7 +19,8 @@ for o in objs:
     b = keep(o, ['name', 'ex', 'x1', 'y1', 'x2', 'y2', 'h', 'floors', 'wall', 'roof', 'brick', 'store', 'shop', 'door',
                  'doorTile', 'sign', 'sign2', 'awning', 'stripe', 'trim', 'ac', 'noWin', 'noAC', 'winSides', 'bars', 'balls',
                  'bank', 'chapel', 'gable', 'tower', 'spire', 'arch', 'ribs', 'topSign', 'fire', 'cnSide', 'boardedUp',
-                 'condemned', 'house', 'hip', 'rh', 'ridge', 'siding', 'abandon', 'crem'])
+                 'condemned', 'house', 'hip', 'rh', 'ridge', 'siding', 'abandon', 'crem', 'brokenSpire', 'glass',
+                 'candle', 'doorTile'])
     if 'wi' in o:
         b['walkin'] = True
     blds.append(b)
@@ -36,10 +37,10 @@ def inside_walkin(x, y):
     return None
 
 walls, doors, props, rails = [], [], [], []
-SKIP = {'gwall', 'widoor', 'wiwall', 'gslab', 'stair2', 'dgrave', 'lennyg'}
+SKIP = {'gwall', 'widoor', 'wiwall', 'gslab', 'stair2', 'dgrave', 'lennyg', 'mess', 'augie', 'augiew'}   # augie*: story-only
 
 def in_park(x, y):          # Marlowe Park (south of town, east of x 0) is left out for now
-    return x >= 0 and y >= 49
+    return 0 <= x < 40 and y >= 49
 for o in objs:
     if o['kind'] == 'r':
         rails.append({'seg': o['seg'], 'style': o.get('style', 'canal')})
@@ -73,16 +74,20 @@ for o in objs:
     if t == 'wen' and not wi:      # the doorstep Wen is a story-only copy
         continue
     p = keep(o, ['x1', 'y1', 'x2', 'y2', 'h', 'name', 'ex', 'face', 'wall', 'rot', 'back', 'segs', 'col', 'ph', 'talk',
-                 'sitting', 'head', 'vendor', 'v', 'ax', 'style', 'curve', 'text', 'sh', 'ew', 'kb'])
+                 'sitting', 'head', 'vendor', 'v', 'ax', 'style', 'curve', 'text', 'sh', 'ew', 'kb', 'sub', 'vert', 'side',
+                 'hood', 'vine', 'campW', 'campF', 'lk', 'ra', 'locked', 'broken', 'swing', 'dark'])
     p['t'] = t
     props.append(p)
 
 T = d['T']
 B = [list(r) for r in d['BL']]
+WD = d.get('WD') or [''] * len(T)
 for yy in range(len(T)):
     for xx in range(len(T[0])):
-        if in_park(xx + X0, yy + Y0):
-            T[yy][xx] = 11; B[yy][xx] = '#'   # VOID: drawn as plain ground, not walkable
+        if in_park(xx + X0, yy + Y0) and (xx + X0) < 40:
+            T[yy][xx] = 11; B[yy][xx] = '#'   # park: plain grass, not walkable
+        elif T[yy][xx] == 11 or (WD[yy] and WD[yy][xx] == 'v'):
+            T[yy][xx] = 21; B[yy][xx] = '#'   # deep woods / map edge: forest wall, not walkable
 d['BL'] = [''.join(r) for r in B]
 m = {'x0': X0, 'y0': Y0, 'w': X1 - X0 + 1, 'h': Y1 - Y0 + 1, 'tiles': T, 'blk': d['BL'],
      'blds': blds, 'walls': walls, 'doors': doors, 'props': props, 'rails': rails}
