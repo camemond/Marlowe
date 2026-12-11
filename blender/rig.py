@@ -79,7 +79,8 @@ def rot(bn,axis,deg):
     Rw=Q(axis,math.radians(deg)).to_matrix();pb.rotation_quaternion=(M.inverted()@Rw@M).to_quaternion()
 def relaxed():
     for s,x in(('L',1),('R',-1)):
-        rot('upper_arm.'+s,(0,1,0),78*x);rot('forearm.'+s,(0,0,1),-14*x);rot('hand.'+s,(1,0,0),8)
+        rot('upper_arm.'+s,(0,1,0),70*x);   # Cam, 11 Dec: 78 -> 70, arms a little out so the elbows no longer sink into the sides (standing pose only)
+        rot('forearm.'+s,(0,0,1),-14*x);rot('hand.'+s,(1,0,0),8)
         rot('shoulder.'+s,(0,1,0),6*x)
     rot('thigh.L',(1,0,0),-6);rot('shin.L',(1,0,0),11);rot('foot.L',(1,0,0),-5)
     rot('thigh.R',(1,0,0),2);rot('hips',(0,1,0),-2);rot('chest',(0,1,0),2);rot('head',(0,0,1),-5)

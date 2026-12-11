@@ -251,8 +251,8 @@ def under_arms(ob):
         A = BVHTree.FromPolygons(hv, ARM_F)
         for i, p in enumerate(vv):
             loc, n, fi, d = A.find_nearest(p)
-            if loc is None or d > 0.012: continue
-            pull[i] = max(pull.get(i, 0), 1 - max(0, d - 0.004) / 0.008)
+            if loc is None or d > 0.02: continue
+            pull[i] = max(pull.get(i, 0), 1 - max(0, d - 0.008) / 0.012)
     RIG.animation_data.action = None; sc.frame_set(1)
     T = BVHTree.FromPolygons([v.co for v in TOP.data.vertices], [tuple(p.vertices) for p in TOP.data.polygons])
     n = 0
