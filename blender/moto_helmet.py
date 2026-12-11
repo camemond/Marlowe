@@ -1,4 +1,4 @@
-"""Marlowe - Sport motorcycle helmet (plain black), with a separate flip visor.
+"""Marlowe - Sport motorcycle helmet (plain dark grey), with a separate flip visor.
 
 Builds Motorcycle_helmet on the head bone of Marlowe_rig: full-face shell with a
 short chin bar, tinted visor (always down), visor hinge plates and a neck roll.
@@ -39,7 +39,7 @@ def make_mat(name, hexcol, rough):
     return m
 
 M = {
-    "moto_shell":  make_mat("moto_shell",  "#161719", 0.6),    # plain matte black
+    "moto_shell":  make_mat("moto_shell",  "#3a3d42", 0.6),    # dark grey, so the smoked visor stands out (Cam)
     "moto_trim":   make_mat("moto_trim",   "#0c0c0d", 0.8),    # eye-port gasket, pivots, neck roll
     "moto_visor":  make_mat("moto_visor",  "#0a0c0f", 0.12),   # dark smoked visor, glossy
     "brass":        make_mat("brass",        "#c9a23a", 0.5),
@@ -117,12 +117,17 @@ def ell_r(d):
 
 def streamline(p):
     """Flatter, narrower sides and a slightly longer tail: a sleeker sport profile.
-    Applied to every helmet vertex (shell, visor and brass alike) so all parts stay fitted."""
+    Applied to every helmet vertex (shell, visor and brass alike) so all parts stay fitted.
+    Cam, Dec 2026: sides brought in further and flattened (half width 149 -> 135 mm, cheeks
+    included); the widest part of each side is pulled in most, so the side reads as a flat wall.
+    Closest the shell comes to the head is about 6 mm, at the top of the ear."""
     d = p - C
-    up = max(0.0, min(1.0, (d.z + 0.06) / 0.12))     # full effect from the cheeks up
-    sx = 1.0 - 0.075 * up
+    up = max(0.0, min(1.0, (d.z + 0.10) / 0.14))     # full effect from the cheekbones up
+    x = d.x * (1.0 - 0.15 * up)
+    xm = EA * (1.0 - 0.15 * up)
+    x *= 1.0 - 0.10 * up * min(1.0, abs(x) / xm) ** 4
     sy = 1.0 + (0.05 * up if d.y > 0 else 0.0)
-    return C + Vector((d.x * sx, d.y * sy, d.z))
+    return C + Vector((x, d.y * sy, d.z))
 
 # ---------------------------------------------------------------- shell grid
 N = 14
