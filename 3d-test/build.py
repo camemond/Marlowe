@@ -1,0 +1,25 @@
+"""Builds the 3D Kwik Stop test and embeds it in index.html (Settings -> 3D test: Kwik Stop).
+
+  python3 3d-test/build.py            (run from the repo root)
+
+template.html  the three.js page (map data and player model are filled in here)
+map.json       tiles, blocking and props for x 10-35, y 20-39, dumped from the live game
+player.glb     the player model with the brass set and Relaxed/Walk/Jog animations
+Writes 3d-test/kwik3d.html (standalone copy) and replaces the K3D_B64 string in index.html.
+"""
+import base64, json, os, re
+here = os.path.dirname(os.path.abspath(__file__))
+root = os.path.dirname(here)
+t = open(os.path.join(here, 'template.html')).read()
+m = json.load(open(os.path.join(here, 'map.json')))
+g = base64.b64encode(open(os.path.join(here, 'player.glb'), 'rb').read()).decode()
+page = t.replace('__MAP__', json.dumps(m, separators=(',', ':'))).replace('__GLB__', g)
+open(os.path.join(here, 'kwik3d.html'), 'w').write(page)
+b64 = base64.b64encode(page.encode()).decode()
+idx = os.path.join(root, 'index.html')
+s = open(idx).read()
+n = len(re.findall(r'const K3D_B64="[A-Za-z0-9+/=]*";', s))
+assert n == 1, n
+s = re.sub(r'const K3D_B64="[A-Za-z0-9+/=]*";', 'const K3D_B64="' + b64 + '";', s)
+open(idx, 'w').write(s)
+print('kwik3d.html', len(page) // 1024, 'KB; embedded', len(b64) // 1024, 'KB')
