@@ -138,6 +138,22 @@ HT = BVHTree.FromPolygons([v.co for v in bpy.data.objects["Head"].data.vertices]
                           [tuple(p.vertices) for p in bpy.data.objects["Head"].data.polygons])
 RIB = [v.co for v in bm.verts if v.co.z > 1.49 and abs(v.co.x) < 0.2 and abs(v.co.y) < 0.2]
 NC = Vector((sum(p.x for p in RIB) / len(RIB), sum(p.y for p in RIB) / len(RIB), 0))
+# Cam: a narrower collar. The jacket's neckline is drawn in 1.6 cm toward the neck first (fading out over the
+# shoulders and upper chest, never closer than 5 mm to the neck), so the collar that sits on it is narrower too.
+def sstep(a, b, x):
+    t = max(0.0, min(1.0, (x - a) / (b - a))); return t * t * (3 - 2 * t)
+for v in bm.verts:
+    q = Vector((v.co.x - NC.x, v.co.y - NC.y, 0)); r = q.length
+    if r < 1e-4 or v.co.z < 1.43 or r > 0.15:
+        continue
+    w = sstep(1.43, 1.49, v.co.z) * (1 - sstep(0.10, 0.15, r))
+    d = q / r; loc, _, _, dist = HT.ray_cast(Vector((NC.x, NC.y, v.co.z)), d, 0.3)
+    rmin = (dist + 0.005) if loc is not None else 0.05
+    nr = max(rmin, r - 0.016 * w) if r > rmin else r
+    v.co.x, v.co.y = NC.x + d.x * nr, NC.y + d.y * nr
+bm.normal_update()
+T = BVHTree.FromBMesh(bm)
+RIB = [v.co for v in bm.verts if v.co.z > 1.49 and abs(v.co.x) < 0.2 and abs(v.co.y) < 0.2]
 def rib_at(a):
     d = Vector((math.sin(a), -math.cos(a), 0))
     sec = [p for p in RIB if (Vector((p.x, p.y, 0)) - NC).normalized().dot(d) > math.cos(math.radians(22))] or RIB
