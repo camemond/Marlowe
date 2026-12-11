@@ -71,7 +71,7 @@ function applyLook(){if(!player)return;const h=LK.hair,sk=LK.skin,set=(n,c)=>{(M
  for(const[n,c]of PAL[k]){const b=document.createElement('div');b.className='s';b.title=n;b.style.background=c;b.dataset.k=k;b.dataset.c=c;b.onclick=()=>{LK[k]=c;applyLook();};r.appendChild(b);}
  cp.appendChild(r);}
  document.getElementById('colb').onclick=e=>{const on=cp.style.display!=='block';cp.style.display=on?'block':'none';e.target.classList.toggle('on',on);};})();
-let BEARDS=[],bi=-1;const BN={Beard_stubble:'Stubble',Beard_stache:'Moustache and stubble',Beard_short:'Short beard'};
+let BEARDS=[],bi=-1;const BN={Beard_stubble:'Stubble',Beard_stache:'Moustache and stubble',Beard_short:'Short beard',Beard_full:'Full beard'};
 function setBeard(i){bi=i>=BEARDS.length?-1:i;BEARDS.forEach((b,k)=>b.visible=k===bi);document.getElementById('beard').textContent='Face: '+(bi<0?'Clean shaven':BN[BEARDS[bi].name]);}
 document.getElementById('beard').onclick=()=>setBeard(bi+1);
 let CL={},mode='Relaxed',tp=false,cur=null;const SPEED={Relaxed:0,Walk:1.45,Jog:2.6};

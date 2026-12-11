@@ -17,14 +17,20 @@ def cheek_top(f):
     if f<.09:return NOSE_Z+.004
     return -.049+.022*sstep(.09,.36,f)+.062*sstep(.36,.43,f)
 def jaw_bot(f):return -.128+.09*sstep(.22,.44,f)+.012*sstep(.42,.45,f)                                  # under the chin, rising along the jaw to the ear
-def build_patch(name,fmax,top,bot,thick,target,m,NA=40,NR=16):
+def build_patch(name,fmax,top,bot,thick,target,m,NA=40,NR=16,hang=None):
+    # hang(f): extra length below the jaw line; those rows aren't cast onto the neck (that made a ragged edge),
+    # they continue on from the jaw line, down and a little forward, so the hanging part is smooth
     bm=FB.new();G=[]
     for i in range(NA+1):
         f=-fmax+2*fmax*i/NA;a=f*math.pi;col=[]
-        z0,z1=top(abs(f)),bot(abs(f))
+        z0,z1=top(abs(f)),bot(abs(f));h=hang(abs(f)) if hang else 0
+        pj,nj=surf(a,z1)
         for j in range(NR+1):
-            s=j/NR;z=z0+(z1-z0)*s
-            p,n=surf(a,z);t=thick(abs(f),s)
+            s=j/NR;z=z0+(z1-h-z0)*s
+            if z>=z1:p,n=surf(a,z)
+            else:
+                k=z1-z;p=pj+V((math.sin(a)*.7*k,-math.cos(a)*.7*k,-k));n=nj
+            t=thick(abs(f),s)
             col.append(bm.verts.new(p+n*(t+.0022)))
         G.append(col)
     for i in range(NA):
@@ -49,7 +55,17 @@ def beard_stache():
 def beard_short():
     th=lambda f,s:.004*sstep(0,.12,s)*(1-.5*sstep(.4,.45,f))+.002*sstep(.7,1,s)*(1-sstep(.2,.3,f))+.0012
     o=build_patch('Beard_short',.45,cheek_top,jaw_bot,th,160,BEARDM);return o
-FACIAL=[beard_stubble,beard_stache,beard_short]
+def beard_full():
+    """full beard (Cam, 11 Dec 2026): same clean edges as the short beard, but thick: about 5 mm on the cheeks
+    building to about 2.3 cm under the chin; joined to a fuller moustache"""
+    # a 2 cm hang below the jaw was tried first (not shown to Cam): it showed the neck behind it, so the fullness comes from thickness:
+    # under the chin the surface faces down, so the thick rows there make the beard hang lower
+    th=lambda f,s:(.0045+.006*sstep(.3,1,s)*(1-sstep(.25,.42,f))+.012*sstep(.5,1,s)*(1-sstep(.08,.3,f)))*(1-.45*sstep(.4,.45,f))+.0012
+    o=build_patch('Beard_full',.45,cheek_top,jaw_bot,th,210,BEARDM,NR=18)
+    m=build_patch('full_stache',.11,lambda f:NOSE_Z+.006,lambda f:MOUTH_Z-.004-.01*sstep(.06,.11,f),
+                  lambda f,s:.0075*(1-.4*sstep(.07,.11,f)),70,BEARDM,NA=16,NR=6)
+    return join('Beard_full',[o,m])
+FACIAL=[beard_stubble,beard_stache,beard_short,beard_full]
 BEARDOBJ=[]
 for fn in FACIAL:
     o=fn();BEARDOBJ.append(o);print('BEARD',o.name,tris(o))
@@ -66,6 +82,6 @@ def mouth_on(o,dz=0):
     me=bpy.data.meshes.new('mouth_'+o.name);bm.to_mesh(me);bm.free();mo=bpy.data.objects.new('mouth_'+o.name,me);sc.collection.objects.link(mo);mo.data.materials.append(BMOUTH)
     for p in mo.data.polygons:p.use_smooth=True
     return join(o.name,[o,mo])
-BEARDOBJ=[mouth_on(o,-.0065 if o.name=='Beard_stache' else 0) for o in BEARDOBJ]   # under a moustache the mouth shows just below its edge
+BEARDOBJ=[mouth_on(o,-.0065 if o.name=='Beard_stache' else -.0085 if o.name=='Beard_full' else 0) for o in BEARDOBJ]   # under a moustache the mouth shows just below its edge
 for o in BEARDOBJ:print('BEARD+mouth',o.name,tris(o))
 for o in BEARDOBJ[1:]:o.hide_render=True
