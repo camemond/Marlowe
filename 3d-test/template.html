@@ -21,6 +21,12 @@
   body.ui #hud{right:auto;left:8px;top:30px;align-items:flex-start}
   body.ui .row{justify-content:flex-start}
   body.ui #hover{top:8px;left:250px}
+  /* right-click menu, the same look as the 2D game's (and OSRS): Choose Option, actions in white, names in yellow (people) or cyan (things) */
+  #menu{position:fixed;display:none;background:#5d5447;border:2px solid #000;min-width:160px;z-index:5;font:14px Georgia,serif}
+  #menu .hd{background:#000;color:#5d5447;padding:2px 6px}
+  #menu .op{padding:4px 7px;cursor:pointer;color:#fff;text-shadow:1px 1px 0 #000;white-space:nowrap}
+  #menu .op:hover{color:#ff0}
+  #menu .ye{color:#ff0}#menu .cy{color:#0ff}
   #load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#2a2418;font-size:18px}
 </style>
 </head>
@@ -28,6 +34,7 @@
 <div id="load">Loading Marlowe…</div>
 <div id="title">Marlowe 3D test · Marlowe <span id="fps"></span></div>
 <div id="hover"></div>
+<div id="menu"></div>
 <div id="hud">
   <div class="row"><button id="leave" style="display:none">Leave</button><button id="run">Run</button><button id="lights" class="on">Lights</button></div>
 </div>
@@ -1103,6 +1110,26 @@ function walkToObj(o){
 }
 function onTap(cx,cy){if(!model)return;const {obj,ground,gfl}=pickAt(cx,cy);if(obj){walkToObj(obj);return;}
   if(ground){player.target=null;const tx=Math.floor(ground.x/S),ty=Math.floor(ground.z/S);walkTo(tx,ty,CAL2&&tx===22&&ty===34?1:gfl);}}
+/* everything under the cursor, nearest first (the same floor and inside rules as a left click) */
+function picksAt(cx,cy){mouse.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(mouse,camera);const out=[],pt=new THREE.Vector3(),inside=walkinAt(player.x,player.y);
+  for(const p of PICK){if(p.building&&inside===p.building)continue;if(p.building&&WI.some(w=>w.b===p.building&&w.grp.faded))continue;if(!pickFloorOK(p))continue;
+    if(ray.ray.intersectBox(p.box,pt))out.push([pt.distanceTo(ray.ray.origin),p]);}
+  return out.sort((a,b)=>a[0]-b[0]).map(a=>a[1]).filter((p,i,a)=>a.findIndex(q=>q.name===p.name&&q.x1===p.x1&&q.y1===p.y1)===i).slice(0,6);}
+/* right click / long press: open the menu and do nothing else (like OSRS); an option is picked with a click */
+const menuEl=document.getElementById('menu');
+function closeMenu(){menuEl.style.display='none';}
+function openMenu(cx,cy){if(!model)return;closeMenu();const hits=picksAt(cx,cy),{ground,gfl}=pickAt(cx,cy),opts=[];
+  for(const p of hits){if(p.npc)opts.push(['Talk-to ',p.name,'ye',()=>walkToObj(p)]);else if(p.building)opts.push(['Enter ',p.name,'cy',()=>walkToObj(p)]);}
+  if(ground)opts.push(['Walk here','','',()=>{player.target=null;const tx=Math.floor(ground.x/S),ty=Math.floor(ground.z/S);walkTo(tx,ty,CAL2&&tx===22&&ty===34?1:gfl);}]);
+  for(const p of hits)opts.push(['Examine ',p.name,p.npc?'ye':'cy',()=>chat(p.ex||p.name,'ex')]);
+  opts.push(['Cancel','','',()=>{}]);
+  menuEl.textContent='';const hd=document.createElement('div');hd.className='hd';hd.textContent='Choose Option';menuEl.appendChild(hd);
+  for(const [a,n,c,fn] of opts){const d=document.createElement('div');d.className='op';d.append(a);if(n){const sp=document.createElement('span');sp.className=c;sp.textContent=n;d.appendChild(sp);}
+    d.addEventListener('pointerup',e=>{e.stopPropagation();closeMenu();fn();});d.addEventListener('pointerdown',e=>e.stopPropagation());menuEl.appendChild(d);}
+  menuEl.style.display='block';const r=menuEl.getBoundingClientRect();
+  menuEl.style.left=Math.max(2,Math.min(cx-r.width/2,innerWidth-r.width-2))+'px';menuEl.style.top=Math.max(2,Math.min(cy-8,innerHeight-r.height-2))+'px';}
+menuEl.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')closeMenu();});   /* OSRS: the menu closes when the mouse leaves it */
+addEventListener('keydown',e=>{if(e.key==='Escape'&&menuEl.style.display==='block'){closeMenu();e.stopImmediatePropagation();}});   /* Esc closes the menu first (not Leave) */
 function examineAt(cx,cy){if(!model)return;const {obj}=pickAt(cx,cy,true);if(obj)chat(obj.ex||obj.name,'ex');}
 function hoverAt(cx,cy){const {obj}=pickAt(cx,cy);document.getElementById('hover').textContent=obj?(obj.npc?'Talk-to ':'Examine ')+obj.name:'Walk here';}
 
@@ -1122,7 +1149,7 @@ addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='arrowleft'||k==
 addEventListener('wheel',e=>{cam.dist=THREE.MathUtils.clamp(cam.dist*(1+Math.sign(e.deltaY)*.1),5,30);},{passive:true});
 const ptr=new Map();let drag=null,pinch=null;const cv=renderer.domElement;
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
+cv.addEventListener('pointerdown',e=>{closeMenu();cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(ptr.size===1)drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,moved:false,btn:e.button,t0:performance.now()};
   if(ptr.size===2){const [a,b]=[...ptr.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),dist:cam.dist};drag=null;}});
 cv.addEventListener('pointermove',e=>{
@@ -1132,7 +1159,7 @@ cv.addEventListener('pointermove',e=>{
   if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>8)drag.moved=true;
     if(drag.moved){cam.yaw-=dx*.008;cam.pitch=THREE.MathUtils.clamp(cam.pitch+dy*.005,.3,1.35);}drag.x=e.clientX;drag.y=e.clientY;}});
 const up=e=>{if(drag&&!drag.moved&&ptr.size===1){const long=e.pointerType!=='mouse'&&performance.now()-drag.t0>500;
-    if(drag.btn===2||long)examineAt(e.clientX,e.clientY);else if(drag.btn===0)onTap(e.clientX,e.clientY);}ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;if(!ptr.size)drag=null;};
+    if(drag.btn===2||long)openMenu(e.clientX,e.clientY);else if(drag.btn===0)onTap(e.clientX,e.clientY);}ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;if(!ptr.size)drag=null;};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{ptr.delete(e.pointerId);drag=null;pinch=null;});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 
@@ -1197,7 +1224,7 @@ function frame(){
 }
 frame();
 function tp(x,y,f=0){player.x=x;player.y=y;player.fl=f;player.path=[];player.moving=false;placePlayer();cam.ty.copy(model.position);updateInside();}
-window.__dbg={player,cam,PICK,walkTo,walkToObj,onTap,findPath,GROUPS,renderer,lines,WI,tp,PROPS,LOOKS,MAP,posH,F2OBJ,WALKM,scene,camera,pickAt,get f2On(){return f2On}};
+window.__dbg={openMenu,menuEl,player,cam,PICK,walkTo,walkToObj,onTap,findPath,GROUPS,renderer,lines,WI,tp,PROPS,LOOKS,MAP,posH,F2OBJ,WALKM,scene,camera,pickAt,get f2On(){return f2On}};
 </script>
 </body>
 </html>
