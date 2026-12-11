@@ -256,6 +256,21 @@ def run():
         g.page.screenshot(path=os.path.join(os.path.dirname(qa), 'last_frame.png'))
         g.close()
 
+        # 7. Every job start to finish (tests/jobs.js); must match tests/jobs_baseline.txt
+        g = Game(pw, qa)
+        late2 = g.q(LATE_GAME_JS)
+        g.close()
+        g = Game(pw, qa, seed=4242, preload=late2)
+        jlog = g.q(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'jobs.js')).read())
+        jh = hashlib.sha1(json.dumps(jlog, sort_keys=True).encode()).hexdigest()[:12]
+        check('jobs run without errors', not g.errors, '; '.join(g.errors[:3]))
+        g.close()
+        jb = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'jobs_baseline.txt')
+        if os.path.exists(jb):
+            want = open(jb).read().split()[0]
+            check('jobs match the baseline (items, XP, slips, tickets, cash, chat)', want == jh, 'got %s, baseline %s' % (jh, want))
+        print('JOBS', jh)
+
     print('\n%d passed, %d failed' % (len(results) - len(fails), len(fails)))
     return 1 if fails else 0
 
