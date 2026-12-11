@@ -80,6 +80,12 @@ def build(name, off, v_depth, v_slope, open_front, mats, snaps=False, pockets=Fa
           and (lambda c: abs(c.x) < 0.16 and 1.0 < c.z < 1.25 and c.y < -0.07)(f.calc_center_median())]
     bmesh.ops.delete(bm, geom=pk, context="FACES")
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    # the body under the pocket was open: close that hole, or the vest gets a hole there too (Cam: green spikes)
+    hole = [e for e in bm.edges if len(e.link_faces) == 1 and (lambda m: abs(m.x) < 0.17 and 0.97 < m.z < 1.28 and m.y < -0.05)((e.verts[0].co + e.verts[1].co) / 2)]
+    if hole:
+        r = bmesh.ops.holes_fill(bm, edges=hole, sides=0)
+        bmesh.ops.triangulate(bm, faces=r["faces"])
+    print("pocket hole edges closed:", len(hole))
     for (co, no), where in cuts:
         fs = [f for f in bm.faces if where(f.calc_center_median())]   # each plane only cuts where it's needed
         es = list({e for f in fs for e in f.edges}); vs = list({v for f in fs for v in f.verts})
@@ -177,6 +183,86 @@ L_BASE = make_mat("vest_leather", "#6a4a2a", 0.9); L_EDGE = make_mat("vest_stitc
 leather = build("Vest_leather", 0.01, 1.30, 0.42, 0.0, [L_BASE, L_EDGE, L_SNAP])
 add_bits(leather, [("placket", 0.014, 0, 1)])   # closed front: an overlapping band down the middle
 add_bits(leather, [("snap", 0.0, z, 2) for z in (1.27, 1.19, 1.11, 1.03)] + [("slit", sx * 0.085, 1.26, 1) for sx in (1, -1)])
+# clipping pass (Cam, sketch board): in the relaxed pose, the walk and the jog, any point of the sweatshirt's torso
+# that comes within 3 mm of the vest's surface (or through it) pushes the vest out there (rest pose, soft falloff),
+# repeated until nothing pokes through
+RIG = TOP.parent
+def pose_frames():
+    out = [("Relaxed", 1)]
+    for a in ("Walk", "Jog"):
+        act = bpy.data.actions.get(a)
+        if act: out += [(a, f) for f in range(1, int(act.frame_range[1]) + 1, 3)]
+    return out
+def set_pose(name, f):
+    act = bpy.data.actions.get(name); RIG.animation_data_create(); RIG.animation_data.action = act
+    try: RIG.animation_data.action_slot = act.slots[0]
+    except Exception: pass
+    sc.frame_set(f); bpy.context.view_layer.update()
+def evald(o):
+    dg = bpy.context.evaluated_depsgraph_get(); e = o.evaluated_get(dg); m = e.to_mesh()
+    vs = [e.matrix_world @ v.co for v in m.vertices]; fs = [tuple(p.vertices) for p in m.polygons]; e.to_mesh_clear(); return vs, fs
+TORSO_I = [v.index for v in TOP.data.vertices if HEM - 0.02 < v.co.z < 1.49 and (abs(v.co.x) < 0.2 or v.co.z < 1.25)]
+def unclip(ob, rounds=4):
+    from mathutils.kdtree import KDTree
+    me = ob.data
+    for rnd in range(rounds):
+        kd = KDTree(len(me.vertices))
+        for v in me.vertices: kd.insert(v.co, v.index)
+        kd.balance()
+        push = {}; worst = 0.0; hits = 0
+        for name, f in pose_frames():
+            set_pose(name, f)
+            hv, _ = evald(TOP); vv, vf = evald(ob)
+            base = [fs for fs, p_ in zip(vf, me.polygons) if p_.material_index == 0]
+            T = BVHTree.FromPolygons(vv, base)
+            tv = [hv[k] for k in TORSO_I]
+            for i in TORSO_I:
+                p = hv[i]
+                sl = [q for q in tv if abs(q.z - p.z) < 0.03]
+                ax = Vector((sum(q.x for q in sl) / len(sl), sum(q.y for q in sl) / len(sl), p.z))
+                d = p - ax; L = d.length
+                if L < 1e-4: continue
+                hit = T.ray_cast(ax, d / L, L + 0.003)           # the vest crossed before (or within 3 mm past) this point
+                if hit[0] is None: continue
+                pen = L + 0.003 - hit[3]
+                if pen > 0.02: continue                        # the vest isn't over this point (armhole, V, open front)
+                hits += 1; worst = max(worst, pen)
+                for (co, vi, dd) in kd.find_range(TOP.data.vertices[i].co, 0.035):
+                    w = pen * (1 - dd / 0.035)
+                    push[vi] = max(push.get(vi, 0), w)
+        print(f"{ob.name} clip round {rnd}: {hits} contacts, worst {worst*1000:.1f} mm")
+        if not hits: break
+        for vi, w in push.items():
+            v = me.vertices[vi]; v.co += v.normal * (w + 0.001)
+        me.update()
+    RIG.animation_data.action = None; sc.frame_set(1)
+unclip(worn); unclip(leather)
+
+# the arms (Cam, sketch board): in the relaxed pose the sleeves rest against the sides and the vest, lifted off the
+# sweatshirt, stuck out through them. Wherever a sleeve comes within 1 cm of the vest (or goes into it), the vest is
+# brought back in toward the sweatshirt there (to 2 mm off it), with a soft falloff.
+ARM_F = [tuple(p.vertices) for p in TOP.data.polygons if abs(p.center.x) > 0.21 and p.center.z > 1.2]
+def under_arms(ob):
+    from mathutils.kdtree import KDTree
+    me = ob.data; pull = {}
+    for name, f in [("Relaxed", 1)] + [(a, f) for a in ("Walk", "Jog") for f in (1, 7, 13)]:
+        set_pose(name, f)
+        hv, _ = evald(TOP); vv, _ = evald(ob)
+        A = BVHTree.FromPolygons(hv, ARM_F)
+        for i, p in enumerate(vv):
+            loc, n, fi, d = A.find_nearest(p)
+            if loc is None or d > 0.012: continue
+            pull[i] = max(pull.get(i, 0), 1 - max(0, d - 0.004) / 0.008)
+    RIG.animation_data.action = None; sc.frame_set(1)
+    T = BVHTree.FromPolygons([v.co for v in TOP.data.vertices], [tuple(p.vertices) for p in TOP.data.polygons])
+    n = 0
+    for i, w in pull.items():
+        v = me.vertices[i]; loc, nn, _, d = T.find_nearest(v.co)
+        if loc is None: continue
+        tgt = loc + (v.co - loc).normalized() * 0.002
+        v.co = v.co.lerp(tgt, w); n += 1
+    me.update(); print(f"{ob.name}: {n} points brought in under the arms")
+under_arms(worn); under_arms(leather)
 for ob in (worn, leather):
     # copy the sweatshirt's weights by vertex position (bisect/duplicate kept the deform layer; this fills new verts)
     ob.data.calc_loop_triangles(); ob["slot"] = "body"; ob.hide_render = True
