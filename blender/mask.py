@@ -48,13 +48,13 @@ def outer(tree, o, d, far=0.3):
 HT, ST = bvh(HEAD), bvh(TOPO)
 KNIT = make_mat("skimask", "#1e1e20", tex=rib_png(os.path.join(HERE, "skimask_rib.png")))
 EDGE = make_mat("skimask_edge", "#121214")
-NA = 22   # Cam: half the triangles (was 32 columns, 5 crown rings, 11 rings: 1,000 tris)
+NA = 16   # Cam: ~250 tris (was 32 columns / 1,000 tris, then 22 / 478)
 ZTOP = max(v.co.z for v in HEAD.data.vertices)
 C = Vector((0, -0.03, 1.63))                    # head centre, for the crown rings
-CAP = [80, 62, 44]                      # crown: rings by elevation from the head centre (degrees)
-ROWS = [1.69, 1.676, 1.645, 1.615, 1.585, 1.555, 1.525, 1.505]   # then rings at fixed heights
+CAP = [72, 45]                      # crown: rings by elevation from the head centre (degrees)
+ROWS = [1.69, 1.676, 1.645, 1.60, 1.55, 1.505]   # then rings at fixed heights
 EYE_T, EYE_B, EYE_A = 1.676, 1.645, 50          # eye slot between these rows, |angle| < EYE_A from the front
-OFF = 0.012
+OFF = 0.014
 cols = [2 * math.pi * k / NA for k in range(NA)]
 bm = bmesh.new()
 G = []
