@@ -3,7 +3,7 @@ import math
 src=open('/home/claude/work/blender/kit.py').read();src=src[:src.index("# ---- render:")]
 exec(src)
 from mathutils import Vector as V, Matrix
-SK=mat('skin','#c99a76');EYE=mat('eye','#1a1412');BROW=mat('brow','#5e4530');LIP=mat('lip','#9a6450')
+SK=mat('skin','#c99a76');EYE=mat('eye','#1a1412');BROW=mat('brow','#5e4530');LIP=mat('lip','#5c3f31')
 H=V((0,-.005,1.665))  # head centre
 # ---- head: a sphere shaped by hand (jaw, chin, cheekbones, brow, eye sockets, nose, back of the skull), neck, ears ----
 def g(d2,s):return math.exp(-d2/(2*s*s))

@@ -61,7 +61,7 @@ let MATS={};
 function applyLook(){if(!player)return;const h=LK.hair,sk=LK.skin,set=(n,c)=>{(MATS[n]||[]).forEach(m=>m.color.set(c));};
  set('hair',h);set('hair_2side',h);set('beard',mixc(h,shc(h,.55),.35));set('brow',shc(h,.68));
  set('stubble',mixc(sk,h,.45));set('buzz',mixc(sk,h,.55));set('beard_stubble',mixc(sk,h,.42));
- set('skin',sk);set('lip',mixc(sk,'#7a3a30',.3));
+ set('skin',sk);set('lip',mixc(sk,'#2e1814',.7));set('beard_mouth',mixc(mixc(h,shc(h,.55),.35),'#1a100c',.55));
  set('hoodie',LK.top);set('hoodie_rib',shc(LK.top,.84));set('jeans',LK.pants);set('jeans_seam',shc(LK.pants,.82));
  set('shoe',LK.shoes);set('laces',shc(LK.shoes,.86));set('sole',LK.shoes==='#e8e4dc'?'#8e8a84':shc(LK.shoes,.6));
  try{localStorage.setItem('marlowe3d-look',JSON.stringify(LK));}catch(e){}

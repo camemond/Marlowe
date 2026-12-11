@@ -1,9 +1,11 @@
 # Facial hair, exec'd in rig.py after hair.py (uses HEAD, ctr, sstep, flat, mix, HAIRC).
 # Built on a grid whose rows follow the beard's own edges (cheek line on top, jaw line below), so every edge is clean.
-# The mouth is simply covered: no gap.
+# The mouth is drawn on top of the facial hair (Cam, 11 Dec 2026): a thin dark strip laid on the beard surface, same
+# shape as the head's flat-line mouth (mouth_on). Before that the mouth was simply covered.
 import bmesh as FB
 STUBF=flat(mat('beard_stubble',mix('#c99a76',HAIRC,.42)))
 BEARDM=flat(mat('beard',mix(HAIRC,'#5e4530',.35)))
+BMOUTH=flat(mat('beard_mouth',mix(mix(HAIRC,'#5e4530',.35),'#1a100c',.55)))   # mouth over facial hair: well darker than the beard so it reads
 MOUTH_Z=-.06;NOSE_Z=-.053
 def surf(a,z):
     """point on the face at angle a (0 = straight ahead) and height z (metres from the head centre), plus its normal"""
@@ -51,4 +53,19 @@ FACIAL=[beard_stubble,beard_stache,beard_short]
 BEARDOBJ=[]
 for fn in FACIAL:
     o=fn();BEARDOBJ.append(o);print('BEARD',o.name,tris(o))
+def mouth_on(o,dz=0):
+    """the flat-line mouth (7 points, 4.3 cm wide, thinner at the corners) laid on the front of facial hair object o"""
+    bm=FB.new();N_=7;top=[];bot=[];z=ctr.z+MOUTH_Z+dz
+    for i in range(N_):
+        u=-1+2*i/(N_-1);x=u*.0252;th=.00216*(1-.55*abs(u)**2)
+        ok,loc,nor,_=o.ray_cast(V((x,-1,z)),V((0,1,0)))
+        if not ok:ok,loc,nor,_=HEAD.ray_cast(V((x,-1,z)),V((0,1,0)))
+        c=loc+nor*.0012
+        top.append(bm.verts.new(c+V((0,0,th))));bot.append(bm.verts.new(c-V((0,0,th))))
+    for i in range(N_-1):bm.faces.new((bot[i],bot[i+1],top[i+1],top[i]))
+    me=bpy.data.meshes.new('mouth_'+o.name);bm.to_mesh(me);bm.free();mo=bpy.data.objects.new('mouth_'+o.name,me);sc.collection.objects.link(mo);mo.data.materials.append(BMOUTH)
+    for p in mo.data.polygons:p.use_smooth=True
+    return join(o.name,[o,mo])
+BEARDOBJ=[mouth_on(o,-.0065 if o.name=='Beard_stache' else 0) for o in BEARDOBJ]   # under a moustache the mouth shows just below its edge
+for o in BEARDOBJ:print('BEARD+mouth',o.name,tris(o))
 for o in BEARDOBJ[1:]:o.hide_render=True

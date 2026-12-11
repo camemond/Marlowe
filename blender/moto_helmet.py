@@ -347,14 +347,15 @@ def build_brass_helmet(name="Brass_plated_helmet"):
     for i in (1, 4):
         rivet(pts[i] + ns[i] * 0.002, ns[i])
 
-    # cheek plates over the visor hinges
+    # cheek plates over the visor hinges: a 5 x 3 grid that follows the shell's curve with an even gap,
+    # so the flat quads never dip into the shell between their corners (Cam, Dec 2026: they clipped before)
+    PH = (70, 80, 90, 100, 110); TT = (-20, 0, 20)
     for sgn in (1, -1):
-        g = []
-        for t in (-20, 20):
-            g.append([hm.vert(surf(sgn * ph, t, 0.013 if ph == 90 else 0.008)[0]) for ph in (68, 90, 112)])
+        g = [[hm.vert(surf(sgn * ph, t, 0.016)[0]) for ph in PH] for t in TT]
         out = surf(sgn * 90, 0)[1]
-        for c in range(2):
-            hm.face([g[0][c], g[0][c + 1], g[1][c + 1], g[1][c]], "brass", out=out)
+        for r in range(len(TT) - 1):
+            for c in range(len(PH) - 1):
+                hm.face([g[r][c], g[r][c + 1], g[r + 1][c + 1], g[r + 1][c]], "brass", out=out)
 
     # brow bar along the top of the eye port
     pts, ns = [], []
