@@ -21,6 +21,7 @@ SRC = {
     "Marlowe player gaiter and gloves.blend": ["Neck_gaiter", "Gloves_marksman"],
     "Marlowe player vests.blend": ["Vest_worn", "Vest_leather"],
     "Marlowe player padded jacket.blend": ["Top_padded_jacket"],
+    "Marlowe player ski mask 252.blend": ["Ski_mask"],
 }
 items = []
 for f, names in SRC.items():
