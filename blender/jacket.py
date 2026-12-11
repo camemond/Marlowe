@@ -1,8 +1,8 @@
 """Marlowe - Canvas work jacket (Marksmanship 10), built on the final sweatshirt (Cam, 11 Dec 2026).
 
-The 2D game's look: tan canvas (#8a7448), a corduroy collar, a dark centre front placket, two chest pockets.
+Tan canvas, a brown corduroy collar (modelled from scratch), a dark centre front placket, two chest pockets.
 A copy of Top_hoodie (same shape, rig and weights) with the kangaroo pocket removed, recoloured, plus:
-  collar    a fold-down corduroy collar lying on the shoulders round the neck, open at the front
+  collar    a stand round the neck and a fold-down leaf over the shoulders, open at the front, corduroy texture
   placket   the closed front: a dark strip down the middle from the collar to the hem
   pockets   two chest pockets with flaps
 Details are cast onto the jacket (rays) and take the nearest jacket vertex's weights.
@@ -20,15 +20,28 @@ TOP = bpy.data.objects["Top_hoodie"]
 
 def srgb_to_lin(c):
     return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
-def make_mat(name, h, rough=0.92):
+def make_mat(name, h, rough=0.92, tex=None):
     m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     h = h.lstrip("#"); rgb = [srgb_to_lin(int(h[i:i + 2], 16) / 255) for i in (0, 2, 4)]
     m.use_nodes = True; b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
     b.inputs["Base Color"].default_value = (*rgb, 1); b.inputs["Roughness"].default_value = rough
-    b.inputs["Metallic"].default_value = 0.0; m.diffuse_color = (*rgb, 1); return m
+    b.inputs["Metallic"].default_value = 0.0; m.diffuse_color = (*rgb, 1)
+    if tex:
+        im = m.node_tree.nodes.new("ShaderNodeTexImage"); im.image = bpy.data.images.load(tex); im.image.pack()
+        im.image.colorspace_settings.name = "sRGB"; m.node_tree.links.new(im.outputs["Color"], b.inputs["Base Color"])
+    return m
+def cord_png():
+    """brown corduroy: soft raised wales, one per 8 px (the UVs put about 3 wales per cm round the collar)"""
+    from PIL import Image
+    path = os.path.join(os.path.dirname(os.path.abspath(OUT)), "corduroy.png")
+    base = (107, 74, 46); W = 32; img = Image.new("RGB", (W, 8), base); px = img.load()
+    for x in range(W):
+        t = (x % 8) / 8; k = 0.72 + 0.4 * math.sin(math.pi * t) ** 0.7
+        for y in range(8): px[x, y] = tuple(min(255, int(c * k)) for c in base)
+    img.save(path); return path
 
 CANVAS = make_mat("canvas", "#8a7448"); CANVAS2 = make_mat("canvas_band", "#7a6640")
-CORD = make_mat("corduroy", "#5a3e24"); PLACK = make_mat("placket", "#5e4e2e")
+CORD = make_mat("corduroy", "#6b4a2e", tex=cord_png()); PLACK = make_mat("placket", "#5e4e2e")
 POCK = make_mat("chest_pocket", "#7a6640"); FLAP = make_mat("pocket_flap", "#5e4e2e")
 
 ob = TOP.copy(); ob.data = TOP.data.copy(); ob.name = ob.data.name = "Top_canvas_jacket"
@@ -91,33 +104,94 @@ def slab(G, off, rowmats, edge):
 ZS = [1.455, 1.38, 1.28, 1.18, 1.08, 1.0, 0.95]
 G = [[hit_front(x, z) for x in (-0.013, 0.013)] for z in ZS]
 slab(G, 0.004, ["placket"] * (len(ZS) - 1), "placket")
-# chest pockets with flaps
+# chest pockets: true rectangles on a flat plane fitted to the chest (Cam: the cast-on pocket followed the
+# sweatshirt's bumps and came out jagged). The plane sits just in front of the most forward point under the
+# pocket, and the pocket's sides run back into the jacket, so it never floats or clips.
+def flat_box(x0, x1, z0, z1, flap, gap=0.004):
+    S = [hit_front(x0 + (x1 - x0) * i / 4, z0 + (z1 - z0) * k / 4) for i in range(5) for k in range(5)]
+    S = [(l, n) for l, n in S if l is not None]
+    n = sum((nn for _, nn in S), Vector()).normalized()
+    c = sum((l for l, _ in S), Vector()) / len(S)
+    d = max((l - c).dot(n) for l, _ in S) + gap
+    def on_plane(x, z):
+        l, _ = hit_front(x, z); return l - n * ((l - c).dot(n) - d)
+    zf = z1 - (z1 - z0) * flap
+    rows = [z1, zf, z0]
+    F = [[nv(on_plane(x, z)) for x in (x0, x1)] for z in rows]
+    B = [[nv(on_plane(x, z) - n * (d + 0.012)) for x in (x0, x1)] for z in rows]
+    for r, m in ((0, "pocket_flap"), (1, "chest_pocket")):
+        bm.faces.new((F[r][0], F[r][1], F[r + 1][1], F[r + 1][0])).material_index = MI[m]
+    ring = [(0, 0), (0, 1), (1, 1), (2, 1), (2, 0), (1, 0)]
+    for k in range(len(ring)):
+        (r0, c0), (r1, c1) = ring[k], ring[(k + 1) % len(ring)]
+        m = "pocket_flap" if max(r0, r1) <= 1 and min(r0, r1) == 0 else "chest_pocket"
+        bm.faces.new((F[r0][c0], F[r1][c1], B[r1][c1], B[r0][c0])).material_index = MI[m]
 for cx in (-0.075, 0.075):
-    xs = [cx - 0.036, cx - 0.012, cx + 0.012, cx + 0.036]
-    zs = [1.335, 1.318, 1.29, 1.255, 1.235]
-    G = [[hit_front(x, z) for x in xs] for z in zs]
-    slab(G, 0.006, ["pocket_flap", "chest_pocket", "chest_pocket", "chest_pocket"], "pocket_flap")
-# collar: the sweatshirt's neck rib becomes corduroy, and a fold-down band hugs the neckline just below it,
-# open at the front with the points coming a little down the chest
-for f in bm.faces:
-    c = f.calc_center_median()
-    if f.material_index == MI["canvas_band"] and c.z > 1.46 and abs(c.x) < 0.14:
-        f.material_index = MI["corduroy"]
-NECK = Vector((0, 0.02, 0))
-cols = [math.radians(a) for a in list(range(-16, -181, -15)) + list(range(179, 15, -15))]
-rows = [1.502, 1.488, 1.472]
-G = []
-for z in rows:
-    r = []
-    for a in cols:
-        l, n = hit_radial(NECK, a, z)
-        if l is None: l, n = Vector((0, 0, z)), Vector((0, 0, 1))
-        r.append((l, n))
-    G.append(r)
-for k in (0, len(cols) - 1):                       # collar points
-    l, n = G[-1][k]; G[-1][k] = (l + Vector((0, -0.006, -0.022)), n)
-    l, n = G[-2][k]; G[-2][k] = (l + Vector((0, -0.003, -0.01)), n)
-slab(G, 0.007, ["corduroy", "corduroy"], "corduroy")
+    flat_box(cx - 0.036, cx + 0.036, 1.235, 1.335, 0.25)
+
+# collar (Cam, 11 Dec 2026: made from scratch, brown corduroy). A modelled shirt-style collar, not cast onto the
+# jacket: a stand that rises 2.4 cm round the neck from the jacket's neckline, and a leaf that folds over it and
+# lies out and down 4.2 cm over the shoulders, open at the front where the leaf ends in two points. Every leaf point
+# is then held at least 6 mm above the jacket and every stand point clear of the neck, so nothing clips.
+# Corduroy: a striped texture whose wales run across the collar (UVs follow the collar round).
+HT = BVHTree.FromPolygons([v.co for v in bpy.data.objects["Head"].data.vertices],
+                          [tuple(p.vertices) for p in bpy.data.objects["Head"].data.polygons])
+RIB = [v.co for v in bm.verts if v.co.z > 1.49 and abs(v.co.x) < 0.2 and abs(v.co.y) < 0.2]
+NC = Vector((sum(p.x for p in RIB) / len(RIB), sum(p.y for p in RIB) / len(RIB), 0))
+def rib_at(a):
+    d = Vector((math.sin(a), -math.cos(a), 0))
+    sec = [p for p in RIB if (Vector((p.x, p.y, 0)) - NC).normalized().dot(d) > math.cos(math.radians(22))] or RIB
+    return max((Vector((p.x, p.y, 0)) - NC).dot(d) for p in sec), max(p.z for p in sec)
+ANG = [math.radians(a) for a in range(22, 339, 12)]
+RR = [rib_at(a) for a in ANG]
+rr = [r for r, _ in RR]; zz = [z for _, z in RR]
+for _ in range(4):                                   # a smooth neckline, no single sample sticks out
+    rr = [rr[0]] + [(rr[k - 1] + 2 * rr[k] + rr[k + 1]) / 4 for k in range(1, len(rr) - 1)] + [rr[-1]]
+    zz = [zz[0]] + [(zz[k - 1] + 2 * zz[k] + zz[k + 1]) / 4 for k in range(1, len(zz) - 1)] + [zz[-1]]
+def jacket_z(p):
+    loc, _, _, _ = T.ray_cast(p + Vector((0, 0, 0.25)), Vector((0, 0, -1)), 0.6)
+    return loc.z if loc else -9
+def clear_neck(p, d, gap=0.005):
+    loc, _, _, dist = HT.ray_cast(Vector((NC.x, NC.y, p.z)), d, 0.3)
+    r = (Vector((p.x, p.y, 0)) - NC).length
+    return p if loc is None or dist + gap <= r else Vector((NC.x, NC.y, p.z)) + d * (dist + gap)
+STAND, LEAF = 0.024, 0.042
+rows = {k: [] for k in ("sb", "st", "lm", "lo", "lo2")}
+n = len(ANG)
+for k, a in enumerate(ANG):
+    d = Vector((math.sin(a), -math.cos(a), 0)); r, z0 = rr[k] + 0.003, zz[k] - 0.004
+    end = 1.0 if k in (0, n - 1) else 0.0
+    sb = NC + d * r + Vector((0, 0, z0))
+    st = clear_neck(NC + d * (r - 0.004) + Vector((0, 0, z0 + STAND)), d)
+    lm = st + d * 0.016 + Vector((0, 0, -0.004))
+    lo = NC + d * (r + LEAF) + Vector((0, 0, z0 - 0.035 - 0.01 * end))   # drapes down; lifted back to the jacket below if needed
+    if end:                                          # the collar points reach forward and down the chest
+        lo += Vector((0, -0.012, -0.012))
+    for key, p in (("lm", lm), ("lo", lo)):
+        z = jacket_z(p)
+        if p.z < z + 0.006: p.z = z + 0.006
+    lo2 = lo - Vector((0, 0, 0.005))                 # the leaf's edge thickness
+    rows["sb"].append(sb); rows["st"].append(st); rows["lm"].append(lm); rows["lo"].append(lo); rows["lo2"].append(lo2)
+uvl = bm.loops.layers.uv.verify()
+V = {key: [nv(p) for p in pts] for key, pts in rows.items()}
+arc = [0.0]
+for k in range(1, n):
+    arc.append(arc[-1] + (rows["lo"][k] - rows["lo"][k - 1]).length)
+VCOORD = {"sb": 0.0, "st": 0.3, "lm": 0.55, "lo": 1.0, "lo2": 1.05}
+def quad(a, b, ka, kb):
+    """face between row a and row b, from column ka to kb; corduroy wales run across (u along the collar)"""
+    f = bm.faces.new((V[a][ka], V[a][kb], V[b][kb], V[b][ka])); f.material_index = MI["corduroy"]
+    for loop in f.loops:
+        for key, vs in V.items():
+            if loop.vert in vs:
+                kk = vs.index(loop.vert); loop[uvl].uv = (arc[kk] * 120.0, VCOORD[key]); break
+for k in range(n - 1):
+    quad("sb", "st", k, k + 1)       # stand
+    quad("st", "lm", k, k + 1)       # fold
+    quad("lm", "lo", k, k + 1)       # leaf
+    quad("lo", "lo2", k, k + 1)      # leaf edge
+for k in (0, n - 1):                 # close the two front ends
+    f = bm.faces.new((V["sb"][k], V["st"][k], V["lm"][k], V["lo"][k], V["lo2"][k])); f.material_index = MI["corduroy"]
 
 bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
 bm.to_mesh(me); bm.free()
