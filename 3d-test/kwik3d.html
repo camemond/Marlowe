@@ -30,8 +30,6 @@
 <div id="hover"></div>
 <div id="hud">
   <div class="row"><button id="leave" style="display:none">Leave</button><button id="run">Run</button><button id="lights" class="on">Lights</button></div>
-  <div class="row"><button id="rl" title="Rotate left">◀</button><button id="tu" title="Tilt up">▲</button><button id="rr" title="Rotate right">▶</button></div>
-  <div class="row"><button id="zo" title="Zoom out">−</button><button id="td" title="Tilt down">▼</button><button id="zi" title="Zoom in">+</button></div>
 </div>
 <div id="chat"><div></div><div></div><div></div><div></div></div>
 
@@ -735,7 +733,7 @@ const chatEl=[...document.querySelectorAll('#chat div')];
 const lines=[];function chat(t,cls=''){if(INIT.ui){try{parent.postMessage({marlowe3dChat:t},'*');}catch(e){}}lines.push([t,cls]);while(lines.length>4)lines.shift();chatEl.forEach((d,i)=>{const l=lines[i];d.textContent=l?l[0]:'';d.className=l?l[1]:'';});}
 if(INIT.ui)document.body.classList.add('ui');
 if(!INIT.ui)chat(INIT.embedded?'You step into the 3D test of Marlowe. Press Leave to go back.':'Welcome to Marlowe. This is a 3D test of the town.');
-if(!INIT.ui)chat('Click or tap to walk. Drag, ◀ ▶ or arrow keys turn the camera; ▲ ▼ tilt; pinch or scroll to zoom. R toggles run.');
+if(!INIT.ui)chat('Click or tap to walk. Drag or the arrow keys turn and tilt the camera; pinch or scroll to zoom. R toggles run.');
 
 /* ------------------------------------------------------------------ player + NPCs */
 const player={x:26,y:26,path:[],run:false,from:new THREE.Vector3(),to:[],t0:0,moving:false,face:0,target:null};
@@ -828,7 +826,7 @@ function hoverAt(cx,cy){const {obj}=pickAt(cx,cy);document.getElementById('hover
 const cam={yaw:Math.PI*.75,pitch:.72,dist:13,ty:new THREE.Vector3()};const hold={};
 function bindHold(id,k){const b=document.getElementById(id);const on=e=>{e.preventDefault();hold[k]=1;},off=()=>{hold[k]=0;};
   b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off);}
-for(const k of ['rl','rr','tu','td','zi','zo'])bindHold(k,k);
+for(const k of ['rl','rr','tu','td','zi','zo'])if(document.getElementById(k))bindHold(k,k);   /* the on-screen camera buttons were removed (Cam); drag, keys, pinch and wheel still work */
 const runB=document.getElementById('run');const setRun=v=>{player.run=v;runB.classList.toggle('on',v);};runB.onclick=()=>setRun(!player.run);
 const leaveB=document.getElementById('leave');function leave(){try{parent.postMessage({marlowe3d:'leave'},'*');}catch(e){}}
 if(INIT.embedded){leaveB.style.display='';leaveB.onclick=leave;addEventListener('keydown',e=>{if(e.key==='Escape')leave();});}
