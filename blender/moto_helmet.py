@@ -118,16 +118,12 @@ def ell_r(d):
 def streamline(p):
     """Flatter, narrower sides and a slightly longer tail: a sleeker sport profile.
     Applied to every helmet vertex (shell, visor and brass alike) so all parts stay fitted.
-    Cam, Dec 2026: the lower sides (jaw area) are brought in and flattened too: full effect from
-    8 cm below the shell centre down, fading out by the centre, so the upper sides stay as they were.
-    Jaw half width 142 -> 115 mm; the shell still clears the jaw by about 3 cm."""
+    (Cam, Dec 2026: tried flatter upper sides and a narrower jaw; went back to this.)"""
     d = p - C
     up = max(0.0, min(1.0, (d.z + 0.06) / 0.12))     # full effect from the cheeks up
-    jaw = max(0.0, min(1.0, -d.z / 0.08))            # full effect at the jaw and below
-    x = d.x * (1.0 - 0.075 * up)
-    x *= (1.0 - 0.15 * jaw) * (1.0 - 0.10 * jaw * min(1.0, abs(x) / EA) ** 4)
+    sx = 1.0 - 0.075 * up
     sy = 1.0 + (0.05 * up if d.y > 0 else 0.0)
-    return C + Vector((x, d.y * sy, d.z))
+    return C + Vector((d.x * sx, d.y * sy, d.z))
 
 # ---------------------------------------------------------------- shell grid
 N = 14

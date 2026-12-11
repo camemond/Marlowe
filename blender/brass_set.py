@@ -284,13 +284,14 @@ def build_carrier(EXTRA):
     def front_y(x, z):
         return face_y(-1, x, z)
     PX, PZ0, PZ1 = 0.118, Z_BOT + 0.004, 1.405
+    PLATE_OUT = 0.048                                # plate stands 48 mm off the carrier (Cam, Dec 2026: 11 -> 28 -> 48; front pouches move out with it)
     plate_rows = [PZ0, 1.262, 1.275, 1.333, 1.346, PZ1 - 0.012, PZ1]
     row_mat = ["brass", "brass_shadow", "brass", "brass_shadow", "brass", "brass_hi"]
 
     def make_plate(sgn, bottom_edge, low_rivet_z):
         out_y = Vector((0, sgn, 0))
         ext = max if sgn > 0 else min
-        row_y = [ext(face_y(sgn, x, z) for x in (-PX, 0.0, PX)) + sgn * 0.011 for z in plate_rows]
+        row_y = [ext(face_y(sgn, x, z) for x in (-PX, 0.0, PX)) + sgn * PLATE_OUT for z in plate_rows]
         for i in range(1, len(row_y) - 1):             # light smoothing keeps it flat-ish
             mid = (row_y[i - 1] + row_y[i + 1]) / 2
             row_y[i] = ext(row_y[i], mid)
@@ -301,7 +302,7 @@ def build_carrier(EXTRA):
             for c in range(1):
                 cm.face([grid[r][c], grid[r][c + 1], grid[r + 1][c + 1], grid[r + 1][c]], row_mat[r], out=out_y, flat=True)
         def inward(i):                                 # edge runs back into the carrier
-            p = cm.v[i]; return cm.vert((p.x, p.y - sgn * 0.04, p.z))
+            p = cm.v[i]; return cm.vert((p.x, p.y - sgn * (PLATE_OUT + 0.029), p.z))
         edges = [(grid[-1], Vector((0, 0, 1)))]
         if bottom_edge:
             edges.append((grid[0], Vector((0, 0, -1))))
