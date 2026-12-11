@@ -2640,12 +2640,45 @@ function enterKitchen(){if(wenLocked()){crookTalk();return;}instOut=[7,18];if(lv
  else dialog([{who:'wen',text:'Tub. Board. Box. Go.'}]);}
 function leaveKitchen(){const w=countItem('wfish')+countItem('gfish');removeItem('wfish',99);removeItem('gfish',99);action=null;interact=null;if(w)chat('You leave the kitchen fish behind.');renderInv();const lt=objs.length;enterInst('lantern',[7,18],[21,15]);}
 function kStart(o,type,msg){action={type,o,timer:2,started:false,msg};player.path=[];interact=null;markObj(o);}
-function kTick(){const a=action,o=a.o;if(!nearRectAt(o,player.tx,player.ty)){const p=bfsTo(player.tx,player.ty,(x,y)=>nearRectAt(o,x,y));if(!p){action=null;return;}player.path=p;return;}player.path=[];if(jobTick(a)||jobTick2(a))return;
- if(!a.started){a.started=true;if(a.type==='kgrab'&&freeSlots()<1){chat('Your hands are full.');action=null;return;}if(a.type==='kgut'&&!countItem('wfish')){chat('You have no fish to gut. Grab some from the tub.');action=null;return;}if(a.type==='kbox'&&!countItem('gfish')){chat('You have no gutted fish to box.');action=null;return;}chat(a.msg);}
- if(--a.timer>0)return;
- if(a.type==='kgrab'){a.timer=2;addItem('wfish',1);renderInv();if(freeSlots()<1){chat('Your hands are full. Take them to the cutting board.');action=null;}}
- else if(a.type==='kgut'){a.timer=4;removeItem('wfish',1);addItem('gfish',1);addXp('cooking',16);renderInv();if(!countItem('wfish')){chat('You have gutted every fish. Box them up.');action=null;}}
- else if(a.type==='kbox'){const n=countItem('gfish');removeItem('gfish',n);if(n)fenceJob(2);boxFill=(boxFill+n)%60;addXp('cooking',n*3);const tot=slipCarry+n,sl=Math.floor(tot/2);slipCarry=tot%2;if(sl){if(!countItem('slip')&&freeSlots()<1)slipCarry+=sl*2;else{addItem('slip',sl);chat('You box '+n+' fish. Mr. Wen leaves '+sl+' order slips on the counter.');}}else chat('You box '+n+' fish.');renderInv();save();action=null;}}
+/* ---------- Jobs (code review, Dec 2026) ----------
+   Every job is the same loop: take items until your arms are full, work them one at a time for XP,
+   then hand them in. Take and work steps are rows in JOBT; jobStep runs them. Hand-ins pay one token
+   per N pieces through payN (the leftover is kept in that job's carry counter and saved).
+   take: item id or function giving one; full/fullStart: chat lines when the pack fills / is already full.
+   work: use (item id), make (item id or function of the used id), xp [skill, amount], after() extra effects,
+   none: chat when there is nothing to work, done: chat when the last one is worked, save: save when done. */
+const payN=(carry,n,every)=>[Math.floor((carry+n)/every),(carry+n)%every];
+const JOBT=Object.assign(Object.create(null),{
+ kgrab:{take:'wfish',fullStart:'Your hands are full.',full:'Your hands are full. Take them to the cutting board.',quiet:1},
+ krpick:{take:()=>Math.random()<.5?'rbottle':'rcan',fullStart:'Your arms are full.',full:'Your arms are full. Feed the machines.'},
+ kspick:{take:'jscrap',fullStart:'Your arms are full.',full:'Your arms are full. Take the scrap back to Manny.'},
+ kfpick:{take:()=>BROKEN[Math.floor(Math.random()*3)],fullStart:'Your arms are full.',full:'Your arms are full. Take them to the repair bench.'},
+ kcpick:{take:'tcloth',fullStart:'Your arms are full.',full:'Your arms are full. Take them to the sewing table.'},
+ kgut:{use:'wfish',make:'gfish',xp:['cooking',16],none:'You have no fish to gut. Grab some from the tub.',done:'You have gutted every fish. Box them up.',quiet:1},
+ krbot:{use:'rbottle',xp:['scav',22],after:()=>{fenceJob(4);const[p,c]=payN(rcarry,1,2);rcarry=c;if(p)addItem('kslip',p);},none:'You have no bottles. Grab some from the pile.',done:'The machine takes the last bottle.',save:1},
+ krcan:{use:'rcan',xp:['scav',22],after:()=>{fenceJob(4);const[p,c]=payN(rcarry,1,2);rcarry=c;if(p)addItem('kslip',p);},none:'You have no cans. Grab some from the pile.',done:'The machine takes the last can.',save:1},
+ kssort:{use:'jscrap',xp:['salvage',24],after:()=>{if(Math.random()<.25){let r=Math.random()*100,f=FINDS[0][0];for(const[id,w]of FINDS){if(r<w){f=id;break;}r-=w;}addItem(f,1);chat('You find '+(ITEMS[f].name.match(/^[aeiou]/i)?'an ':'a ')+ITEMS[f].name.toLowerCase()+' in the scrap.');}},none:'You have no scrap to sort. Fill your arms at the scrap yard.',done:'You have sorted all your scrap.',save:1},
+ kffix:{use:()=>BROKEN.find(b=>countItem(b)),make:id=>FIXOF[id],xp:['fab',17],has:()=>hasBroken(),none:'You have nothing to repair.',done:'Everything works again. Put it on the repaired shelf.',save:1},
+ kcsew:{use:'tcloth',make:'mcloth',xp:['craft',17],none:'You have nothing to mend.',done:'Everything is mended. Hang it on the mended rack.',save:1},
+ kbox:{handin:()=>{const n=countItem('gfish');removeItem('gfish',n);if(n)fenceJob(2);boxFill=(boxFill+n)%60;addXp('cooking',n*3);const[sl,c]=payN(slipCarry,n,2);slipCarry=c;if(sl){if(!countItem('slip')&&freeSlots()<1)slipCarry+=sl*2;else{addItem('slip',sl);chat('You box '+n+' fish. Mr. Wen leaves '+sl+' order slips on the counter.');}}else chat('You box '+n+' fish.');renderInv();save();},need:'gfish',none:'You have no gutted fish to box.'}});
+function jobStep(a){const J=JOBT[a.type];if(!J)return false;const val=v=>typeof v==='function'?v():v,has=()=>J.has?J.has():countItem(val(J.use))>0;
+ if(!a.started){a.started=true;
+  if(J.take&&freeSlots()<1){chat(J.fullStart);action=null;return true;}
+  if(J.use&&!has()){chat(J.none);action=null;return true;}
+  if(J.need&&!countItem(J.need)){chat(J.none);action=null;return true;}
+  chat(a.msg);}
+ if(--a.timer>0)return true;
+ if(J.handin){J.handin();action=null;return true;}
+ if(!J.quiet)player.punch=performance.now();
+ if(J.take){a.timer=2;addItem(val(J.take),1);renderInv();if(freeSlots()<1){chat(J.full);action=null;}return true;}
+ a.timer=4;const id=val(J.use);removeItem(id,1);if(J.make)addItem(typeof J.make==='function'?J.make(id):J.make,1);addXp(J.xp[0],J.xp[1]);if(J.after)J.after();renderInv();
+ if(!has()){chat(J.done);action=null;if(J.save)save();}return true;}
+/* Morgue steps keep their own timing: 3 ticks to take a body, 8 to cremate. */
+function morgueTick(a){const t=a.type;if(t!=='kmtake'&&t!=='kmburn')return false;if(!a.started){a.started=true;a.timer=t==='kmtake'?3:8;chat(a.msg);}if(--a.timer>0){if(a.timer%2)player.punch=performance.now();return true;}
+ if(t==='kmtake'){addItem('body',1);chat('You lift the body onto your shoulder.');}else{removeItem('body',1);addItem('urn',1);addXp('nerve',35);chat('The retort roars, then dies down. You sweep the ashes into an urn.');}renderInv();action=null;return true;}
+function kTick(){const a=action,o=a.o;if(!nearRectAt(o,player.tx,player.ty)){const p=bfsTo(player.tx,player.ty,(x,y)=>nearRectAt(o,x,y));if(!p){action=null;return;}player.path=p;return;}player.path=[];
+ if(graveTick(a)||morgueTick(a)||jobStep(a))return;
+ if(!a.started){a.started=true;chat(a.msg);}--a.timer;}
 function wenAct(o,sub){if(o.stand)walkTo(o.stand[0],o.stand[1]);else walkTo(o.x1,o.y1);interact={o,act:'wen',sub};markObj(o);}
 function openSell(force){if(!force&&wenLocked()){crookTalk();return;}closePanes();renderSell();sellEl.classList.add('open');setTab('inv');chat('Mr. Wen: Fish. Show me.');}
 document.getElementById('sellx').onclick=()=>sellEl.classList.remove('open');
@@ -2763,18 +2796,6 @@ function jobStart(o){const t=o.type;
  if(t==='spile'){if(lvl('salvage')<20){reqPop("You need a Salvage level of 20 to work Manny's scrap pile.");return;}if(!sjob){chat("This is Manny's yard. Talk to Manny at Lucky Pawn about work first.");return;}kStart(o,'kspick','You start pulling scrap off the pile.');return;}
  if(t==='stable'){kStart(o,'kssort','You start sorting through the scrap.');return;}
  if(t==='fcrate'){const f=inv.map((s,i)=>s&&ITEMS[s.id].find?i:-1).filter(i=>i>=0);if(!f.length){chat('You have no finds to hand in. Sort some scrap first.');return;}let tk=0,n=f.length;fenceJob(8);for(const i of f){tk+=ITEMS[inv[i].id].find;inv[i]=null;}addItem('pticket',tk);addXp('salvage',n*16);renderInv();save();chat('Manny looks over '+n+' find'+(n>1?'s':'')+' and writes you '+tk+' pawn ticket'+(tk>1?'s':'')+'.');return;}}
-function jobTick(a){const t=a.type;
- if(!a.started){a.started=true;
-  if((t==='krpick'||t==='kspick')&&freeSlots()<1){chat('Your arms are full.');action=null;return true;}
-  if(t==='krbot'&&!countItem('rbottle')){chat('You have no bottles. Grab some from the pile.');action=null;return true;}
-  if(t==='krcan'&&!countItem('rcan')){chat('You have no cans. Grab some from the pile.');action=null;return true;}
-  if(t==='kssort'&&!countItem('jscrap')){chat('You have no scrap to sort. Fill your arms at the scrap yard.');action=null;return true;}
-  chat(a.msg);}
- if(--a.timer>0)return true;
- if(t==='krpick'||t==='kspick'){a.timer=2;addItem(t==='kspick'?'jscrap':(Math.random()<.5?'rbottle':'rcan'),1);renderInv();player.punch=performance.now();if(freeSlots()<1){chat(t==='kspick'?'Your arms are full. Take the scrap back to Manny.':'Your arms are full. Feed the machines.');action=null;}return true;}
- if(t==='krbot'||t==='krcan'){a.timer=4;const id=t==='krbot'?'rbottle':'rcan';removeItem(id,1);addXp('scav',22);rcarry++;fenceJob(4);if(rcarry>=2){rcarry-=2;addItem('kslip',1);}renderInv();player.punch=performance.now();if(!countItem(id)){chat(t==='krbot'?'The machine takes the last bottle.':'The machine takes the last can.');action=null;save();}return true;}
- if(t==='kssort'){a.timer=4;removeItem('jscrap',1);addXp('salvage',24);if(Math.random()<.25){let r=Math.random()*100,f=FINDS[0][0];for(const[id,w]of FINDS){if(r<w){f=id;break;}r-=w;}{addItem(f,1);chat('You find '+(ITEMS[f].name.match(/^[aeiou]/i)?'an ':'a ')+ITEMS[f].name.toLowerCase()+' in the scrap.');}}renderInv();player.punch=performance.now();if(!countItem('jscrap')){chat('You have sorted all your scrap.');action=null;save();}return true;}
- return false;}
 
 /* ---------- repair job (Fabrication) and mending job (Crafting) ---------- */
 let mjob=false,cremDone=0,mcarry=0;
@@ -2798,23 +2819,14 @@ function hasBroken(){return countAny(BROKEN)>0;}
 function jobStart2(o){const t=o.type;
  if(t==='rcrate'){if(lvl('fab')<20){reqPop('You need a Fabrication level of 20 for repair work. You will also need a hammer.');return true;}if(!fjob){chat('These belong to Manny. Ask him for repair work first.');return true;}kStart(o,'kfpick','You start pulling broken goods out of the crate.');return true;}
  if(t==='workbench'&&!o.make&&hasBroken()){if(!countItem('hammer')){reqPop('You need a hammer to repair these. Lucky Pawn sells them.');return true;}kStart(o,'kffix','You start repairing the broken goods.');return true;}
- if(t==='dshelf'){const n=countAny(['yradio','ylamp','ytoast']);if(!n){chat('You have nothing repaired to put on the shelf.');return true;}for(const id of['yradio','ylamp','ytoast'])removeItem(id,99);fenceJob(16);addXp('fab',n*3);const tot=fcarry+n,tk=Math.floor(tot/2);fcarry=tot%2;if(tk)addItem('pticket',tk);renderInv();save();chat('You shelve '+n+' repaired item'+(n>1?'s':'')+'.'+(tk?' Manny writes you '+tk+' pawn ticket'+(tk>1?'s':'')+'.':''));return true;}
+ if(t==='dshelf'){const n=countAny(['yradio','ylamp','ytoast']);if(!n){chat('You have nothing repaired to put on the shelf.');return true;}for(const id of['yradio','ylamp','ytoast'])removeItem(id,99);fenceJob(16);addXp('fab',n*3);const[tk,fc2]=payN(fcarry,n,2);fcarry=fc2;if(tk)addItem('pticket',tk);renderInv();save();chat('You shelve '+n+' repaired item'+(n>1?'s':'')+'.'+(tk?' Manny writes you '+tk+' pawn ticket'+(tk>1?'s':'')+'.':''));return true;}
  if(t==='dbag'){if(lvl('craft')<20){reqPop('You need a Crafting level of 20 to mend for Ida. You will also need a needle.');return true;}if(!cjob){deeWork();return true;}kStart(o,'kcpick','You start pulling torn clothes out of the bags.');return true;}
  if(t==='sewm'){if(!countItem('tcloth')){chat('You have nothing to mend. Take some torn clothes from the donation bags.');return true;}if(!countItem('needle')){reqPop('You need a needle to mend clothes. Lucky Pawn sells them. Ida supplies the thread.');return true;}kStart(o,'kcsew','You start mending the clothes.');return true;}
- if(t==='mrack'){const n=countItem('mcloth');if(!n){chat('You have nothing mended to hang up.');return true;}removeItem('mcloth',n);fenceJob(32);addXp('craft',n*3);const tot=ccarry+n,tg=Math.floor(tot/2);ccarry=tot%2;if(tg)addItem('ttag',tg);renderInv();save();chat('You hang up '+n+' mended piece'+(n>1?'s':'')+'.'+(tg?' Ida writes you '+tg+' consignment tag'+(tg>1?'s':'')+'.':''));return true;}
+ if(t==='mrack'){const n=countItem('mcloth');if(!n){chat('You have nothing mended to hang up.');return true;}removeItem('mcloth',n);fenceJob(32);addXp('craft',n*3);const[tg,cc2]=payN(ccarry,n,2);ccarry=cc2;if(tg)addItem('ttag',tg);renderInv();save();chat('You hang up '+n+' mended piece'+(n>1?'s':'')+'.'+(tg?' Ida writes you '+tg+' consignment tag'+(tg>1?'s':'')+'.':''));return true;}
  if(t==='mdrawers'){if(lvl('nerve')<20){reqPop('You need a Nerve level of 20 to work at the morgue.');return true;}if(!mjob){chat('Ellis keeps the drawers locked. Ask him for work first.');return true;}if(countItem('body')||countItem('urn')){chat('One at a time. Finish with this one first.');return true;}if(freeSlots()<1){chat("You don't have enough inventory space.");return true;}kStart(o,'kmtake','You open a drawer and slide out the tray.');return true;}
  if(t==='retort'){if(!countItem('body')){chat(mjob?'The retort is empty. Bring someone from the cold drawers.':'The retort is warm. Ellis would not want you touching it.');return true;}kStart(o,'kmburn','You load the retort and close the steel door.');return true;}
- if(t==='urnshelf'){if(!countItem('urn')){chat('You have no urn to put on the shelf.');return true;}removeItem('urn',1);addXp('nerve',10);cremDone++;mcarry++;renderInv();if(mcarry>=3){mcarry=0;addItem('cash',12);chat('You set the urn on the shelf. Ellis counts the row and pays you $12.');}else chat('You set the urn on the shelf with the others.');save();return true;}
+ if(t==='urnshelf'){if(!countItem('urn')){chat('You have no urn to put on the shelf.');return true;}removeItem('urn',1);addXp('nerve',10);cremDone++;const[mp,mc2]=payN(mcarry,1,3);mcarry=mc2;renderInv();if(mp){addItem('cash',12);chat('You set the urn on the shelf. Ellis counts the row and pays you $12.');}else chat('You set the urn on the shelf with the others.');save();return true;}
  return false;}
-function jobTick2(a){const t=a.type;if(graveTick(a))return true;if(t==='kmtake'||t==='kmburn'){if(!a.started){a.started=true;a.timer=t==='kmtake'?3:8;chat(a.msg);}if(--a.timer>0){if(a.timer%2)player.punch=performance.now();return true;}
-  if(t==='kmtake'){addItem('body',1);chat('You lift the body onto your shoulder.');}else{removeItem('body',1);addItem('urn',1);addXp('nerve',35);chat('The retort roars, then dies down. You sweep the ashes into an urn.');}renderInv();action=null;return true;}
- if(!['kfpick','kffix','kcpick','kcsew'].includes(t))return false;
- if(!a.started){a.started=true;if((t==='kfpick'||t==='kcpick')&&freeSlots()<1){chat('Your arms are full.');action=null;return true;}if(t==='kffix'&&!hasBroken()){chat('You have nothing to repair.');action=null;return true;}if(t==='kcsew'&&!countItem('tcloth')){chat('You have nothing to mend.');action=null;return true;}chat(a.msg);}
- if(--a.timer>0)return true;player.punch=performance.now();
- if(t==='kfpick'||t==='kcpick'){a.timer=2;addItem(t==='kfpick'?BROKEN[Math.floor(Math.random()*3)]:'tcloth',1);renderInv();if(freeSlots()<1){chat(t==='kfpick'?'Your arms are full. Take them to the repair bench.':'Your arms are full. Take them to the sewing table.');action=null;}return true;}
- if(t==='kffix'){a.timer=4;const id=BROKEN.find(b=>countItem(b));removeItem(id,1);addItem(FIXOF[id],1);addXp('fab',17);renderInv();if(!hasBroken()){chat('Everything works again. Put it on the repaired shelf.');action=null;save();}return true;}
- if(t==='kcsew'){a.timer=4;removeItem('tcloth',1);addItem('mcloth',1);addXp('craft',17);renderInv();if(!countItem('tcloth')){chat('Everything is mended. Hang it on the mended rack.');action=null;save();}return true;}
- return true;}
 function buryRemains(i){const s=inv[i];if(!s||!ITEMS[s.id].bury)return;if(scene!=='world'){chat('You need to be outside to bury these.');return;}const ty=tile[player.ty*N+XO+player.tx];if(ty!==GRASS&&ty!==DIRT&&ty!==SOIL){chat('The ground is too hard here. Find some grass or dirt.');return;}inv[i]=null;player.punch=performance.now();addXp('nerve',ITEMS[s.id].bury);if(!storyBury())chat('You bury the '+ITEMS[s.id].name.toLowerCase()+' and kick dirt over the spot.');renderInv();save();}
 function valueMsg(id){const it=ITEMS[id];if(it.job)return it.name+': this belongs to a job. Manny will not buy it.';if(it.story)return it.name+': this belongs to a storyline. Manny will not buy it.';const m=Math.floor(it.value*SHOPS.pawn.rate);let t=m>0?it.name+': Manny will pay $'+m+'.':it.name+': Manny will not pay anything for this.';if(it.fish&&it.value)t+=' Mr. Wen pays $'+Math.floor(it.value*.5)+' for fresh fish.';return t;}
 
@@ -3069,7 +3081,7 @@ function keeperTalk(){const K=t=>({who:'keeper',text:t}),U=story.unm,s=U.st;
  if(s===3){dialog([K("You're the one Sister Ruth phoned about."),K("Back row, by the path. Last plot the parish owns. It's his now."),K("I'd dig it myself. Thirty years, I dug every grave in here. Back went in March. Can't lift a shovel past my knees."),{who:'narr',text:'He hands you a shovel. The handle is worn pale where his hands went.'},K("Six feet, square corners. Don't dig it like a ditch. I've staked it out for you.")],()=>{giveOrDrop('shovel',1);U.st=4;U.h.d=0;stChange();});return;}
  if(s<10){if(!owned('shovel')&&(s===4||s===7)){dialog([K("Lost it already? Here. That's the spare.")],()=>giveOrDrop('shovel',1));return;}
   dialog([K(s===4?'Six feet, square corners. Take your time.':s===5?"That'll hold him. Go and fetch your friend.":s===6?'Lower him gentle. Use the ropes, not your hands.':s===7?'Fill it back in. Tamp it every foot, or it sinks come spring.':s===8?'Somebody ought to say something over him. Not me.':"Your friend's here. Go on.")]);return;}
- if(gjob&&gdig>=3){gdone++;gpay++;gmound[gplot]=performance.now()+180000;let m='Walt looks down the hole. '+pickLine(["'Square enough.'","'That'll do.'","'Good corners.'"]);if(gpay>=3){gpay=0;addItem('cash',8);m+=' He pays you $8.';}gPick();graveVis();chat(m+' He stakes out another plot.');renderInv();save();return;}
+ if(gjob&&gdig>=3){gdone++;const[gp2,gc2]=payN(gpay,1,3);gpay=gc2;gmound[gplot]=performance.now()+180000;let m='Walt looks down the hole. '+pickLine(["'Square enough.'","'That'll do.'","'Good corners.'"]);if(gp2){addItem('cash',8);m+=' He pays you $8.';}gPick();graveVis();chat(m+' He stakes out another plot.');renderInv();save();return;}
  if(gjob){if(!owned('shovel')){dialog([K("Here. Don't lose this one.")],()=>giveOrDrop('shovel',1));return;}dialog([K(pickLine(["Plot's staked. Six feet, square corners.","Service is this afternoon. Dig it right.","Stakes are in. Get to it."]))]);return;}
  dialog([K(pickLine(['Back still hurts. Thanks for asking.','You came back.'])),{who:'you',opts:[['Do you have any work?',()=>{if(lvl('nerve')<10){dialog([K('Grave work takes a certain nerve. Come back at Nerve 10.')]);return;}gjob=true;gPick();if(!owned('shovel'))giveOrDrop('shovel',1);graveVis();save();dialog([K("Always. People don't stop dying because my back went."),K("I stake a plot, you dig it. Six feet, square corners. Come tell me when it's done and I'll look it over."),K("Every third grave, the parish pays eight dollars. It's not much. It never was.")]);}],['Just looking.',()=>{}]]}]);}
 const sayL=t=>({who:'lenny',text:t});

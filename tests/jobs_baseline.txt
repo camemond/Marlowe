@@ -1,1 +1,1 @@
-b197d8937ab1 jobs log, BUILD 0.132 after batch 3 (01fe9e7)
+9914e781dd83 jobs log after batch 4 (job system; morgue 3/8 ticks and graves 8 per stage as written)

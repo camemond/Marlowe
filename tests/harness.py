@@ -237,6 +237,10 @@ def run():
         check("Manny's own stock is still unlimited", shopr[2] == 10, str(shopr))
         g.q("slipCarry=1;save();"); g.reload()
         check('half a kitchen order slip is saved', g.q('slipCarry') == 1)
+        gut = g.q("""(()=>{const keep=inv.slice();for(let i=0;i<inv.length;i++)inv[i]=null;const b=objs.find(o=>o.type==='board');
+          for(let y=b.y1-2;y<=b.y2+2;y++)for(let x=b.x1-2;x<=b.x2+2;x++)if(!block[y*N+XO+x]&&nearRectAt(b,x,y)){player.tx=x;player.ty=y;}
+          const x0=xp.cooking;kStart(b,'kgut','');let n=0;while(action&&n<50){gameTick();n++;}const r=[countItem('gfish'),xp.cooking-x0];for(let i=0;i<inv.length;i++)inv[i]=keep[i];return r;})()""")
+        check('gutting with no fish gives nothing', gut == [0, 0], str(gut))
         g.q("inv[27]={id:'cash',n:4242};")
         g.page.evaluate("window.dispatchEvent(new Event('pagehide'))")
         check('closing the page saves', '4242' in (g.q('localStorage.getItem(SAVE)') or ''))
