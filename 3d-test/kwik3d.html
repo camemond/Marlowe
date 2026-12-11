@@ -762,7 +762,8 @@ function applyLook(root,L,eq){if(!L)return;const head=eq&&eq.head;
   const C={hair:h,hair_2side:h,brow:shc(h,.68),buzz:mixc(sk,h,.55),stubble:mixc(sk,h,.45),beard:mixc(b,shc(b,.55),.35),beard_stubble:mixc(sk,b,.42),
     beard_mouth:mixc(mixc(b,shc(b,.55),.35),'#1a100c',.55),skin:sk,lip:mixc(sk,'#2e1814',.7),hoodie:top,hoodie_rib:shc(top,.84),jeans:leg,jeans_seam:shc(leg,.82),
     shoe:sh,laces:shc(sh,.86),sole:sh==='#e8e4dc'?'#8e8a84':shc(sh,.6)};
-  root.traverse(o=>{if(o.name.startsWith('Hair_'))o.visible=o.name===hairN;else if(o.name.startsWith('Beard_'))o.visible=o.name===beardN;
+  const on=(n,k)=>!!k&&(n===k||n.startsWith(k+'_'));/* a mesh with 2+ materials loads as a group with children named Hair_x_1, Hair_x_2 */
+  root.traverse(o=>{if(o.name.startsWith('Hair_'))o.visible=on(o.name,hairN);else if(o.name.startsWith('Beard_'))o.visible=on(o.name,beardN);
     if(o.isMesh){for(const m of [].concat(o.material)){const n=(m.name||'').split('.')[0];if(C[n])m.color.set(C[n]);}}});}
 function applyEquip(root,eq){const show=new Set(),hide=new Set();for(const id of Object.values(eq||{})){if(!id)continue;(EQ3D[id]||[]).forEach(n=>show.add(n));(EQ_REPL[id]||[]).forEach(n=>hide.add(n));}
   root.traverse(o=>{if(ITEM_MESH.has(o.name))o.visible=show.has(o.name);else if(['Top_hoodie','Bottom_jeans','Hands'].includes(o.name))o.visible=!hide.has(o.name);});}
