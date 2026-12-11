@@ -156,7 +156,7 @@ def add_bits(ob, parts):
             top = nv(loc + n * 0.0035)
             for i in range(6): bm.faces.new((ring[i], ring[(i + 1) % 6], top)).material_index = mi
         elif kind == "placket":                        # the overlapping front band the snaps sit on (x = half width)
-            zs = [1.30, 1.24, 1.16, 1.08, 1.0, HEM + 0.004]
+            zs = [1.30 - 0.02 * k for k in range(int((1.30 - HEM) / 0.02))] + [HEM + 0.004]   # every 2 cm, so the band follows the vest's curve over the pocket (rows 8 cm apart cut inside it)
             G = [[hit(dx, zz) for dx in (-x, x)] for zz in zs]
             out = [[nv(l + nn * 0.003) for l, nn in row] for row in G]
             base = [[nv(l - nn * 0.002) for l, nn in row] for row in G]
@@ -218,8 +218,10 @@ def unclip(ob, rounds=4):
             tv = [hv[k] for k in TORSO_I]
             for i in TORSO_I:
                 p = hv[i]
-                sl = [q for q in tv if abs(q.z - p.z) < 0.03]
-                ax = Vector((sum(q.x for q in sl) / len(sl), sum(q.y for q in sl) / len(sl), p.z))
+                sl = [q for q in tv if abs(q.z - p.z) < 0.05]
+                # the body's centre at this height: the middle of the slice's extent (an average of its points was
+                # pulled to the front where the pocket edge crowds the slice, and gave false contacts there)
+                ax = Vector(((min(q.x for q in sl) + max(q.x for q in sl)) / 2, (min(q.y for q in sl) + max(q.y for q in sl)) / 2, p.z))
                 d = p - ax; L = d.length
                 if L < 1e-4: continue
                 hit = T.ray_cast(ax, d / L, L + 0.003)           # the vest crossed before (or within 3 mm past) this point
@@ -227,8 +229,8 @@ def unclip(ob, rounds=4):
                 pen = L + 0.003 - hit[3]
                 if pen > 0.02: continue                        # the vest isn't over this point (armhole, V, open front)
                 hits += 1; worst = max(worst, pen)
-                for (co, vi, dd) in kd.find_range(TOP.data.vertices[i].co, 0.035):
-                    w = pen * (1 - dd / 0.035)
+                for (co, vi, dd) in kd.find_range(TOP.data.vertices[i].co, 0.05):   # 5 cm (was 3.5; after the slimmer hips the
+                    w = pen * (1 - dd / 0.05)                                    # vest's nearest point to the pocket edge was further off)
                     push[vi] = max(push.get(vi, 0), w)
         print(f"{ob.name} clip round {rnd}: {hits} contacts, worst {worst*1000:.1f} mm")
         if not hits: break
