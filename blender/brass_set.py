@@ -540,25 +540,39 @@ bind(legs, src_name="Bottom_jeans")
 
 # ================================================================ BRASS KNUCKLES (right hand)
 km = MB(["brass", "brass_shadow", "brass_hi"])
-# outline seen from above (x along the arm, y across the knuckle row), left-hand coords
-outline = [(0.822, -0.06), (0.862, -0.056),
-           (0.874, -0.039), (0.865, -0.026), (0.876, -0.013), (0.866, 0.0),
-           (0.876, 0.013), (0.865, 0.026), (0.874, 0.039),
-           (0.862, 0.056), (0.822, 0.06)]
-Z0, Z1 = 1.369, 1.401
-YC = -0.004
-sx = -1                                            # right hand
-lo = [km.vert((sx * x, y + YC, Z0)) for x, y in outline]
-hi = [km.vert((sx * x, y + YC, Z1)) for x, y in outline]
-n = len(outline)
-cen = Vector((sx * 0.83, YC, (Z0 + Z1) / 2))
-for k in range(n):
-    k2 = (k + 1) % n
-    mid = (km.v[lo[k]] + km.v[lo[k2]]) / 2
-    mat = "brass" if 1 <= k <= 8 else "brass_shadow"
-    km.face([lo[k], lo[k2], hi[k2], hi[k]], mat, out=Vector((mid.x - cen.x, mid.y - cen.y, 0)))
-km.face(hi, "brass_hi", out=Vector((0, 0, 1)))
-km.face(lo, "brass_shadow", out=Vector((0, 0, -1)))
+# Rebuilt on the final hand (Cam, 11 Dec 2026; the old outline was fitted to the earlier hand and ended up under the fist).
+# In the rest pose the right fist points along -x; its curled fingers make a flat front from y -0.018 to 0.040
+# (the thumb is further toward -y). The duster is a curved slab laid on that front: each point is found by a ray
+# along +x onto the hand, the inner face sits 2.5 mm off it, the outer face 8 mm further out with a raised bump
+# over each of the four fingers.
+HAND_T = BVHTree.FromPolygons([bpy.data.objects["Hands"].matrix_world @ v.co for v in bpy.data.objects["Hands"].data.vertices],
+                              [tuple(p.vertices) for p in bpy.data.objects["Hands"].data.polygons])
+KY = [-0.018 + 0.058 * k / 12 for k in range(13)]
+KZ = [1.381, 1.396, 1.410]
+FING = [-0.011, 0.004, 0.019, 0.033]              # finger centres across the fist
+def fist_x(y, z):
+    loc = HAND_T.ray_cast(Vector((-1.0, y, z)), Vector((1, 0, 0)), 0.5)[0]
+    return loc.x if loc else -0.84
+inner, outer = [], []
+for z in KZ:
+    ri, ro = [], []
+    for y in KY:
+        x = fist_x(y, z)
+        bump = max(0.0, 1 - min(abs(y - f) for f in FING) / 0.0065) ** 2 * (1 if z == KZ[1] else 0.55)
+        ri.append(km.vert((x - 0.0025, y, z)))
+        ro.append(km.vert((x - 0.0105 - 0.004 * bump, y, z)))
+    inner.append(ri); outer.append(ro)
+NY = len(KY)
+for r in range(len(KZ) - 1):
+    for c in range(NY - 1):
+        km.face([outer[r][c], outer[r][c + 1], outer[r + 1][c + 1], outer[r + 1][c]], "brass" if r == 0 else "brass_hi", out=Vector((-1, 0, 0)))
+        km.face([inner[r][c], inner[r][c + 1], inner[r + 1][c + 1], inner[r + 1][c]], "brass_shadow", out=Vector((1, 0, 0)))
+for c in range(NY - 1):                            # top and bottom edges
+    km.face([outer[-1][c], outer[-1][c + 1], inner[-1][c + 1], inner[-1][c]], "brass_hi", out=Vector((0, 0, 1)))
+    km.face([outer[0][c], outer[0][c + 1], inner[0][c + 1], inner[0][c]], "brass_shadow", out=Vector((0, 0, -1)))
+for c, sgn in ((0, -1), (NY - 1, 1)):              # the two ends
+    for r in range(len(KZ) - 1):
+        km.face([outer[r][c], outer[r + 1][c], inner[r + 1][c], inner[r][c]], "brass_shadow", out=Vector((0, sgn, 0)))
 knuckles = km.build("Brass_knuckles", sharp_deg=50)
 bind(knuckles, bone="hand.R")
 
