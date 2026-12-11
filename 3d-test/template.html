@@ -1001,6 +1001,8 @@ const EQ3D={moto:['Motorcycle_helmet'],mh_tin:['Tin_plated_helmet'],mh_alu:['Alu
   mlg_cargo:['Pants_cargo'],mlg_rip:['Pants_ripstop'],mlg_dk:['Pants_dk'],mlg_pad:['Pants_padded'],lgloves:['Gloves_marksman'],knuckles:['Brass_knuckles'],wvest:['Vest_worn'],vest:['Vest_leather'],jacket:['Top_padded_jacket'],mask:['Ski_mask']};
 const EQ_REPL={cjacket:['Top_hoodie'],jacket:['Top_hoodie'],mlg_cargo:['Bottom_jeans'],mlg_rip:['Bottom_jeans'],mlg_dk:['Bottom_jeans'],mlg_pad:['Bottom_jeans'],lgloves:['Hands']};
 const ITEM_MESH=new Set(Object.values(EQ3D).flat());
+/* Ida's tops in 3D (11 Dec 2026, batch 1): your look's top picks the mesh; tees and tanks show the bare-skin layer under them. Tops not modelled yet show the sweatshirt. */
+const LOOKTOP={tee:'Top_tee',tank:'Top_tank',flannel:'Top_flannel'},SKIN_TOP={tee:'Arms_skin',tank:'Body_skin'},EXTRA_TOP=new Set(['Top_tee','Top_tank','Top_flannel','Body_skin','Arms_skin']);
 let EQ=INIT.equip||{};
 /* your look from the game (11 Dec 2026): haircut, facial hair and colours. The 2D styles map to the nearest 3D cut. */
 const HAIR3D={buzz:'Hair_buzz',crop:'Hair_tcrop',fade:'Hair_crew',slick:'Hair_swept',spiky:'Hair_tcrop',mohawk:'Hair_crew',afro:'Hair_messy',curly:'Hair_messy',dreads:'Hair_long',cornrows:'Hair_buzz',bun:'Hair_tied',long:'Hair_long'};
@@ -1014,19 +1016,22 @@ function applyLook(root,L,eq){if(!L)return;const head=eq&&eq.head;
   const sk=L.skin||'#c99a76',h=L.hairC||'#8a6a4a',b=L.beardC||h,top=L.topC||'#556040',leg=L.legC||'#34425e',sh=L.shoeC||'#e8e4dc';
   const C={hair:h,hair_2side:h,brow:shc(h,.68),buzz:mixc(sk,h,.55),stubble:mixc(sk,h,.45),beard:mixc(b,shc(b,.55),.35),beard_stubble:mixc(sk,b,.42),
     beard_mouth:mixc(mixc(b,shc(b,.55),.35),'#1a100c',.55),skin:sk,lip:mixc(sk,'#2e1814',.7),hoodie:top,hoodie_rib:shc(top,.84),jeans:leg,jeans_seam:shc(leg,.82),
-    shoe:sh,laces:shc(sh,.86),sole:sh==='#e8e4dc'?'#8e8a84':shc(sh,.6)};
+    shoe:sh,laces:shc(sh,.86),sole:sh==='#e8e4dc'?'#8e8a84':shc(sh,.6),
+    tee:top,tee_rib:shc(top,.84),tee_print:L.top2||'#e8e4dc',tank:top,tank_rib:shc(top,.84),flannel:top,flannel_band:shc(top,.88),flannel_collar:top,flannel_pocket:top};
   const on=(n,k)=>!!k&&(n===k||n.startsWith(k+'_'));/* a mesh with 2+ materials loads as a group with children named Hair_x_1, Hair_x_2 */
   root.traverse(o=>{if(o.name.startsWith('Hair_'))o.visible=on(o.name,hairN);else if(o.name.startsWith('Beard_'))o.visible=on(o.name,beardN);
-    if(o.isMesh){for(const m of [].concat(o.material)){const n=(m.name||'').split('.')[0];if(C[n])m.color.set(C[n]);}}});}
+    if(o.isMesh){for(const m of [].concat(o.material)){const n=(m.name||'').split('.')[0];if(C[n])m.color.set(C[n]);}}});
+  const cover=Object.values(eq||{}).some(id=>(EQ_REPL[id]||[]).includes('Top_hoodie')),topN=LOOKTOP[L.top]||'Top_hoodie';
+  root.traverse(o=>{if(o.name==='Top_hoodie'||EXTRA_TOP.has(o.name))o.visible=!cover&&(o.name===topN||o.name===SKIN_TOP[L.top]);});}
 function applyEquip(root,eq){const show=new Set(),hide=new Set();for(const id of Object.values(eq||{})){if(!id)continue;(EQ3D[id]||[]).forEach(n=>show.add(n));(EQ_REPL[id]||[]).forEach(n=>hide.add(n));}
-  root.traverse(o=>{if(ITEM_MESH.has(o.name))o.visible=show.has(o.name);else if(['Top_hoodie','Bottom_jeans','Hands'].includes(o.name))o.visible=!hide.has(o.name);});}
+  root.traverse(o=>{if(ITEM_MESH.has(o.name))o.visible=show.has(o.name);else if(['Top_hoodie','Bottom_jeans','Hands'].includes(o.name))o.visible=!hide.has(o.name);else if(EXTRA_TOP.has(o.name))o.visible=false;});}
 new GLTFLoader().parse(b64buf(GLB_B64),'',gltf=>{
   model=gltf.scene;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
   applyEquip(model,EQ);applyLook(model,LOOK,EQ);
   scene.add(model);mixer=new THREE.AnimationMixer(model);for(const c of gltf.animations)ACT[c.name]=mixer.clipAction(c);play('Relaxed');
   const relaxed=gltf.animations.find(c=>c.name==='Relaxed');
   for(const p of NPCS){const L=LOOKS[p.t];const n=SkeletonUtils.clone(gltf.scene);
-    n.traverse(o=>{if(ITEM_MESH.has(o.name)||o.name.startsWith('Hair_')||o.name.startsWith('Beard_'))o.visible=!!(L.hair&&(o.name===L.hair||o.name.startsWith(L.hair+'_'))||L.beard&&(o.name===L.beard||o.name.startsWith(L.beard+'_')));if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material=o.material.clone();const m=o.material.name;
+    n.traverse(o=>{if(EXTRA_TOP.has(o.name)){o.visible=false;return;}if(ITEM_MESH.has(o.name)||o.name.startsWith('Hair_')||o.name.startsWith('Beard_'))o.visible=!!(L.hair&&(o.name===L.hair||o.name.startsWith(L.hair+'_'))||L.beard&&(o.name===L.beard||o.name.startsWith(L.beard+'_')));if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material=o.material.clone();const m=o.material.name;
       if(m==='hoodie')o.material.color.set(L.top);if(m==='hoodie_rib')o.material.color.set(L.top2);if(m==='jeans')o.material.color.set(L.leg);if(m==='jeans_seam')o.material.color.set(shade(L.leg,.8));
       if(m==='skin')o.material.color.set(L.skin);if(m==='shoe')o.material.color.set(L.shoe);
       if(L.hairC){if(['hair','hair_2side','beard'].includes(m))o.material.color.set(L.hairC);if(m==='brow')o.material.color.set(shade(L.hairC,.9));if(m==='beard_mouth')o.material.color.set(shade(L.hairC,.6));}}});
@@ -1034,7 +1039,7 @@ new GLTFLoader().parse(b64buf(GLB_B64),'',gltf=>{
     const mx=new THREE.AnimationMixer(n);if(relaxed){const a=mx.clipAction(relaxed);a.time=rnd(p.x1,p.y1)*1;a.play();}NPCMIX.push(mx);}
   document.getElementById('load').remove();placePlayer();
 },e=>{document.getElementById('load').textContent='Could not load the player model: '+e;});
-window.__k3d={get model(){return model},WI,get noRoofs(){return NOROOFS}};   /* for tests */
+window.__k3d={setLook(L){LOOK=L;applyEquip(model,EQ);applyLook(model,LOOK,EQ);},get model(){return model},WI,get noRoofs(){return NOROOFS}};   /* for tests */
 function play(name){const a=ACT[name];if(!a||a===cur)return;a.reset().play();if(cur)a.crossFadeFrom(cur,.18,false);cur=a;}
 function placePlayer(){model.position.set((player.x+.5)*S,posH(player.x,player.y,player.fl),(player.y+.5)*S);}
 
