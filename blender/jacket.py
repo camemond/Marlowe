@@ -155,16 +155,24 @@ def clear_neck(p, d, gap=0.005):
     loc, _, _, dist = HT.ray_cast(Vector((NC.x, NC.y, p.z)), d, 0.3)
     r = (Vector((p.x, p.y, 0)) - NC).length
     return p if loc is None or dist + gap <= r else Vector((NC.x, NC.y, p.z)) + d * (dist + gap)
-STAND, LEAF = 0.024, 0.042
+STAND, LEAF = 0.024, 0.038
+def neck_r(d, z):
+    """distance from the neck axis to the neck surface at height z (the jacket's neckline if no neck is hit)"""
+    loc, _, _, dist = HT.ray_cast(Vector((NC.x, NC.y, z)), d, 0.3)
+    return dist if loc is not None else 0.06
 rows = {k: [] for k in ("sb", "st", "lm", "lo", "lo2")}
 n = len(ANG)
 for k, a in enumerate(ANG):
-    d = Vector((math.sin(a), -math.cos(a), 0)); r, z0 = rr[k] + 0.003, zz[k] - 0.004
+    d = Vector((math.sin(a), -math.cos(a), 0)); z0 = zz[k] - 0.004
     end = 1.0 if k in (0, n - 1) else 0.0
+    # Cam: the inside of the collar sits close to the neck (6-7 mm off it), not out at the jacket's neckline
+    nb, nt = neck_r(d, z0), neck_r(d, z0 + STAND)
+    r = min(rr[k] + 0.003, nb + 0.007)
     sb = NC + d * r + Vector((0, 0, z0))
-    st = clear_neck(NC + d * (r - 0.004) + Vector((0, 0, z0 + STAND)), d)
-    lm = st + d * 0.016 + Vector((0, 0, -0.004))
-    lo = NC + d * (r + LEAF) + Vector((0, 0, z0 - 0.035 - 0.01 * end))   # drapes down; lifted back to the jacket below if needed
+    st = NC + d * (nt + 0.006) + Vector((0, 0, z0 + STAND))
+    # the fold passes just over the jacket's own neckline rib, then the leaf drapes 3 cm past it
+    lm = NC + d * (rr[k] + 0.006) + Vector((0, 0, zz[k] + 0.012))
+    lo = NC + d * (rr[k] + 0.03) + Vector((0, 0, z0 - 0.03 - 0.01 * end))   # drapes down; lifted back to the jacket below if needed
     if end:                                          # the collar points reach forward and down the chest
         lo += Vector((0, -0.012, -0.012))
     for key, p in (("lm", lm), ("lo", lo)):
