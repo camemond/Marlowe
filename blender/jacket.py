@@ -217,6 +217,24 @@ for k in range(n - 1):
 for k in (0, n - 1):                 # close the two front ends
     f = bm.faces.new((V["sb"][k], V["st"][k], V["lm"][k], V["lo"][k], V["lo2"][k])); f.material_index = MI["corduroy"]
 
+# clipping pass (Cam): every collar point is pushed out of the neck (4 mm gap), and any jacket point that sits
+# above the collar is pulled down under it (3 mm), so neither shows through the other
+cfaces = [f for f in bm.faces if f.material_index == MI["corduroy"]]
+cverts = {v for f in cfaces for v in f.verts}
+for v in cverts:
+    p = v.co; o = Vector((NC.x, NC.y, p.z)); q = Vector((p.x - o.x, p.y - o.y, 0)); r = q.length
+    if r < 1e-4: continue
+    d = q / r
+    loc, _, _, dist = HT.ray_cast(o, d, 0.3)
+    if loc is not None and dist + 0.004 > r:
+        v.co = o + d * (dist + 0.004) + Vector((0, 0, p.z - o.z))
+bm.normal_update()
+cbvh = BVHTree.FromPolygons([v.co for v in bm.verts], [tuple(v.index for v in f.verts) for f in cfaces]) if bm.verts.index_update() is None else None
+for v in bm.verts:
+    if v in cverts or not v.link_faces: continue
+    loc, _, _, dist = cbvh.ray_cast(v.co + Vector((0, 0, 0.0005)), Vector((0, 0, -1)), 0.04)
+    if loc is not None:
+        v.co.z = loc.z - 0.003
 bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
 bm.to_mesh(me); bm.free()
 for p in me.polygons: p.use_smooth = True
