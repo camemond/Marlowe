@@ -1,1 +1,1 @@
-9914e781dd83 jobs log after batch 4 (job system; morgue 3/8 ticks and graves 8 per stage as written)
+a7f231f3d035 jobs log after batch 5 (morgue XP 31 + 9)
