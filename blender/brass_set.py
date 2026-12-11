@@ -284,7 +284,7 @@ def build_carrier(EXTRA):
     def front_y(x, z):
         return face_y(-1, x, z)
     PX, PZ0, PZ1 = 0.118, Z_BOT + 0.004, 1.405
-    PLATE_OUT = 0.048                                # plate stands 48 mm off the carrier (Cam, Dec 2026: 11 -> 28 -> 48; front pouches move out with it)
+    PLATE_OUT = 0.040                                # plate stands 40 mm off the carrier (Cam, Dec 2026: 11 -> 28 -> 48 -> 40; front pouches move out with it)
     plate_rows = [PZ0, 1.262, 1.275, 1.333, 1.346, PZ1 - 0.012, PZ1]
     row_mat = ["brass", "brass_shadow", "brass", "brass_shadow", "brass", "brass_hi"]
 
