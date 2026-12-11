@@ -198,6 +198,30 @@ def run():
             want = open(bl).read().split()[0]
             print('BASELINE ' + want + (' (same)' if want == prints[0] else ' (CHANGED: behaviour differs from the baseline; expected only if a fix meant to change it)'))
 
+        # 6. Fixes from the code review (Dec 2026)
+        g = Game(pw, qa, preload=late)
+        g.q("player.fl=1;player.tx=15;player.ty=37;player.x=15.5;player.y=37.5;save()")
+        g.reload()
+        up = g.q("[player.fl,player.tx,player.ty]")
+        check('reload upstairs in the Calloway stays upstairs', up == [1, 15, 37], str(up))
+        g.q("player.fl=0;player.tx=21;player.ty=19;player.x=21.5;player.y=19.5;LDONE.add('sr_h1');save()")
+        g.reload()
+        check('finished Old Sable Road houses stay finished after reload', g.q("LDONE.has('sr_h1')") is True)
+        g.frames(2)
+        g.q("window.__o=storyTick;storyTick=()=>{throw new Error('test error')}")
+        t0 = g.q('ticks'); g.frames(80); t1 = g.q('ticks')
+        g.q("storyTick=window.__o")
+        check('an error in one system does not freeze the game', g.frames(1) > 0 and t1 > t0, 'ticks %s -> %s' % (t0, t1))
+        check('the error is kept for bug reports', bool(g.q("ERRLOG.some(m=>m.includes('test error'))")))
+        g.q("window.__o=drawMini;drawMini=()=>{throw new Error('draw error')}")
+        g.frames(3); alive = g.frames(1) > 0
+        g.q("drawMini=window.__o")
+        check('an error while drawing does not freeze the game', alive)
+        g.q("inv[27]={id:'cash',n:4242};")
+        g.page.evaluate("window.dispatchEvent(new Event('pagehide'))")
+        check('closing the page saves', '4242' in (g.q('localStorage.getItem(SAVE)') or ''))
+        g.close()
+
         # 5. Draw frames at several camera angles, town and past the fence
         g = Game(pw, qa, preload=late)
         g.frames(5)
