@@ -189,11 +189,26 @@ for k, a in enumerate(ANG):
     # the fold passes just over the jacket's own neckline rib, then the leaf drapes 1.8 cm past it (Cam: smaller)
     lm = NC + d * (rr[k] + 0.004) + Vector((0, 0, zz[k] + 0.009))
     lo = NC + d * (rr[k] + 0.018) + Vector((0, 0, z0 - 0.018 - 0.008 * end))   # drapes down; lifted back to the jacket below if needed
+    # Cam: at the back the leaf's bottom edge stood off the jacket; it is brought 50% of the way in to the back
+    back = sstep(0.0, 0.5, -math.cos(a))             # 0 at the sides, 1 at the centre back
+    if back > 0:
+        hit = T.ray_cast(Vector((NC.x, NC.y, lo.z)), d, 0.4)
+        if hit[0] is not None:
+            jr = hit[3]; cur = (Vector((lo.x, lo.y, 0)) - NC).length
+            if cur > jr:
+                nr = max(jr + 0.004, cur - (cur - jr) * 0.5 * back)
+                lo = NC + d * nr + Vector((0, 0, lo.z))
     if end:                                          # the collar points reach forward and down the chest
         lo += Vector((0, -0.008, -0.008))
     for key, p in (("lm", lm), ("lo", lo)):
         z = jacket_z(p)
         if p.z < z + 0.006: p.z = z + 0.006
+    # Cam: at the back the leaf's lower edge stood off the jacket; there it comes in to half its gap (min 3 mm)
+    wb = sstep(70, 130, abs(math.degrees(math.atan2(math.sin(a), -math.cos(a)))))
+    if wb > 0:
+        near, _, _, gap = T.find_nearest(lo)
+        if near is not None and gap > 0.003:
+            lo = near + (lo - near).normalized() * max(0.003, gap * (1 - 0.5 * wb))
     lo2 = lo - Vector((0, 0, 0.005))                 # the leaf's edge thickness
     rows["sb"].append(sb); rows["st"].append(st); rows["lm"].append(lm); rows["lo"].append(lo); rows["lo2"].append(lo2)
 uvl = bm.loops.layers.uv.verify()
