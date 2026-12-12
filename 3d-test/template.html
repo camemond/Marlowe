@@ -1012,7 +1012,7 @@ function b64buf(b){const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.le
 const EQ3D={moto:['Motorcycle_helmet'],mh_tin:['Tin_plated_helmet'],mh_alu:['Aluminium_plated_helmet'],mh_steel:['Steel_plated_helmet'],mh_brass:['Brass_plated_helmet'],gaiter:['Neck_gaiter'],
   padding:['Cardboard_plate_carrier'],pc_tin:['Tin_plate_carrier'],pc_alu:['Aluminium_plate_carrier'],pc_steel:['Steel_plate_carrier'],pc_brass:['Brass_plate_carrier'],cjacket:['Top_canvas_jacket'],
   lg_card:['Cardboard_leg_guards'],lg_tin:['Tin_leg_guards'],lg_alu:['Aluminium_leg_guards'],lg_steel:['Steel_leg_guards'],lg_brass:['Brass_leg_guards'],
-  mlg_cargo:['Pants_cargo'],mlg_rip:['Pants_ripstop'],mlg_dk:['Pants_dk'],mlg_pad:['Pants_padded'],lgloves:['Gloves_marksman'],knuckles:['Brass_knuckles'],wvest:['Vest_worn'],vest:['Vest_leather'],jacket:['Top_padded_jacket'],mask:['Ski_mask']};
+  mlg_cargo:['Pants_cargo'],mlg_rip:['Pants_ripstop'],mlg_dk:['Pants_dk'],mlg_pad:['Pants_padded'],lgloves:['Gloves_marksman'],knuckles:['Brass_knuckles'],wraps:['Held_wraps'],wvest:['Vest_worn'],vest:['Vest_leather'],jacket:['Top_padded_jacket'],mask:['Ski_mask']};
 const EQ_REPL={cjacket:['Top_hoodie'],jacket:['Top_hoodie'],mlg_cargo:['Bottom_jeans'],mlg_rip:['Bottom_jeans'],mlg_dk:['Bottom_jeans'],mlg_pad:['Bottom_jeans'],lgloves:['Hands']};
 const ITEM_MESH=new Set(Object.values(EQ3D).flat());
 /* Ida's tops in 3D (11 Dec 2026, batch 1): your look's top picks the mesh; tees and tanks show the bare-skin layer under them. Tops not modelled yet show the sweatshirt. */
@@ -1045,13 +1045,13 @@ new GLTFLoader().parse(b64buf(GLB_B64),'',gltf=>{
   scene.add(model);mixer=new THREE.AnimationMixer(model);for(const c of gltf.animations)ACT[c.name]=mixer.clipAction(c);mixer.addEventListener('finished',e=>{if(doing&&e.action===cur)nextAct();});play('Relaxed');
   const relaxed=gltf.animations.find(c=>c.name==='Relaxed');
   for(const p of NPCS){const L=LOOKS[p.t];const n=SkeletonUtils.clone(gltf.scene);
-    n.traverse(o=>{if(EXTRA_TOP.has(o.name)){o.visible=false;return;}if(ITEM_MESH.has(o.name)||o.name.startsWith('Hair_')||o.name.startsWith('Beard_'))o.visible=!!(L.hair&&(o.name===L.hair||o.name.startsWith(L.hair+'_'))||L.beard&&(o.name===L.beard||o.name.startsWith(L.beard+'_')));if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material=o.material.clone();const m=o.material.name;
+    n.traverse(o=>{if(EXTRA_TOP.has(o.name)||o.name.startsWith('Held_')){o.visible=false;return;}if(ITEM_MESH.has(o.name)||o.name.startsWith('Hair_')||o.name.startsWith('Beard_'))o.visible=!!(L.hair&&(o.name===L.hair||o.name.startsWith(L.hair+'_'))||L.beard&&(o.name===L.beard||o.name.startsWith(L.beard+'_')));if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material=o.material.clone();const m=o.material.name;
       if(m==='hoodie')o.material.color.set(L.top);if(m==='hoodie_rib')o.material.color.set(L.top2);if(m==='jeans')o.material.color.set(L.leg);if(m==='jeans_seam')o.material.color.set(shade(L.leg,.8));
       if(m==='skin')o.material.color.set(L.skin);if(m==='shoe')o.material.color.set(L.shoe);
       if(L.hairC){if(['hair','hair_2side','beard'].includes(m))o.material.color.set(L.hairC);if(m==='brow')o.material.color.set(shade(L.hairC,.9));if(m==='beard_mouth')o.material.color.set(shade(L.hairC,.6));}}});
     n.position.set((p.x1+.5)*S,p.fl?F2:base(p),(p.y1+.5)*S);if(p.fl)F2OBJ.push(n);n.rotation.y={N:Math.PI,S:0,E:Math.PI/2,W:-Math.PI/2}[L.face];scene.add(n);
     const mx=new THREE.AnimationMixer(n);if(relaxed){const a=mx.clipAction(relaxed);a.time=rnd(p.x1,p.y1)*1;a.play();}NPCMIX.push(mx);}
-  document.getElementById('load').remove();placePlayer();
+  heldSetup();document.getElementById('load').remove();placePlayer();
 },e=>{document.getElementById('load').textContent='Could not load the player model: '+e;});
 /* ------------------------------------------------------------------ enemies (12 Dec 2026)
    The game's six town enemies with their own models (Cam approved the designs and the animations on 12 Dec):
@@ -1298,7 +1298,10 @@ function skMakeProps(){const hand=model.getObjectByName('handR')||model.getObjec
   const line=new THREE.Line(lg,new THREE.LineBasicMaterial({color:'#d8dccc',transparent:true,opacity:.8}));line.frustumCulled=false;scene.add(line);
   const flo=new THREE.Group();flo.add(new THREE.Mesh(new THREE.SphereGeometry(.035,12,8,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:'#c8281e',roughness:.5})),
     new THREE.Mesh(new THREE.SphereGeometry(.035,12,8,0,Math.PI*2,Math.PI/2,Math.PI/2),new THREE.MeshStandardMaterial({color:'#eeeeea',roughness:.5})));scene.add(flo);
-  rod.visible=pins.visible=line.visible=flo.visible=false;return {hand,rod,tip,pins,line,flo,N};}
+  rod.visible=pins.visible=line.visible=flo.visible=false;
+  if(HELD.rod&&HELD.rod_tip&&HELD.pick&&HELD.tension&&HELD.float){const pk=HELD.pick,tn=HELD.tension;
+    return {hand,rod:HELD.rod,tip:HELD.rod_tip,pins:{set visible(v){pk.visible=tn.visible=v;}},line,flo:HELD.float,floY:-.03,N};}
+  return {hand,rod,tip,pins,line,flo,N};}
 const SK_V1=new THREE.Vector3(),SK_V2=new THREE.Vector3(),SK_V3=new THREE.Vector3();
 function skFrame(dt,now){
   for(const s0 of SK.spots)for(const r of s0.rs){const k=((now/2200)+r.userData.ph)%1;r.scale.setScalar(.6+k*1.6);r.material.opacity=.5*(1-k);}
@@ -1313,7 +1316,7 @@ function skFrame(dt,now){
   let fp;if(!SK.fl)fp=SK_V2.copy(from).add(SK_V3.set(0,rodOn?-.45:-.3,0));
   else{const F=SK.fl;F.t+=dt;const k=Math.min(1,F.t/(rodOn?1.05:.85));fp=SK_V2.copy(F.p0).lerp(F.p1,k);fp.y+=Math.sin(Math.PI*k)*(rodOn?2.2:1.3);
     if(k>=1){F.sit+=dt;fp.y=wy+.012+Math.sin(now/1000*2.1)*.008+(F.sit<.4?-.03*Math.sin(F.sit/.4*Math.PI):0);}}
-  P.flo.position.copy(fp);
+  P.flo.position.copy(fp);if(P.floY)P.flo.position.y+=P.floY;
   const pa=P.line.geometry.attributes.position,sag=SK.fl&&SK.fl.sit>0?Math.min(1,SK.fl.sit*1.5)*(.35+from.distanceTo(fp)*.06):SK.fl?.05:0;
   for(let i=0;i<P.N;i++){const u=i/(P.N-1);SK_V3.copy(from).lerp(fp,u);SK_V3.y-=sag*4*u*(1-u);if(SK_V3.y<wy+.005)SK_V3.y=wy+.005;pa.setXYZ(i,SK_V3.x,SK_V3.y,SK_V3.z);}
   pa.needsUpdate=true;}
@@ -1388,7 +1391,7 @@ function ftEvents(ev){const now=performance.now();FT.log.push(...ev.map(e=>[Math
   for(const e of ev){
     if(e[0]==='pa'){const f=FT.foes.get(e[1]);ftFaceFoe(f);const k=e[4]==='kick'||e[4]==='sling'?e[4]:e[2]?'throw':'punch';FT.lastPa.set(e[1],{r:!!e[2],k,t:now});
       /* the item leaves the hand at the release frame: throw 460 ms, slingshot frame 27 of 46 (1080 ms) */
-      const pj=e[2]&&f?{k:'proj',f,col:e[3]||'#888',t:now+(k==='sling'?1080:460),d:k==='sling'?220:300}:null;
+      const pj=e[2]&&f?{k:'proj',f,col:e[3]||'#888',t:now+(k==='sling'?1080:460),d:k==='sling'?220:300,sl:k==='sling'}:null;
       if(!player.moving&&!player.path.length){doAct(k);if(pj)FT.fx.push(pj);}else FT.pend={k,t:now,pj};}   /* still stepping in: swing on arrival */
     else if(e[0]==='na'){const f=FT.foes.get(e[1]);if(f&&!f.dead){f.face=Math.atan2((player.x+.5)-(f.x+.5),(player.y+.5)-(f.y+.5));ftPlay(f,'Attack',true);}}
     else if(e[0]==='h'){let d=e[3]||0;if(e[1]==='p'){d=Math.max(d,250);FT.pbarT=now+d;}
@@ -1415,9 +1418,48 @@ function ftFrame(dt,now){
     if(x.k==='splat'){if(age<0)continue;if(!x.s){x.s=ftSprite(ftSplatTex(x.dmg),.42,.42);FT.n.splat++;}const h=ftHead(x.who);if(age>1000||!h){scene.remove(x.s);FT.fx.splice(i,1);continue;}
       x.s.position.copy(h).y+=age/1000*.12-.25;continue;}
     if(x.k==='proj'){if(age<0)continue;if(!x.m){const hand=model.getObjectByName('handR')||model;x.p0=hand.getWorldPosition(new THREE.Vector3());
-        x.m=new THREE.Mesh(new THREE.SphereGeometry(.06,10,8),new THREE.MeshStandardMaterial({color:x.col,roughness:.5}));x.m.castShadow=true;scene.add(x.m);FT.n.proj++;}
-      const k=Math.min(1,age/x.d),to=x.f.g?x.f.g.position.clone().setY(x.f.g.position.y+x.f.h*.6):ftPos(x.f.x,x.f.y);x.m.position.lerpVectors(x.p0,to,k);x.m.position.y+=Math.sin(k*Math.PI)*.5;
+        x.m=heldProj(x.sl)||new THREE.Mesh(new THREE.SphereGeometry(.06,10,8),new THREE.MeshStandardMaterial({color:x.col,roughness:.5}));x.m.castShadow=true;scene.add(x.m);FT.n.proj++;}
+      const k=Math.min(1,age/x.d),to=x.f.g?x.f.g.position.clone().setY(x.f.g.position.y+x.f.h*.6):ftPos(x.f.x,x.f.y);x.m.position.lerpVectors(x.p0,to,k);x.m.position.y+=Math.sin(k*Math.PI)*.5;if(x.m.userData.spin)x.m.rotation.z-=dt*(x.sl?0:16);
       if(k>=1){scene.remove(x.m);FT.fx.splice(i,1);}}}}
+
+/* ------------------------------------------------------------------ held items (12 Dec 2026)
+   Cam approved all 19 item models. Each Held_* node sits on its hand or head bone at the grip from the approved key pose
+   (blender/held_items.py). Shown: the weapon you hold, a thrown item until the throw lets go (frame 11), the slingshot or
+   wrist-rocket in the left fist with its bands, the pouch and ammo in the right hand from the draw (frame 9) to the release
+   (frame 27), torch and hood while welding, the hand line spool while fishing with a line. The rod, float and pins are run
+   by skFrame. The hands squeeze into a fist in some actions: that squeeze is taken off the items so they keep their shape. */
+const HELD={},HELD_BONE=[],HELD_M=new THREE.Matrix4(),HELD_Q=new THREE.Quaternion(),HELD_V=new THREE.Vector3(),HELD_V2=new THREE.Vector3(),HELD_V3=new THREE.Vector3(),HELD_X=new THREE.Vector3(1,0,0);
+const HELD_HAND=new Set(['bat','pipe','rebar','bottle','brick','rspike','tknife']),HELD_THROWN=new Set(['bottle','brick','rspike','tknife']);
+const HELD_SET=['bat','pipe','rebar','bottle','brick','rspike','tknife','slingshot','rocket','washers','nuts','bearings','torch','hood','spool'];
+let HELD_WS=1;
+function heldSetup(){const all=[];model.traverse(o=>{if(o.name.startsWith('Held_')&&!(o.parent&&o.parent.name.startsWith('Held_')))all.push(o);});
+  for(const o of all){const k=o.name.slice(5);HELD[k]=o;if(k==='wraps')continue;o.visible=false;
+    if(o.parent&&o.parent.isBone){o.userData.m0=o.matrix.clone();o.matrixAutoUpdate=false;HELD_BONE.push(o);}}
+  model.updateMatrixWorld(true);HELD_WS=HELD.float&&HELD.float.parent?HELD.float.parent.getWorldScale(HELD_V).x:1;
+  for(const k of ['band_slingshot','band_rocket','pouch_slingshot','pouch_rocket','float']){const o=HELD[k];if(!o)continue;scene.add(o);o.position.set(0,0,0);o.quaternion.identity();o.scale.setScalar(HELD_WS);
+    if(k!=='float')o.matrixAutoUpdate=false;}
+  for(const k of ['slingshot','rocket'])if(HELD['band_'+k]){const b=HELD['band_'+k].clone();scene.add(b);HELD['band2_'+k]=b;}}
+function heldFrame(){if(!model||!HELD_BONE.length)return;
+  for(const o of HELD_BONE){const s=o.parent.scale;o.matrix.copy(o.userData.m0);if(s.x!==1||s.y!==1||s.z!==1)o.matrix.premultiply(HELD_M.makeScale(1/s.x,1/s.y,1/s.z));o.matrixWorldNeedsUpdate=true;}
+  const w=EQ.weapon||null,clip=cur?cur.getClip().name:'',t=cur?cur.time:0,mv=player.moving||player.path.length>0;
+  const sk=!!(SK.kind||doing&&/^(fish|fishline|weld|pick|pickend)$/.test(doing.k)),vis={};
+  if(!sk&&HELD_HAND.has(w))vis[w]=!(HELD_THROWN.has(w)&&clip==='Throw'&&t>=11/24);
+  const fr=!sk&&(w==='slingshot'||w==='rocket')&&HELD[w]?w:null,draw=!!fr&&clip==='Slingshot'&&t>=8/24&&t<26/24;
+  if(fr){vis[fr]=1;const am=EQ.ammo;if(draw&&am&&(am!=='bearings'||fr==='rocket'))vis[am]=1;}
+  vis.torch=vis.hood=!mv&&!!doing&&doing.k==='weld';vis.spool=!mv&&SK.kind==='fishline';
+  for(const k of HELD_SET)if(HELD[k])HELD[k].visible=!!vis[k];
+  model.updateMatrixWorld(true);
+  for(const k of ['slingshot','rocket']){const p=HELD['pouch_'+k],b1=HELD['band_'+k],b2=HELD['band2_'+k],on=fr===k;if(!p||!b1||!b2)continue;
+    p.visible=b1.visible=b2.visible=on;if(!on)continue;
+    const src=draw?HELD.pinch:HELD[k+'_rest'];if(!src)continue;p.matrix.copy(src.matrixWorld);p.matrixWorldNeedsUpdate=true;
+    const side=HELD_V3.setFromMatrixColumn(src.matrixWorld,0);
+    for(const [b,tip,sg] of [[b1,HELD[k+'_tip1'],1],[b2,HELD[k+'_tip2'],-1]]){if(!tip)continue;
+      const a=tip.getWorldPosition(HELD_V),e=HELD_V2.setFromMatrixPosition(src.matrixWorld).addScaledVector(side,sg*.014),len=e.distanceTo(a)/HELD_WS;
+      HELD_Q.setFromUnitVectors(HELD_X,e.sub(a).normalize());b.matrix.compose(a,HELD_Q,e.set(len*HELD_WS,HELD_WS,HELD_WS));b.matrixWorldNeedsUpdate=true;}}}
+/* a thrown item or slingshot ammo in flight: a copy of the held model (ammo twice its size so you can follow it) */
+function heldProj(sl){const id=sl?EQ.ammo:EQ.weapon,b=id&&HELD[id];if(!b||!(sl||HELD_THROWN.has(id)))return null;
+  const m=b.clone(true);m.matrixAutoUpdate=true;m.position.set(0,0,0);m.quaternion.setFromRotationMatrix(model.matrixWorld);m.scale.setScalar(HELD_WS*(sl?2:1));
+  m.traverse(o=>{o.visible=true;if(o.isMesh)o.castShadow=true;});m.userData.spin=1;return m;}
 
 /* ------------------------------------------------------------------ camera controls */
 const cam={yaw:Math.PI*.75,pitch:.72,dist:13,ty:new THREE.Vector3()};const hold={};
@@ -1492,7 +1534,7 @@ function frame(){
       if(k>=1&&!player.path.length)player.moving=false;
     }
     let dr=player.face-model.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));model.rotation.y+=dr*Math.min(1,dt*14);
-    mixer.update(dt);for(const m of NPCMIX)m.update(dt);enemiesFrame(dt,now);skFrame(dt,now);ftFrame(dt,now);
+    mixer.update(dt);for(const m of NPCMIX)m.update(dt);enemiesFrame(dt,now);skFrame(dt,now);heldFrame();ftFrame(dt,now);
     cam.yaw+=((hold.rr?1:0)-(hold.rl?1:0))*dt*1.9;cam.pitch=THREE.MathUtils.clamp(cam.pitch+((hold.tu?1:0)-(hold.td?1:0))*dt*1.1,.3,1.35);
     cam.dist=THREE.MathUtils.clamp(cam.dist*(1+((hold.zo?1:0)-(hold.zi?1:0))*dt*1.2),5,30);
     cam.ty.lerp(model.position.clone().add(new THREE.Vector3(0,1.0,0)),Math.min(1,dt*8));

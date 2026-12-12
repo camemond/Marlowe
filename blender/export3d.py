@@ -5,6 +5,8 @@ Body: Head, Hands, Top_hoodie, Bottom_jeans, Shoes, every Hair_* and Beard_* sty
 Items (hidden or shown by the page from the player's equipment):
   brass set, motorcycle helmet, cardboard/tin/aluminium/steel tiers, Marksmanship pants, canvas jacket,
   neck gaiter, Marksman's gloves.
+Held items (12 Dec 2026, Cam approved all 19): Held_* from "Marlowe held items.blend" (made by held_items.py). Each rigid one is
+  parented to its hand or head bone at the grip it has in the approved key pose; the page shows them by equipment and action.
 Usage: python -I export3d.py out.glb   (reads the model blends in ../models)
 """
 import bpy, sys, os
@@ -59,6 +61,30 @@ for f, names in SRC.items():
 for o in list(bpy.data.objects):
     if o.type == "ARMATURE" and o is not RIG:
         bpy.data.objects.remove(o)
+# held items: rigid ones go on their bone at the stored grip (in the bone's unscaled rest frame), the wraps are skinned
+from mathutils import Matrix
+held = []
+with bpy.data.libraries.load(os.path.join(M, "Marlowe held items.blend"), link=False) as (src, dst):
+    dst.objects = [n for n in src.objects if n.startswith("Held_")]
+RIG.data.pose_position = "REST"; bpy.context.view_layer.update()
+for o in dst.objects:
+    bpy.context.scene.collection.objects.link(o)
+    if "bone" in o:
+        g = list(o["grip"]); loc = Matrix([g[0:4], g[4:8], g[8:12], g[12:16]])
+        l, r, _ = (RIG.matrix_world @ RIG.data.bones[o["bone"]].matrix_local).decompose()
+        o.parent = RIG; o.parent_type = "BONE"; o.parent_bone = o["bone"]; bpy.context.view_layer.update()
+        o.matrix_world = Matrix.Translation(l) @ r.to_matrix().to_4x4() @ loc
+    else:
+        mw = o.matrix_world.copy(); o.parent = RIG; o.matrix_parent_inverse.identity(); o.matrix_world = mw
+        for md in o.modifiers:
+            if md.type == "ARMATURE": md.object = RIG
+    o.hide_render = False; o.hide_viewport = False; o.hide_set(False)
+    held.append(o)
+bpy.context.view_layer.update(); RIG.data.pose_position = "POSE"
+for o in list(bpy.data.objects):
+    if o.type == "ARMATURE" and o is not RIG:
+        bpy.data.objects.remove(o)
+items += held
 BODY = [bpy.data.objects[n] for n in ("Head", "Hands", "Top_hoodie", "Bottom_jeans", "Shoes")]
 # every haircut and facial hair style too: the page shows the one in your look (hidden under helmets and masks)
 BODY += [o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith(("Hair_", "Beard_"))]
@@ -69,6 +95,7 @@ bpy.context.view_layer.objects.active = RIG
 bpy.context.scene.render.fps = 24
 tris = 0
 for o in items:
+    if o.type != "MESH": continue
     o.data.calc_loop_triangles(); tris += len(o.data.loop_triangles)
 print("items", len(items), "tris", tris, [o.name for o in items])
 print("tracks", [t.name for t in RIG.animation_data.nla_tracks] if RIG.animation_data else None)
