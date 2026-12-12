@@ -1120,7 +1120,7 @@ function play(name){const a=ACT[name];if(!a||a===cur)return;a.setLoop(THREE.Loop
    the last frame (the death fall: he stays down until stopAct() or you walk).
    Fishing and Larceny drive fish, fishline, pick and pickend from the game's marlowe3dState (skAnim, 12 Dec 2026); the others
    are not called from play yet. The game can start one with postMessage({marlowe3dAct:'fish'}). */
-const ACTSEQ={punch:[['Punch',1]],throw:[['Throw',1]],
+const ACTSEQ={punch:[['Punch',1]],throw:[['Throw',1]],kick:[['Kick',1]],sling:[['Slingshot',1]],
   fish:[['FishCastRod',1],['FishWaitRod',0]],fishline:[['FishCastLine',1],['FishWaitLine',0]],
   weld:[['WeldStart',1],['WeldLoop',0]],pick:[['PickStart',1],['PickLoop',0]],pickend:[['PickEnd',1]],die:[['Die','hold']]};
 let doing=null;
@@ -1386,12 +1386,13 @@ function ftState(st){if(!st.foes)return;ftFoes(st.foes);ftGround(st.gnd,st.icons
 function ftFaceFoe(f){if(f)player.face=Math.atan2((f.x+.5)-(player.x+.5),(f.y+.5)-(player.y+.5));}
 function ftEvents(ev){const now=performance.now();FT.log.push(...ev.map(e=>[Math.round(now)].concat(e)));if(FT.log.length>60)FT.log.splice(0,FT.log.length-60);
   for(const e of ev){
-    if(e[0]==='pa'){const f=FT.foes.get(e[1]);ftFaceFoe(f);FT.lastPa.set(e[1],{r:!!e[2],t:now});
-      const pj=e[2]&&f?{k:'proj',f,col:e[3]||'#888',t:now+460,d:300}:null;   /* the item leaves the hand at the throw's release frame */
-      if(!player.moving&&!player.path.length){doAct(e[2]?'throw':'punch');if(pj)FT.fx.push(pj);}else FT.pend={k:e[2]?'throw':'punch',t:now,pj};}   /* still stepping in: swing on arrival */
+    if(e[0]==='pa'){const f=FT.foes.get(e[1]);ftFaceFoe(f);const k=e[4]==='kick'||e[4]==='sling'?e[4]:e[2]?'throw':'punch';FT.lastPa.set(e[1],{r:!!e[2],k,t:now});
+      /* the item leaves the hand at the release frame: throw 460 ms, slingshot frame 27 of 46 (1080 ms) */
+      const pj=e[2]&&f?{k:'proj',f,col:e[3]||'#888',t:now+(k==='sling'?1080:460),d:k==='sling'?220:300}:null;
+      if(!player.moving&&!player.path.length){doAct(k);if(pj)FT.fx.push(pj);}else FT.pend={k,t:now,pj};}   /* still stepping in: swing on arrival */
     else if(e[0]==='na'){const f=FT.foes.get(e[1]);if(f&&!f.dead){f.face=Math.atan2((player.x+.5)-(f.x+.5),(player.y+.5)-(f.y+.5));ftPlay(f,'Attack',true);}}
     else if(e[0]==='h'){let d=e[3]||0;if(e[1]==='p'){d=Math.max(d,250);FT.pbarT=now+d;}
-      else{const pa=FT.lastPa.get(e[1]);d=pa&&now-pa.t<1500?Math.max(d,pa.r?760:250):d;const f=FT.foes.get(e[1]);if(f){f.barT=now+d;FT.fx.push({k:'hit',f,t:now+d});}}
+      else{const pa=FT.lastPa.get(e[1]);d=pa&&now-pa.t<1800?Math.max(d,pa.k==='sling'?1300:pa.r?760:pa.k==='kick'?560:250):d;   /* splat at contact: punch, kick (frame 14), throw, slingshot */const f=FT.foes.get(e[1]);if(f){f.barT=now+d;FT.fx.push({k:'hit',f,t:now+d});}}
       FT.fx.push({k:'splat',who:e[1],dmg:e[2],t:now+d});}}}
 const FT_V=new THREE.Vector3();
 function ftHead(who){if(who==='p')return model.position.clone().setY(model.position.y+1.95);const f=FT.foes.get(who);if(!f||!f.g)return null;return f.g.position.clone().setY(f.g.position.y+f.h+.12);}
@@ -1408,7 +1409,7 @@ function ftFrame(dt,now){
     f.bar.s.visible=!f.dead&&f.g.visible&&(f.tgt||now>=f.barT&&now-f.barT<6000);if(f.bar.s.visible)f.bar.s.position.set(p.x,p.y+f.h+.42,p.z);}
   if(FT.pbar){const show=!FT.dead&&(FT.fight>=0||now>=FT.pbarT&&now-FT.pbarT<6000);FT.pbar.s.visible=show&&!!model;if(show&&model)FT.pbar.s.position.set(model.position.x,model.position.y+2.28,model.position.z);}
   if(FT.fight>=0&&!player.moving&&!player.path.length)ftFaceFoe(FT.foes.get(FT.fight));
-  if(FT.pend&&!player.moving&&!player.path.length){const P=FT.pend;FT.pend=null;if(now-P.t<900&&!FT.dead){doAct(P.k);if(P.pj){P.pj.t=now+460;FT.fx.push(P.pj);}}}
+  if(FT.pend&&!player.moving&&!player.path.length){const P=FT.pend;FT.pend=null;if(now-P.t<1500&&!FT.dead){doAct(P.k);if(P.pj){P.pj.t=now+(P.k==='sling'?1080:460);FT.fx.push(P.pj);}}}
   for(let i=FT.fx.length-1;i>=0;i--){const x=FT.fx[i],age=now-x.t;
     if(x.k==='hit'){if(age<0)continue;FT.fx.splice(i,1);const f=x.f;if(f.g&&!f.dead&&!f.busy)ftPlay(f,'Hit',true);continue;}
     if(x.k==='splat'){if(age<0)continue;if(!x.s){x.s=ftSprite(ftSplatTex(x.dmg),.42,.42);FT.n.splat++;}const h=ftHead(x.who);if(age>1000||!h){scene.remove(x.s);FT.fx.splice(i,1);continue;}

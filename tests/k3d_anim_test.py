@@ -32,7 +32,8 @@ with sync_playwright() as pw:
     seqs = [('punch', ['Punch'], 'Relaxed', .35), ('throw', ['Throw'], 'Relaxed', .5),
             ('fish', ['FishCastRod', 'FishWaitRod'], 'FishWaitRod', .55), ('fishline', ['FishCastLine', 'FishWaitLine'], 'FishWaitLine', 1.2),
             ('weld', ['WeldStart', 'WeldLoop'], 'WeldLoop', .6), ('pick', ['PickStart', 'PickLoop'], 'PickLoop', 1.1),
-            ('pickend', ['PickEnd'], 'Relaxed', .6), ('die', ['Die'], 'Die', 2.0)]
+            ('pickend', ['PickEnd'], 'Relaxed', .6),
+            ('kick', ['Kick'], 'Relaxed', .6), ('sling', ['Slingshot'], 'Relaxed', 1.1), ('die', ['Die'], 'Die', 2.0)]
     for k, clips, end, shot_t in seqs:
         ok = fr.evaluate(f"window.__k3d.act('{k}')")
         seen = []; t0 = time.time(); moved = 0; shot = False

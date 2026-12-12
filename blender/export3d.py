@@ -1,7 +1,7 @@
 """Marlowe - one glb for the in-game 3D test: the final player and every 3D item on one rig (11 Dec 2026).
 
 Body: Head, Hands, Top_hoodie, Bottom_jeans, Shoes, every Hair_* and Beard_* style + Relaxed/Walk/Jog,
-      plus Punch, Throw, fishing, welding, lockpicking and the death fall (Die) from "Marlowe player animations.blend".
+      plus Punch, Throw, fishing, welding, lockpicking, the death fall (Die), Kick and Slingshot from "Marlowe player animations.blend".
 Items (hidden or shown by the page from the player's equipment):
   brass set, motorcycle helmet, cardboard/tin/aluminium/steel tiers, Marksmanship pants, canvas jacket,
   neck gaiter, Marksman's gloves.
@@ -12,10 +12,10 @@ OUT = sys.argv[1]
 M = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "models")
 bpy.ops.wm.open_mainfile(filepath=os.path.join(M, "Marlowe player rigged.blend"))
 RIG = bpy.data.objects["Marlowe_rig"]
-# Cam's approved actions (12 Dec 2026, all FINAL): keyed by the scripts punch/throw/fish/weld/pick/death final.py on this same rig
+# Cam's approved actions (12 Dec 2026, all FINAL): keyed by the scripts punch/throw/fish/weld/pick/death/kick/slingshot final.py on this same rig
 # and saved together in "Marlowe player animations.blend". Copied in unchanged and added after Relaxed/Walk/Jog as NLA tracks.
 ACTIONS = ["Punch", "Throw", "FishCastRod", "FishWaitRod", "FishCastLine", "FishWaitLine",
-           "WeldStart", "WeldLoop", "PickStart", "PickLoop", "PickEnd", "Die"]
+           "WeldStart", "WeldLoop", "PickStart", "PickLoop", "PickEnd", "Die", "Kick", "Slingshot"]
 with bpy.data.libraries.load(os.path.join(M, "Marlowe player animations.blend"), link=False) as (src, dst):
     missing = [n for n in ACTIONS if n not in src.actions]
     assert not missing, missing

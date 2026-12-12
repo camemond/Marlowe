@@ -103,6 +103,28 @@ with sync_playwright() as pw:
     check('bottle in flight', fr.evaluate(f"{D}.FT.n.proj") > 0, fr.evaluate(f"{D}.FT.n.proj"))
     check('bottles used up', g.q("equip.weapon?equip.weapon.n:0") < 50)
     check('marksmanship XP', g.q("xp.marks") > mk0)
+    # kick (unarmed Kick style) and slingshot (slingshot + washers) play their own approved clips (12 Dec 2026)
+    def fight_one(setup, shot):
+        i = g.q("npcs.findIndex((n,i)=>(n.type==='rat'||n.type==='srat')&&k3dFoe(i)&&!n.dead)")
+        g.q(setup)
+        fr.evaluate(f"{D}.ftAttack({D}.FT.foes.get({i}).q)")
+        seen = set(); hold = 0; t = time.time(); shotT = 0
+        while time.time() - t < 25:
+            wait(.1); c = fr.evaluate("window.__k3d.clip"); seen.add(c)
+            if c in ('Kick', 'Slingshot') and not shotT: shotT = time.time()
+            if shotT and time.time() - shotT > .55 and shot: g.page.screenshot(path=OUT + '/' + shot); shot = None
+            if g.q(f"!!npcs[{i}].dead") and not hold: hold = time.time()
+            if hold and time.time() - hold > 1.8: break
+        return i, seen
+    ki, seen = fight_one("equip.weapon=null;equip.ammo=null;renderGear();cstM=1;", 'kick.png')
+    check('kick kills it', g.q(f"!!npcs[{ki}].dead"))
+    check('kick animation played (not the punch)', 'Kick' in seen and 'Punch' not in seen, sorted(x for x in seen if x))
+    si, seen = fight_one("cstM=0;equip.weapon={id:'slingshot',n:1};equip.ammo={id:'washers',n:50};renderGear();cstR=0;", 'sling.png')
+    print('events', fr.evaluate(f"{D}.FT.log.slice(-6)"))
+    check('slingshot kills it', g.q(f"!!npcs[{si}].dead"))
+    check('slingshot animation played (not the throw)', 'Slingshot' in seen and 'Throw' not in seen, sorted(x for x in seen if x))
+    check('washers used up', g.q("equip.ammo?equip.ammo.n:0") < 50)
+    g.q("equip.weapon=null;equip.ammo=null;renderGear();")
     # an enemy that is after you: walk off, it follows; walking off stops your fight
     g.q("equip.weapon=null;renderGear();")
     pi = g.q("npcs.findIndex((n,i)=>n.type==='punk'&&k3dFoe(i)&&!n.dead)")
