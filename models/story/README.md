@@ -11,4 +11,7 @@ Scripts are in `blender/story/`; each folder's HOW.txt says how it was built and
 - hair/ and heads/: build scripts only. Approved cuts: buzz, short crop, high fade, slicked back, spiked, afro, side part,
   with the 18:42 face (`blender/story/hair.py`, `face.py`). Rebuild models with the build_*.sh files.
 
-Not approved yet (not pushed): head shape pick, facial hair styles, blazer, the first-round character designs (chars.py/story.py).
+- facial_hair/: all beard and mustache styles (full, goatee with mustache, mustache, mustache and stubble, stubble), default and heavy body. Approved by Cam.
+- heads/: all five head shapes (base, oval, rectangle, round, square), with and without beard, default and heavy body, all kept as options. Approved by Cam as a set. These models carry the buzz cut and the face from before the 18:42 face; rebuild with face.py for the current face.
+
+Not pushed: the blazer (stopped), Ida's unfinished 3D outfit, the first-round character designs (chars.py/story.py; not approved).

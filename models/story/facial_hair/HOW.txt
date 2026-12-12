@@ -1,0 +1,12 @@
+Facial hair v4: stubble, full beard, goatee, mustache, mustache and stubble (long beard deleted 17:24). Waiting for OK.
+facial_hair.py <in.blend> <stubble|full|long|mustache> <out.blend>: samples the Head surface with rays from a point
+inside the head (C=0,-.01,1.585), so each piece follows the face. Pieces are shells offset along the surface with tapered edges.
+- Stubble: thin 1.1 mm layer, jaw + upper lip, lighter grey-brown.
+- Goatee and mustache: chin goatee (9 mm) from just under the lower lip round the chin, plus the mustache (17:26). Plain goatee kept in backup/goatee_plain.
+- Mustache and stubble: the stubble with the mustache on top (two materials).
+- Full beard: jaw/chin/cheeks/sideburns, ~12 mm at the chin tapering to 5 mm at the sideburns, plus mustache.
+- Mustache: upper lip, ~7.5 mm, ends turned down to the mouth corners.
+Objects are named Beard_<style> (fatten.py skips them). Tested on the puffer, default and heavy bodies (build.sh).
+Checks: no beard edge crosses the puffer collar or jacket in Relaxed or Walk (frames 1-27); min gap to collar 10.9 mm (long beard).
+
+12 Dec 18:22: all heads narrowed side to side by 9% (head_shapes.py NARROW .91, also on the current head). Facial hair, buzz cut, short crop rebuilt on the narrower heads. Old files in backup/before_narrow/. Checks: collar clear (hair 29 mm+, beard 14 mm+), no scalp showing, no beard through the sideburns.
