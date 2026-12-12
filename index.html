@@ -58,7 +58,7 @@ canvas#c{display:block;position:fixed;inset:0;cursor:pointer;touch-action:none}
 .sk b{display:block;color:#ff0;font-size:13px;text-shadow:1px 1px 0 #000}
 .sk i{display:block;height:3px;background:#1d1810;margin-top:3px;border-radius:2px;overflow:hidden}.sk i span{display:block;height:100%;background:#4caf50}
 #skills .tot{grid-column:1/-1;text-align:center;color:#ff981f;font-size:12px;padding-top:2px}
-.slot{position:relative;border-radius:4px;background:rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.slot,.gs{-webkit-touch-callout:none}.slot{position:relative;border-radius:4px;background:rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;cursor:pointer}
 .slot img{width:32px;height:32px;image-rendering:pixelated;pointer-events:none}
 .slot .q{position:absolute;left:2px;top:0;font-size:10px;color:#ff0;text-shadow:1px 1px 0 #000;pointer-events:none}
 #shop{position:fixed;left:50%;top:56px;transform:translateX(-50%);width:min(340px,94vw);display:none;background:#4a4031;border:3px solid #1d1810;border-radius:6px;z-index:4;padding:8px}
@@ -112,7 +112,7 @@ body.tour #tabs .btn{visibility:hidden}body.tour #tabs .btn.show{visibility:visi
 #tabs .btn{display:flex;align-items:center;justify-content:center;padding:0}#tabs .btn svg{filter:drop-shadow(1px 1px 0 #000)}
 #skills,.tabp{width:191px}
 @media (max-width:600px){#skills,.tabp{width:175px}}
-#inv .slot{touch-action:none;-webkit-user-select:none;user-select:none}#inv .slot img{-webkit-user-drag:none;pointer-events:none}
+#inv .slot{-webkit-touch-callout:none;touch-action:none;-webkit-user-select:none;user-select:none}#inv .slot img{-webkit-user-drag:none;pointer-events:none}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hover" class="sh">Walk here</div>
@@ -2554,6 +2554,14 @@ const invEl=document.getElementById('inv'),shopEl=document.getElementById('shop'
 const fmt=n=>n>=1e7?Math.floor(n/1e6)+'M':n>=1e5?Math.floor(n/1e3)+'K':String(n);
 function slotEl(id,n,showQ){const d=document.createElement('div');d.className='slot';if(id){const im=document.createElement('img');im.src=ICON[id].url;im.alt=ITEMS[id].name;d.appendChild(im);if(showQ){const q=document.createElement('span');q.className='q';q.textContent=fmt(n);d.appendChild(q);}}return d;}
 let invDrag=null,invDragEnd=0;
+/* long press on a slot = right-click, on every phone (iPhones never send contextmenu for a long touch) */
+{let t=0,lp=null,eat=0;const SEL='.slot,.gs';
+ document.addEventListener('pointerdown',e=>{clearTimeout(t);lp=null;eat=0;if(e.pointerType==='mouse')return;const el=e.target.closest&&e.target.closest(SEL);if(!el)return;lp={el,x:e.clientX,y:e.clientY};
+  t=setTimeout(()=>{if(!lp||lp.el!==el)return;eat=performance.now();if(invDrag&&!invDrag.on)invDrag=null;el.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:lp.x,clientY:lp.y}));lp=null;},520);},true);
+ document.addEventListener('pointermove',e=>{if(lp&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>10){clearTimeout(t);lp=null;}},true);
+ for(const k of['pointerup','pointercancel'])document.addEventListener(k,()=>{clearTimeout(t);lp=null;},true);
+ document.addEventListener('click',e=>{if(eat){e.preventDefault();e.stopPropagation();eat=0;}},true);   /* the click that the release of a long press makes, wherever it lands (the menu may now be under the finger) */
+ document.addEventListener('contextmenu',e=>{if(e.isTrusted&&e.target.closest&&e.target.closest(SEL)&&(lp||performance.now()-eat<900)){e.preventDefault();e.stopPropagation();}},true);}
 invEl.addEventListener('pointerdown',e=>{const sl=e.target.closest('.slot');if(!sl||bankOpen||shopOpen||e.button>0)return;const i=+sl.dataset.i;if(!inv[i])return;invDrag={i,x:e.clientX,y:e.clientY,on:false,el:sl,g:null};});
 addEventListener('pointermove',e=>{const d=invDrag;if(!d)return;if(!d.on){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<7)return;d.on=true;closeMenu();const im=d.el.querySelector('img');d.g=document.createElement('img');d.g.src=im?im.src:'';d.g.style.cssText='position:fixed;width:36px;height:36px;pointer-events:none;z-index:60;opacity:.85;transform:translate(-50%,-50%)';document.body.appendChild(d.g);d.el.style.opacity='.35';}
  d.g.style.left=e.clientX+'px';d.g.style.top=e.clientY+'px';e.preventDefault();},{passive:false});
@@ -2578,7 +2586,7 @@ const gearEl=document.getElementById('gear'),perkEl=document.getElementById('per
 gearBtn.onclick=()=>setTab(tab==='gear'?null:'gear');nvBtn.onclick=()=>setTab(tab==='perks'?null:'perks');
 document.getElementById('makex').onclick=()=>document.getElementById('makew').classList.remove('open');
 function renderGear(){renderCombat();k3dPost();if(!gearEl)return;gearEl.textContent='';for(const[sl,lab]of[['head','Head'],['body','Body'],['legs','Legs'],['hands','Hands'],['weapon','Weapon'],['ammo','Ammo']]){const e=equip[sl],d=document.createElement('div');d.className='gs';const im=document.createElement('div');if(e){const i=document.createElement('img');i.src=ICON[e.id].url;i.alt='';im.appendChild(i);}
-  const tx=document.createElement('div');const a=document.createElement('div');a.className='sl';a.textContent=lab;const b=document.createElement('div');b.className='nm';b.textContent=e?ITEMS[e.id].name+(ITEMS[e.id].stack?' x'+e.n:''):'Empty';tx.append(a,b);d.append(im,tx);if(e)d.onclick=()=>unequip(sl);gearEl.appendChild(d);}
+  const tx=document.createElement('div');const a=document.createElement('div');a.className='sl';a.textContent=lab;const b=document.createElement('div');b.className='nm';b.textContent=e?ITEMS[e.id].name+(ITEMS[e.id].stack?' x'+e.n:''):'Empty';tx.append(a,b);d.append(im,tx);if(e){d.onclick=()=>unequip(sl);d.oncontextmenu=ev=>{ev.preventDefault();const it=ITEMS[e.id],nm={t:it.name,c:'or'};showMenu(ev.clientX,ev.clientY,[['Remove ',nm,()=>unequip(sl)],['Examine ',nm,()=>chat(it.ex)]]);};}else d.oncontextmenu=ev=>ev.preventDefault();gearEl.appendChild(d);}
  const st=document.createElement('div');st.style.cssText='margin-top:6px;line-height:1.5';st.textContent='Attack +'+eqStat('att')+'  Strength +'+eqStat('str')+'  Defence +'+eqStat('def')+'  Ranged +'+eqStat('rng')+'  Speed '+wSpeed()+' ticks';gearEl.appendChild(st);}
 function renderPerks(){if(!perkEl||!perkEl.classList.contains('open'))return;perkEl.textContent='';const h=document.createElement('div');h.style.cssText='margin-bottom:6px;color:#9fd0ff;font-weight:700';h.textContent='Nerve '+nv+'/'+lvl('nerve');perkEl.appendChild(h);
  for(const[id,nm,lv,ds]of PERKS){const d=document.createElement('div');d.className='pk'+(perk(id)?' on':'')+(lvl('nerve')<lv?' lock':'');const b=document.createElement('b');b.textContent=nm+' ('+lv+')';const i=document.createElement('i');i.textContent=ds;d.append(b,i);d.onclick=()=>togglePerk(id);perkEl.appendChild(d);}}
@@ -4398,8 +4406,8 @@ function k3dFight(){const now=performance.now(),ev=K3F.ev,foes=[];
 addEventListener('message',e=>{const d=e.data;if(!d||!document.getElementById('k3dw'))return;
  if(d.marlowe3dDo)k3dAct(d.marlowe3dDo);if(d.marlowe3dStop)k3dStop();if(d.marlowe3dPos)k3dPos(d.marlowe3dPos);if(d.marlowe3dAt&&!LK&&!(action&&K3D_ACTS.has(action.type)))k3dAt(d.marlowe3dAt);});
 /* the test character also gets a hand line, a rod, bait and bobby pins, and keeps room in the pack for fish */
-const K3D_KIT=[['handline',1],['rod',1],['bread',300],['worms',300],['bpins',200],['bottle',300],['brick',200],['rspike',200],['tknife',200],['slingshot',1],['washers',300]];
-function k3dKit(){for(const[id,n]of K3D_KIT){if(!ITEMS[id])continue;const have=countItem(id)+(bank.find(b=>b.id===id)||{n:0}).n;if(ITEMS[id].stack?have>=n:have)continue;if(!addItem(id,ITEMS[id].stack?n-have:1))bankAdd(id,ITEMS[id].stack?n-have:1);}}
+const K3D_KIT=[['handline',1],['rod',1],['bread',300],['worms',300],['bpins',200],['bottle',300],['brick',200],['rspike',200],['tknife',200],['slingshot',1],['washers',300],['bat',1],['pipe',1],['rebar',1],['wraps',1],['rocket',1],['nuts',300],['bearings',300]];
+function k3dKit(){for(const[id,n]of K3D_KIT){if(!ITEMS[id])continue;const have=countItem(id)+(bank.find(b=>b.id===id)||{n:0}).n;if(ITEMS[id].stack?have>=n:have)continue;const k=ITEMS[id].stack?n-have:1;if(!((ITEMS[id].stack&&countItem(id))||freeSlots()>8)||!addItem(id,k))bankAdd(id,k);}}
 function eq3d(){const o={};for(const k of['head','body','legs','hands','weapon','ammo'])o[k]=equip[k]?equip[k].id:null;return o;}
 function k3dPost(){const f=document.querySelector('#k3dw iframe');if(f&&f.contentWindow)try{f.contentWindow.postMessage({marlowe3dLook:look,marlowe3dEquip:eq3d(),marlowe3dNoRoofs:!!SETS.nr},'*');}catch(e){}}
 function give3d(){if(gift3d)return;let toInv=0,toBank=0;

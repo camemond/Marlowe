@@ -27,7 +27,9 @@ with sync_playwright() as pw:
     check('test character: full health and nerve', g.q("hp===lvl('health')&&nv===lvl('nerve')"))
     n3 = g.q("K3D_ITEMS.length")
     have = g.q("K3D_ITEMS.filter(id=>countItem(id)||bank.some(b=>b.id===id)).length")
-    check('test character has every 3D item (pack first, then bank)', have == n3 and g.q("inv.filter(Boolean).length") == 28, (have, n3))
+    check('test character has every 3D item (pack first, then bank, 8 pack slots left for fish)', have == n3 and g.q("freeSlots()") == 8, (have, n3, g.q("freeSlots()")))
+    kit = g.q("K3D_KIT.filter(([id])=>!(countItem(id)||bank.some(b=>b.id===id))).map(k=>k[0])")
+    check('test character has every held item (bat, pipe, rebar, wraps, slingshot, wrist-rocket, thrown items, ammo, rod, line, pins)', not kit and all(i in g.q("K3D_KIT.map(k=>k[0])") for i in ['bat','pipe','rebar','wraps','rocket','nuts','bearings']), kit)
     g.q("save()")
     check('real save untouched while in the 3D test', g.page.evaluate("localStorage.getItem('marlowe-save-0.22')") == real_before)
     fr = None
