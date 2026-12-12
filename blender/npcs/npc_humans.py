@@ -10,12 +10,12 @@ def shade(h,f):  # f<1 darker
     c=lin(h);return (c[0]*f,c[1]*f,c[2]*f,1)
 LOOKS={
  'punk':dict(name='Street punk',top='Top_hoodie',hoodup=True,hair='Hair_buzz',beard=None,
-   cols={'hoodie':'#7a2626','jeans':'#2a2a30','skin':'#c99a76','buzz':'#1a1a1a','shoe':'#b8b2a6','sole':'#3a3632','laces':'#8a847a'},scale=1.0),
- 'scrap':dict(name='Scrapper',top='Top_hoodie',extra=[('gaiter and gloves','Gloves_marksman')],hair='Hair_crew',beard='Beard_stubble',stripe='#e8d24a',
+   cols={'hoodie':'#7a2626','jeans':'#2a2a30','skin':'#c99a76','buzz':'#1a1a1a','hair':'#1a1a1a','shoe':'#b8b2a6','sole':'#3a3632','laces':'#8a847a'},scale=1.0),
+ 'scrap':dict(name='Scrapper',top='Top_hoodie',extra=[('gaiter and gloves','Gloves_marksman')],hair='Hair_crop',beard='Beard_stubble',stripe='#e8d24a',
    cols={'hoodie':'#c06a1e','jeans':'#3a4250','skin':'#b8865e','buzz':'#5a4a3a','hair':'#5a4a3a','beard_stubble':'#7a5e44','shoe':'#5a4430','sole':'#2a221a','laces':'#3a2e22','glove_leather':'#a8875a','glove_strap':'#6a5236'},scale=1.0),
- 'vet':dict(name='Yard boss',top='Top_canvas_jacket',src_top='canvas jacket',hair='Hair_buzz',beard='Beard_short',scars=True,
+ 'vet':dict(name='Yard boss',top='Top_canvas_jacket',src_top='canvas jacket',hair='Hair_buzz',beard='Beard_full',scars=True,
    cols={'canvas':'#2e3a2e','canvas_band':'#252f25','chest_pocket':'#252f25','placket':'#202820','pocket_flap':'#202820','corduroy':'#1c1a16',
-         'jeans':'#22242a','skin':'#a87a56','buzz':'#2a2420','beard':'#2c2622','beard_mouth':'#14110f','shoe':'#1e1a16','sole':'#121010','laces':'#2a2420'},scale=1.12),
+         'jeans':'#22242a','skin':'#a87a56','buzz':'#2a2420','hair':'#2a2420','beard':'#2c2622','beard_mouth':'#14110f','shoe':'#1e1a16','sole':'#121010','laces':'#2a2420'},scale=1.12),
 }
 L=LOOKS[KEY]
 bpy.ops.wm.open_mainfile(filepath=MD+'/Marlowe player rigged.blend');sc=bpy.context.scene
@@ -26,10 +26,19 @@ def bring(blend,name):
     for m in o.modifiers:
         if m.type=='ARMATURE':m.object=rig
     return o
-keep={L['hair'],L.get('beard'),'Hands','Head','Shoes','Bottom_jeans'}
+keep={'Hands','Shoes','Bottom_jeans'}
 if L['top']=='Top_hoodie':keep.add('Top_hoodie')
 for o in list(sc.objects):
     if o.type=='MESH' and o.name not in keep:bpy.data.objects.remove(o)
+# 12 Dec 2026 (Cam: "Yes move them onto new face and haircut"): the approved 18:42 face and the approved cuts and facial hair
+# from "Marlowe player story parts.blend" (blender/story/game_parts.py), in place of the old head, haircuts and beards.
+with bpy.data.libraries.load(MD+'/Marlowe player story parts.blend') as (a,b):b.objects=[n for n in ('Head','Face',L['hair'],L.get('beard')) if n]
+for o in b.objects:
+    sc.collection.objects.link(o);o.parent=rig;o.matrix_parent_inverse.identity()
+    for m in o.modifiers:
+        if m.type=='ARMATURE':m.object=rig
+for o in list(bpy.data.objects):
+    if o.type=='ARMATURE' and o is not rig:bpy.data.objects.remove(o)
 if L['top']!='Top_hoodie':bring(L['src_top'],L['top'])
 for blend,name in L.get('extra',[]):bring(blend,name)
 # own copies of every material, recoloured
@@ -56,6 +65,33 @@ for o in sc.objects:
                     if nd.type=='TEX_IMAGE':n.node_tree.nodes.remove(nd)
         o.data.materials[i]=done[m.name]
 def obj(n):return bpy.data.objects[n]
+# the new face's neck is shorter than the old head's, so the top's collar opening showed a gap at the front:
+# a skin-coloured fan from the front of the collar edge in to the middle of the opening (the part inside the neck is hidden)
+def neck_fill(top_name):
+    top=obj(top_name);me=top.data
+    bm=bmesh.new();bm.from_mesh(me);bm.verts.ensure_lookup_table()
+    edge=[e for e in bm.edges if e.is_boundary and all(v.co.z>1.36 and abs(v.co.x)<.12 for v in e.verts)]
+    vs={v.index:v.co.copy() for e in edge for v in e.verts}
+    bm.free()
+    if len(vs)<4:return
+    cen=sum(vs.values(),V())/len(vs)
+    import math as _m
+    front=sorted((i for i,c in vs.items() if c.y<cen.y+.01),key=lambda i:_m.atan2(vs[i].x-cen.x,-(vs[i].y-cen.y)))
+    nb=bmesh.new();cv=nb.verts.new(cen+V((0,.01,-.01)))
+    ring=[nb.verts.new(vs[i]+(cen-vs[i])*.02) for i in front]
+    for a,b in zip(ring,ring[1:]):
+        if (a.co-b.co).length<.05:nb.faces.new((cv,a,b))
+    m2=bpy.data.meshes.new('neck_fill');nb.to_mesh(m2);nb.free()
+    o=bpy.data.objects.new('Neck_fill',m2);sc.collection.objects.link(o);o.parent=rig
+    src=[(vs[i],i) for i in front]
+    for vg in top.vertex_groups:o.vertex_groups.new(name=vg.name)
+    for v in m2.vertices:
+        k=min(src,key=lambda t:(t[0]-v.co).length)[1]
+        for g in me.vertices[k].groups:o.vertex_groups[g.group].add([v.index],g.weight,'REPLACE')
+    o.modifiers.new('a','ARMATURE').object=rig
+    sk=[m for m in bpy.data.materials if m.name==KEY+'_skin'] or [m for m in bpy.data.materials if m.name.startswith('skin')]
+    m2.materials.append(sk[0])
+    for p in m2.polygons:p.use_smooth=True
 # hi-vis stripe: a band of the hoodie's own faces, pushed out 5 mm
 if L.get('stripe'):
     hd=obj('Top_hoodie');dg=bpy.context.evaluated_depsgraph_get()
@@ -140,15 +176,16 @@ if L.get('hoodup'):
     rig.data.pose_position='POSE'
 # scars: thin pale quads cast onto the face
 if L.get('scars'):
-    hd=obj('Head');rig.data.pose_position='REST';bpy.context.view_layer.update()
+    hd=obj('Head');fc=obj('Face');rig.data.pose_position='REST';bpy.context.view_layer.update()
     bm=bmesh.new()
     def scar(pts,w=.0028):
         vs=[]
         for k in range(len(pts)):
             p=V(pts[k]);a=V(pts[max(k-1,0)]);b=V(pts[min(k+1,len(pts)-1)]);t=(b-a).normalized()
             # cast from in front
-            ok,loc,nor,_=hd.ray_cast(p+V((0,-.3,0)),V((0,1,0)))
-            assert ok,p
+            hits=[h for h in (fc.ray_cast(p+V((0,-.3,0)),V((0,1,0))),hd.ray_cast(p+V((0,-.3,0)),V((0,1,0)))) if h[0]]
+            assert hits,p
+            ok,loc,nor,_=min(hits,key=lambda h:h[1].y)   # the front-most surface: the face where it covers, else the head
             loc=loc+nor*.0012;side=t.cross(nor).normalized()*w
             vs.append((bm.verts.new(loc+side),bm.verts.new(loc-side)))
         for k in range(len(vs)-1):bm.faces.new((vs[k][0],vs[k+1][0],vs[k+1][1],vs[k][1]))
@@ -163,6 +200,7 @@ if L.get('scars'):
     md=so.modifiers.new('a','ARMATURE');md.object=rig
     m=bpy.data.materials.new('scar');m.use_nodes=True;p=m.node_tree.nodes['Principled BSDF'];p.inputs['Base Color'].default_value=lin('#c89a86');p.inputs['Roughness'].default_value=.6
     me.materials.append(m)
+neck_fill(L['top'])
 rig.scale=(L['scale'],)*3
 rig.animation_data_create();rig.animation_data.action=bpy.data.actions['Relaxed'];sc.frame_set(1)
 tris=sum(len(p.vertices)-2 for o in sc.objects if o.type=='MESH' for p in o.data.polygons)

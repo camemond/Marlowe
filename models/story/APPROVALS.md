@@ -35,6 +35,13 @@ Earlier game work (animations, enemies, held items, 3D combat and skills, the 3D
 approved and is on GitHub in the game files and blender/anims, blender/npcs. The last one, items 0009 (3D right-click and Run
 button, minimap drives the 3D player), was pushed 12 Dec (commit b086515).
 
+## Waiting for Cam to see (12 Dec, local, not pushed)
+
+| Piece | Ask | Picture |
+|---|---|---|
+| Street enemies on the new face: punk buzz cut (hood up), scrapper short crop and stubble, yard boss buzz cut and full beard | 21:16 "Yes move them onto new face and haircut" | Marlowe/3d clothes preview/Street enemies new face.png |
+| Old 3D thrift tops, old head, 9 old haircuts and 5 old beards deleted from the game models | 21:04-21:06 | - |
+
 ## Not finished or never shown
 
 | Piece | Why unsure | Picture | On GitHub? |

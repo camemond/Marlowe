@@ -87,6 +87,29 @@ def grey(img):
 # body: approved face and head, pants v2 jeans
 head = load(os.path.join(S, 'hair/crop/crop_base_nobeard.blend'), ['Head', 'Face', 'Marlowe_rig'])
 for o in head: rename_mats(o, {'skin': 'skin', 'eye': 'eye', 'brow': 'brow', 'lip': 'lip', 'eye_black': 'eye_black'})
+# the approved head's neck flares lower than the old head's (to z 1.32), and the game's older tops and jackets (sweatshirt,
+# canvas jacket, padded jacket: all fitted to the old sweatshirt) let that flare poke through at the front. Only the parts
+# of it outside the old sweatshirt are drawn in to 4 mm inside it; the face and everything above the collar is untouched.
+def tuck_neck(h, envelope_blend):
+    from mathutils.bvhtree import BVHTree
+    from mathutils import Vector as V
+    with bpy.data.libraries.load(envelope_blend, link=False) as (src, dst): dst.objects = ['Top_hoodie']
+    t = dst.objects[0]
+    T = BVHTree.FromPolygons([v.co.copy() for v in t.data.vertices], [tuple(p.vertices) for p in t.data.polygons])
+    ys = [v.co.y for v in h.data.vertices if 1.40 < v.co.z < 1.50]; yc = (min(ys) + max(ys)) / 2
+    moved = 0
+    for v in h.data.vertices:
+        if v.co.z > 1.47: continue
+        a = V((0, yc, v.co.z)); d = v.co - a; d.z = 0
+        if d.length < 1e-4: continue
+        hit = T.ray_cast(a, d.normalized())
+        if hit[0] is None: continue
+        lim = (hit[0] - a).length - .004
+        if d.length > lim: v.co = a + d.normalized() * lim + V((0, 0, 0)); moved += 1
+    bpy.data.objects.remove(t)
+    print('TUCK', h.name, moved)
+for o in head:
+    if o.name == 'Head': tuck_neck(o, os.path.join(os.path.dirname(S), 'Marlowe player rigged.blend'))
 jeans = load(os.path.join(S, 'Marlowe player rigged (story base).blend'), ['Bottom_jeans'])
 for o in jeans: rename_mats(o, {'jeans': 'jeans', 'jeans_seam': 'jeans_seam'})
 # hair
