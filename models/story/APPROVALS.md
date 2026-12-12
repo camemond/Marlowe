@@ -1,7 +1,7 @@
 # Approvals tracker (story characters for 3D Marlowe)
 
 Kept so nothing Cam liked or approved gets lost. Update this file whenever Cam approves, drops or questions a piece.
-Times are Cam's time (America/New_York), 12 Dec 2026 unless noted. "Where" is the repo path.
+Times are UTC (as the chat logs show them), 12 Dec 2026 unless noted. Cam's clock is 5 hours behind. "Where" is the repo path.
 
 ## Approved and on GitHub
 
@@ -20,6 +20,7 @@ Times are Cam's time (America/New_York), 12 Dec 2026 unless noted. "Where" is th
 | Varsity jacket | OK | 16:38 | models/story/varsity |
 | Puffer v2 | OK | 16:50 | models/story/puffer |
 | Denim jacket v3 | OK | 17:01 | models/story/denim |
+| Heavy body (heavier tee, long sleeve, collared) | "Heavy body approved" | 21:01 | models/story/heavy_body |
 | Head shapes: base, oval, rectangle, round, square (all kept as options) | keep all five | 18:13, and "Everything but the first story characters is approved" 20:51 | blender/story/head_shapes.py, models/story/heads (scripts), models in hair/crop |
 | Face (18:42 version) with front-thinned crop | OK | 19:14 | blender/story/face.py, models/story/hair/crop |
 | Buzz cut | OK 17:47, adjusted after 18:13 | 17:47 | models/story/hair/buzz |
@@ -34,15 +35,14 @@ Earlier game work (animations, enemies, held items, 3D combat and skills, the 3D
 approved and is on GitHub in the game files and blender/anims, blender/npcs. The last one, items 0009 (3D right-click and Run
 button, minimap drives the 3D player), was pushed 12 Dec (commit b086515).
 
-## Waiting on Cam (pictures sent to ask)
+## Not finished or never shown
 
 | Piece | Why unsure | Picture | On GitHub? |
 |---|---|---|---|
-| Heavy body (heavier tee, long sleeve, collared) | Cam asked for it at 15:13 and it was shown with later pieces, but no clear OK found | to ask Cam/Heavy body.png | Yes, models/story/heavy_body. Remove if Cam says no. |
-| Blazer and tee | Stopped at 17:05 before Cam saw it | to ask Cam/Blazer and tee.png | No |
 | Ida's outfit | Started from a misread ask, stopped at 15:27, never finished, no picture | none | No |
 
 ## Not approved
+- Blazer: Cam, 21:01, "Blazer no". Not on GitHub; don't push it.
 - First-round story character designs (chars.py / story.py lineups): Cam, 20:51, "Everything but the first story characters is approved".
 
 ## Dropped or deleted by Cam (do not bring back unless Cam asks)

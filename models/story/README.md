@@ -19,4 +19,4 @@ Scripts are in `blender/story/`; each folder's HOW.txt says how it was built and
 
 See APPROVALS.md for every piece, its status and when Cam approved it.
 
-Not pushed: the blazer (stopped), Ida's unfinished 3D outfit, the first-round character designs (chars.py/story.py; not approved).
+Not pushed: the blazer (Cam said no), Ida's unfinished 3D outfit, the first-round character designs (chars.py/story.py; not approved).
