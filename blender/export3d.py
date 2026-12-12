@@ -1,6 +1,10 @@
 """Marlowe - one glb for the in-game 3D test: the final player and every 3D item on one rig (11 Dec 2026).
 
-Body: Head, Hands, Top_hoodie, Bottom_jeans, Shoes, every Hair_* and Beard_* style + Relaxed/Walk/Jog,
+Body: Hands, Top_hoodie (the plain sweatshirt), Shoes + Relaxed/Walk/Jog from "Marlowe player rigged.blend";
+      Head, Face, Bottom_jeans, every Hair_*/Beard_* style and every thrift top (Top_<key> + Skin_<key>) from
+      "Marlowe player story parts.blend" (12 Dec 2026, Cam: today's approved story pieces replace the old thrift clothes,
+      heads and hairstyles; built by blender/story/game_parts.py). The base blend's own old Head, jeans, Hair_* and Beard_*
+      are left out (the enemy builds in blender/npcs still read them from that blend),
       plus Punch, Throw, fishing, welding, lockpicking, the death fall (Die), Kick, Slingshot, the melee Swing and the Hold_<item>
       idle holds from "Marlowe player animations.blend".
 Items (hidden or shown by the page from the player's equipment):
@@ -29,6 +33,25 @@ with bpy.data.libraries.load(os.path.join(M, "Marlowe player animations.blend"),
     dst.actions = ACTIONS
 for act in dst.actions:
     tr = RIG.animation_data.nla_tracks.new(); tr.name = act.name; tr.strips.new(act.name, 1, act)
+# today's approved story pieces replace the base's old head, jeans, haircuts and facial hair (12 Dec 2026)
+for o in list(bpy.data.objects):
+    if o.type == "MESH" and (o.name in ("Head", "Bottom_jeans") or o.name.startswith(("Hair_", "Beard_"))):
+        bpy.data.objects.remove(o)
+PARTS = []
+with bpy.data.libraries.load(os.path.join(M, "Marlowe player story parts.blend"), link=False) as (src, dst):
+    dst.objects = [n for n in src.objects if n != "Marlowe_rig"]
+for o in dst.objects:
+    if o.type != "MESH": bpy.data.objects.remove(o); continue
+    bpy.context.scene.collection.objects.link(o)
+    o.parent = RIG; o.matrix_parent_inverse.identity()
+    for md in o.modifiers:
+        if md.type == "ARMATURE": md.object = RIG
+    # 'skin.001' and the like -> the base's own material, so the page's colour slots (skin, jeans, hoodie...) find them
+    for i, m in enumerate(o.data.materials):
+        if m and "." in m.name and m.name.split(".")[0] in bpy.data.materials:
+            o.data.materials[i] = bpy.data.materials[m.name.split(".")[0]]
+    o.hide_render = False; o.hide_viewport = False; o.hide_set(False)
+    PARTS.append(o)
 SRC = {
     "Marlowe player brass set.blend": ["Brass_plated_helmet", "Brass_plate_carrier", "Brass_leg_guards", "Brass_knuckles"],
     "Marlowe player moto helmet.blend": ["Motorcycle_helmet"],
@@ -40,14 +63,6 @@ SRC = {
     "Marlowe player vests.blend": ["Vest_worn", "Vest_leather"],
     "Marlowe player padded jacket.blend": ["Top_padded_jacket"],
     "Marlowe player ski mask 252.blend": ["Ski_mask"],
-    "Marlowe player tops.blend": ["Body_skin", "Arms_skin", "Top_tee", "Top_tank"],          # Ida's tops (the page picks one from your look)
-    "Marlowe player flannel.blend": ["Top_flannel"],
-    "Marlowe player bomber.blend": ["Top_bomber"],
-    "Marlowe player leather.blend": ["Top_leather"],
-    "Marlowe player hood.blend": ["Hoodie_hood"],
-    "Marlowe player track.blend": ["Top_track"],
-    "Marlowe player varsity.blend": ["Top_varsity"],
-    "Marlowe player puffer.blend": ["Top_puffer"],
 }
 items = []
 for f, names in SRC.items():
@@ -97,9 +112,9 @@ for o in list(bpy.data.objects):
     if o.type == "ARMATURE" and o is not RIG:
         bpy.data.objects.remove(o)
 items += held
-BODY = [bpy.data.objects[n] for n in ("Head", "Hands", "Top_hoodie", "Bottom_jeans", "Shoes")]
-# every haircut and facial hair style too: the page shows the one in your look (hidden under helmets and masks)
-BODY += [o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith(("Hair_", "Beard_"))]
+BODY = [bpy.data.objects[n] for n in ("Hands", "Top_hoodie", "Shoes")]
+# the story parts: head, face, jeans, every haircut, facial hair and thrift top (the page shows the ones in your look)
+BODY += PARTS
 for o in bpy.data.objects: o.select_set(False)
 for o in BODY + items + [RIG]:
     o.hide_set(False); o.select_set(True)
