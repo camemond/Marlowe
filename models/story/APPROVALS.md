@@ -35,7 +35,7 @@ Earlier game work (animations, enemies, held items, 3D combat and skills, the 3D
 approved and is on GitHub in the game files and blender/anims, blender/npcs. The last one, items 0009 (3D right-click and Run
 button, minimap drives the 3D player), was pushed 12 Dec (commit b086515).
 
-## Waiting for Cam to see (12 Dec, local, not pushed)
+## Pushed on Cam's word (12 Dec 21:24, "Push it")
 
 | Piece | Ask | Picture |
 |---|---|---|
