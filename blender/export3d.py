@@ -3,7 +3,7 @@
 Body: Hands, Top_hoodie (the plain sweatshirt), Shoes + Relaxed/Walk/Jog from "Marlowe player rigged.blend";
       Head, Face, Bottom_jeans, every Hair_*/Beard_* style and every thrift top (Top_<key> + Skin_<key>) from
       "Marlowe player story parts.blend" (12 Dec 2026, Cam: today's approved story pieces replace the old thrift clothes,
-      heads and hairstyles; built by blender/story/game_parts.py). The base blend's own old Head, jeans, Hair_* and Beard_*
+      heads and hairstyles; built by blender/story/game_parts.py). The base blend's own Head, Face, jeans, Hair_* and Beard_*
       are left out (the enemy builds in blender/npcs still read them from that blend),
       plus Punch, Throw, fishing, welding, lockpicking, the death fall (Die), Kick, Slingshot, the melee Swing and the Hold_<item>
       idle holds from "Marlowe player animations.blend".
@@ -35,7 +35,7 @@ for act in dst.actions:
     tr = RIG.animation_data.nla_tracks.new(); tr.name = act.name; tr.strips.new(act.name, 1, act)
 # today's approved story pieces replace the base's old head, jeans, haircuts and facial hair (12 Dec 2026)
 for o in list(bpy.data.objects):
-    if o.type == "MESH" and (o.name in ("Head", "Bottom_jeans") or o.name.startswith(("Hair_", "Beard_"))):
+    if o.type == "MESH" and (o.name in ("Head", "Face", "Bottom_jeans") or o.name.startswith(("Hair_", "Beard_"))):
         bpy.data.objects.remove(o)
 PARTS = []
 with bpy.data.libraries.load(os.path.join(M, "Marlowe player story parts.blend"), link=False) as (src, dst):
