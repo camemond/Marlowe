@@ -1040,7 +1040,10 @@ function applyLook(root,L,eq){if(!L)return;const head=eq&&eq.head;
   root.traverse(o=>{if(o.name.startsWith('Hair_'))o.visible=on(o.name,hairN);else if(o.name.startsWith('Beard_'))o.visible=on(o.name,beardN);
     if(o.isMesh){for(const m of [].concat(o.material)){const n=(m.name||'').split('.')[0];if(C[n])m.color.set(C[n]);}}});
   const cover=Object.values(eq||{}).some(id=>(EQ_REPL[id]||[]).includes('Top_hoodie')),topN=LOOKTOP[L.top]||'Top_longsleeve';
-  root.traverse(o=>{if(o.name==='Top_hoodie'||EXTRA_TOP.has(o.name))o.visible=!cover&&(o.name===topN||o.name===(SKIN_TOP[L.top]||'Skin_longsleeve'));});}
+  root.traverse(o=>{if(o.name==='Top_hoodie'||EXTRA_TOP.has(o.name))o.visible=!cover&&(o.name===topN||o.name===(SKIN_TOP[L.top]||'Skin_longsleeve'));});
+  /* armor refit (12 Dec 2026, Cam): each plate carrier has a shape key Fit_<top> per thrift top (the basis fits the plain long sleeve); turn on the one you wear */
+  const fk=cover?'':topN.replace('Top_','Fit_');
+  root.traverse(o=>{if(o.morphTargetInfluences&&o.morphTargetDictionary&&o.name.includes('_plate_carrier')){o.morphTargetInfluences.fill(0);const i=o.morphTargetDictionary[fk];if(i!==undefined)o.morphTargetInfluences[i]=1;}});}
 function applyEquip(root,eq){const show=new Set(),hide=new Set();for(const id of Object.values(eq||{})){if(!id)continue;(EQ3D[id]||[]).forEach(n=>show.add(n));(EQ_REPL[id]||[]).forEach(n=>hide.add(n));}
   root.traverse(o=>{if(ITEM_MESH.has(o.name))o.visible=show.has(o.name);else if(['Top_hoodie','Bottom_jeans','Hands'].includes(o.name))o.visible=!hide.has(o.name);else if(EXTRA_TOP.has(o.name))o.visible=false;});}
 new GLTFLoader().parse(b64buf(GLB_B64),'',gltf=>{

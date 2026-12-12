@@ -55,3 +55,4 @@ button, minimap drives the 3D player), was pushed 12 Dec (commit b086515).
 ## Dropped or deleted by Cam (do not bring back unless Cam asks)
 - Tank top (15:50), long beard (17:24), Heart head shape (18:13), mohawk (skipped), curly top (skipped),
   messy medium and long hair (deleted 20:44).
+- 12 Dec 2026, NOT YET APPROVED: armor refit (all tiers' plate carriers with per-top Fit_ shape keys, leg guards on the new jeans, helmets on the new head). Previews: armor_<tier>.png, armor_moto_helmet.png.

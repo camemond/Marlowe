@@ -460,7 +460,7 @@ for it in range(6):
     carrier, tag_of = build_carrier(EXTRA)
     need, worst, hits = clip_scan(carrier, tag_of)
     print(f"carrier clip pass {it}: {hits} contacts, worst {worst*1000:.1f} mm, {len(need)} spots")
-    if not need:
+    if not need or it == 5:      # last pass keeps its carrier (it was removed with nothing left: puffer, 12 Dec 2026)
         break
     for t, pen in need.items():
         EXTRA[t] = EXTRA.get(t, 0.0) + pen + 0.001
