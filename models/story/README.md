@@ -8,10 +8,15 @@ Scripts are in `blender/story/`; each folder's HOW.txt says how it was built and
 - Shirts and bases: fitted_crew_600_v3 (tee), fitted_long_sleeve_600, collared_shirt_600, heavy_body (heavier body variant).
 - Approved by Cam: flannel_600 (Manny, Sal, Gus Marsh), quarter_zip_wen (Mr. Wen full-zip), graphic_tee, hoodie (fitted and loose),
   bomber, leather, varsity, puffer, denim.
-- hair/ and heads/: build scripts only. Approved cuts: buzz, short crop, high fade, slicked back, spiked, afro, side part,
-  with the 18:42 face (`blender/story/hair.py`, `face.py`). Rebuild models with the build_*.sh files.
+- hair/<style>/: finished models of every approved cut: buzz, crop (short crop, front thinned), fade (high fade, faded sideburns),
+  slick (slicked back v2), spiked (with side spikes), afro, sidepart (side part v3). Each is built on all five head shapes with the
+  approved 18:42 face, with and without the full beard, on the default and heavy (_heavy) body, puffer on.
+  Names: <style>_<shape>_<beard|nobeard>[_heavy].blend/.glb/.json. Rebuild everything with hair/build_all_approved.sh.
 
 - facial_hair/: all beard and mustache styles (full, goatee with mustache, mustache, mustache and stubble, stubble), default and heavy body. Approved by Cam.
-- heads/: all five head shapes (base, oval, rectangle, round, square), with and without beard, default and heavy body, all kept as options. Approved by Cam as a set. These models carry the buzz cut and the face from before the 18:42 face; rebuild with face.py for the current face.
+- heads/: build scripts and pictures for the five head shapes (base, oval, rectangle, round, square), all kept as options and approved by Cam as a set.
+  The head models themselves are now hair/crop/ (approved face plus approved crop). The older buzz-cut heads with the pre-18:42 face were removed (git history, 3843b3c).
+
+See APPROVALS.md for every piece, its status and when Cam approved it.
 
 Not pushed: the blazer (stopped), Ida's unfinished 3D outfit, the first-round character designs (chars.py/story.py; not approved).
