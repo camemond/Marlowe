@@ -1,0 +1,14 @@
+Mr. Wen quarter-zip pullover (2026-12-12), built from the approved collared button-up. Review only, not in the game.
+Build: SX0=.22 SXP=1.4 SOFF=.004 NS=12 python3 -I qzip_build.py <basewear_out/collared_shirt_600/bw_d7_600.blend> <out>
+(With a Collar object present it keeps the point collar in maroon, removes the placket and buttons, and adds a short zip + pull.)
+960 tris (shirt 760, collar 96, zip + pull 16, pinstripes 88) + 96 forearms. Cream #e9e5da, maroon #5a1712, zip grey.
+Cuffs and hem band are maroon faces on the shirt (no extra geometry).
+Checks (whole surfaces, standing and walking): zip 0, pinstripes 0, collar 0 in neck / 0 under shirt, collar tips 0, arms/jeans 0.
+Old track top kept at story/backup/Marlowe player track (old, before quarter-zip).blend
+
+v2 (Dec 12, Cam 15:20): straight relaxed fit, full zip to hem, stand collar only (no fold), 2 cm taller, tee thickness.
+Base: basewear2.py 6 600 with RIG="backup/Marlowe player rigged (before shoulders, pants v2).blend" FOREARM=.58 NFIX=16 RSMAX=11 TT=760 REGX=.40 SPLITM=.012 RINGA=.95:.180/.122,1.05:.180/.121,1.18:.181/.121,1.30:.184/.122 WAISTMIN=.180,.124 G1R=.076 NECK=.070,.078,.068 THIN=.5 PW=.08 WB=.13,.215,1.16,1.36, then fx/swaphead.py from fin/bw_d6_600.blend (saved as ../relaxed_long_sleeve_600.blend).
+Zip-up: NC=24 CH=.060 CF=.050 SO=.010 THK=.0012 ZBOT=hem ZR=24 ZTOP=.004 SX0=.22 SXP=1.4 SOFF=.004 NS=12 python3 -I qzip_build.py <base> <out>
+Checks: arms/jeans 0 standing+walk, zip 0, stripes 0, neck 0, shoulders 0 (the 10 "outer" hits are the front collar sample vs the tee's inner neck fold 3 cm below; not real).
+Old v1 in old_v1/.
+APPROVED by Cam 2026-12-12 15:26 ("Perfect"). Not in the game yet.

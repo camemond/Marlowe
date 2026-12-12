@@ -1,0 +1,11 @@
+APPROVED by Cam 2026-12-12 16:19 ("Looks good"). Not in the game yet.
+Bomber jacket (Calloway Thrift remake), built from Mr. Wen's approved full-zip (Cam 16:05). Waiting on Cam's OK, not in the game.
+COLS='{"body":"#4f5a3c","trim":"#1f2226","zip":"#1f2226","pull":"#1f2226"}' PFX=bomber_ NM=bomber LABEL="Bomber jacket" NC=24 CH=.015 CF=.0125 SO=.010 THK=.0012 ZBOT=hem ZR=24 ZTOP=.004 NS=0 python3 -I qzip_build.py basewear_out/relaxed_long_sleeve_600.blend <out>
+Collar 75% shorter than Wen's (.060/.050 -> .015/.0125). Zip, pull, collar, cuffs and hem band all Trim; body Color. No sleeve stripes. Heavy: fatten.py.
+Checks: arms/jeans 0 standing+walk, collar never inside the neck; collar's under-rim rows sit inside the shirt by design.
+v2 (Cam 16:07-16:08): Ray's colors (body #8a7458, collar/zip/cuffs/hem #7a6650), collar twice as thick inward (SO .0068, THK .0044; outer edge unchanged), roomier sleeves: sleeve_loosen.py (ADD .012, tapering to 0 at shoulder and cuff). v1 in backup/bomber_v1.
+Collar stays 5+ mm off the neck standing and walking.
+v3 (Cam 16:10-16:11): collar tipped over flat (FLAT=1: ring lying on the shirt around the neckline, same thickness), zip 4x wider (ZW .0112, FZT .012), sleeves loose all the way to the wrist (X2=1 X3=1.1) with a turned-in Trim band closing the wide cuff opening (CUFFIN). v2 in backup/bomber_v2.
+Full build: FZT=.012 ZW=.0112 FLAT=1 COLS='{"body":"#8a7458","trim":"#7a6650","zip":"#7a6650","pull":"#7a6650"}' PFX=bomber_ NM=bomber LABEL="Bomber jacket" NC=24 CH=.015 CF=.0125 SO=.0068 THK=.0044 ZBOT=hem ZR=24 ZTOP=.004 NS=0 qzip_build.py relaxed base; then X2=1 X3=1.1 sleeve_loosen.py; heavy via fatten.py.
+v4 (Cam 16:13): collar comes to a V point at the top of the zip (VTIP, VTI .9, VTO .55), inner edge moved in toward the neck (RIN .0042, as far as it can go and stay 6+ mm off the neck; one back-center vertex 2-3 mm). NC 36. Full build in build.sh. v3 in backup/bomber_v3.
+v5 (Cam 16:16, his mark marks/bomber_cut_cam.png): shirt fabric inside the collar's V cut out along the collar (VCUT, VNA=1; shirt refined there first), skin chest piece behind (Chest_skin). Zip faces smooth-shaded. v4 in backup/bomber_v4.

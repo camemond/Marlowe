@@ -1,0 +1,8 @@
+APPROVED by Cam 2026-12-12 16:03 ("Perfect"). Not in the game yet.
+Fitted hoodie + Loose hoodie (Calloway Thrift remake). Cam 15:59: keep both, cuffs/hem in the body color, hood over the shoulders 50% narrower. Not in the game yet; both go in the store's tops list later.
+v3 (16:01): fuller hood with a rolled opening edge, small folds, back part pulled in toward the spine (NAR .35, PUF .03, EDG .016, ROLL .10). v2 in backup/hoodie_v2.
+story/hoodie_build.py. Common env: HS=.0375 CUF=9 HEM=-1 EMIN=.008 MINO=.010 (no trim cuffs/hem; Trim = drawstrings only).
+Fitted (hoodie_fitted*): + POFF=.0075 PIN=.0045, base fin/bw_d6_600.blend
+Loose (hoodie_wen*): base basewear_out/relaxed_long_sleeve_600.blend (Mr. Wen's body)
+Heavy: fatten.py. First version (trim cuffs, wider hood) in backup/hoodie_v1.
+Checks: arms/jeans 0 standing+walk on all four; hood/pocket vs shirt only a few sub-2 mm samples while walking; neck clear in close-ups.

@@ -1,0 +1,29 @@
+Head shapes (12 Dec, from the approved buzz cut head). Not in the game.
+Made with head_shapes.py <in.blend> <shape> <out.blend>, then the full beard and buzz cut rebuilt on each head (ZS height scale passed to facial_hair.py and hair.py). See build.sh.
+Same skeleton, neck join and face features; only the skull above the jaw changes.
+- base: current head (unchanged)
+- oval: a little narrower and taller
+- rectangle: straight sides, flat top, longer
+- square: wide straight sides, flat top, shorter
+- round: wider and fuller, shorter
+- heart: wide at the temples, narrowing to the chin
+Checks (puffer, Relaxed 1 and Walk 1-27, both bodies): hair and beard cross the collar 0 times (hair 39 mm+, beard 14 mm+ clear); no scalp shows through the hair.
+Known: on rectangle and square, the beard edge peeks about 1 mm past the front bottom corner of the sideburn standing (about 0.4 mm walking). Raising the sideburn overlap did not change it; it needs the sideburn front edge reshaped for those heads if one is picked.
+
+No beard + ear hairline (12 Dec 17:58, Cam 17:55): build_nobeard.sh -> head_<s>_nobeard[_heavy].*, "Head shapes no beard.png" (rows front, side, back three-quarter, walking).
+hair.py EAR=1 (default now): over the ear the hairline is an arch (EARLINE: centre az 96, half-width 22.5, top 1.674, base 1.615) that hugs the ear and comes down behind it into the nape corner; extra columns every 2 deg from 76.5 to 119.5. Old straight line: EAR=0 (backup/hair_before_ear.py).
+Sideburn bottoms sit on the skin (no beard, cut at 1.614).
+Checks: collar 39 mm+ clear, standing and walking, both bodies; no scalp shows through the hair.
+
+18:03: sideburns 1 inch shorter (SBZ 1.6394), front hairline a gentle natural curve with soft temple corners (FRONT=1). Heart head deleted at Cam's ask.
+
+18:10 lines from Cam's two photos (ref_front.png, ref_side.png): hair.py REF=1 (HAIRLINE_REF): straight front, small recessed temple corners, short sideburn with a slanted front edge ending at 1.646 (upper middle of the ear), tight curve round the ear, diagonal line behind the ear down to a rounded low point at the nape (1.56). FADE: hair thinner on the sides and nape, fuller on top. Replaces the straight nape cut and the 1-inch sideburn. Old lines: REF=0 (backup/hair_before_ref.py).
+18:09: square head built with BASE .0015 (hair 0.3 mm further off the scalp) so no scalp shows at the nape edge.
+18:14 Cam's drawing (marks/buzz_pushback_cam.png): PUSH=1 pushes the temple and sideburn front back in a smooth receding curve from the temple corner down to the sideburn bottom; sideburn narrower. Old line: PUSH=0 (backup/hair_before_pushback.py). Checks: collar 29 mm+, no scalp showing, all five, both bodies.
+APPROVED 12 Dec 18:13: buzz cut with pushed-back temples (REF=1, PUSH=1). Saved in backup/hair_buzz_approved_v2. Not in the game.
+
+12 Dec 18:22: all heads narrowed side to side by 9% (head_shapes.py NARROW .91, also on the current head). Facial hair, buzz cut, short crop rebuilt on the narrower heads. Old files in backup/before_narrow/. Checks: collar clear (hair 29 mm+, beard 14 mm+), no scalp showing, no beard through the sideburns.
+
+New face (12 Dec 18:35, trial, not approved): face.py runs after head_shapes.py. Level almond eyes (white, iris, pupil, upper lid line) as thin layers on the skin; a nose from the bridge to a tip at 1.6125, kept above the full beard's mustache (3 mm clear); a slight brow ridge (2.5 mm) and shallow sockets (1.2 mm). The old triangle eyes are skin now. Face parts take the skin's own bone weights so they stay put when walking.
+Built by build_face.sh: face_crop_beard_<s>[_heavy] (short crop + full beard) and face_crop_<s>[_heavy] (short crop, no beard). Old face kept: crop_* in basewear_out/hair. "New face.png": row 1 old face, rows 2-4 new face (front, side, walking), row 5 new face with no beard.
+Checks: hair clears the collar 29 mm+, no scalp showing, face parts clear the beard by 3 mm and the hair by 58 mm+.

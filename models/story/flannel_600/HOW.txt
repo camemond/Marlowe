@@ -1,0 +1,7 @@
+APPROVED by Cam 2026-12-12 15:13 ("looks great"). Not in the game yet.
+New flannel on the approved collared button-up base (2026-12-12). Review only, not in the game yet.
+Build: flannel_build.py <basewear_out/collared_shirt_600/bw_d7_600.blend> <out> manny|sal|marsh  (PS=7 plaid scale, PL0 .45 PL1 .5 plaid contrast)
+Shirt 966 tris (body 760 + collar/placket/buttons 170 + two chest pockets 36) + 96 forearms. Plaid = flannel_plaid.png tinted per character (texture, no extra geometry).
+Manny uses the heavy body field from story.py. Colours from chars.py (Manny teal, Sal slate with darker collar/pockets, Gus grey).
+Checks: arms/jeans 0, collar 0 in neck / 0 under shirt, pockets 0 under shirt (whole surface), shoulders inside shirt, standing and walking.
+Old flannel kept at story/backup/Marlowe player flannel (old, before button-up base).blend

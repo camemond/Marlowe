@@ -1,0 +1,4 @@
+Fitted long sleeve, 760 tris + 96 tris skin forearms inside the sleeves (FOREARM=.58: forearm tube from x .58 to the wrist, 8% slimmer under the sleeve). 2026-12-12.
+Build: basewear2.py design 6 with FOREARM=.58 NFIX=16 RSMAX=11 TT=760 REGX=.40 SPLITM=.012 RINGA=.95:.162,1.05:.163,1.18:.165 WAISTMIN=.162,.117 G1R=.076 NECK=.070,.078,.068 THIN=.5 PW=.08 WB=.13,.215,1.16,1.36 RIG=<backup before shoulders>
+Then: Head replaced with the approved base Head from the tee build (the long-sleeve build makes a stray shoulder vertex), then pants_fix.py SMZ=.05.
+Checks: arms and jeans 0 clipping standing and walking; elbow bend clean; collar 0 in neck; shoulders 0 outside.

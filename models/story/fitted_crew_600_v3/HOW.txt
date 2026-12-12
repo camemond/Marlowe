@@ -1,0 +1,1 @@
+Fitted crew tee, same as v2 with the pants fix (leg split raised 5 cm, pants_fix.py SMZ=.05). 2026-12-12.

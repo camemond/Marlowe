@@ -1,0 +1,5 @@
+Varsity jacket (thrift). Base: approved bomber (same qzip_build + sleeve_loosen commands), then varsity_post.py. APPROVED by Cam 16:38 (v2). Not in the game yet.
+varsity_post.py: sleeves (|x|>.225, not cuffs) get material varsity_sleeve = store Trim (preview cream #efe6cf);
+body, cuffs, hem, collar, zip = store Color (preview royal blue #2448b0). Chest patch pocket on wearer's left (object Pocket, body material, 8x9.5 cm, 4.5 mm off the shirt).
+Checks: cl.sh 0 on both bodies; pocket surfclip 0 on both bodies standing and walking. Collar same as the approved bomber.
+v2 (16:38): collar now in the sleeve material (store Trim). cl.sh 0 both bodies.

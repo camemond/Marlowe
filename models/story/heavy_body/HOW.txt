@@ -1,0 +1,4 @@
+Heavy body style (2026-12-12): Manny's belly field from story.py, applied by fatten.py to every body/clothing mesh except head, shoes and hair.
+Use: python3 -I fatten.py <any base piece .blend> <out.blend> 1   (the 1 also exports a .glb)
+Here: tee (bw_d1), long sleeve (bw_d6), collared (bw_d7) and the base rig. Flannel Manny already uses it.
+Checks: arms/jeans 0 clip standing and walking (tee walk 4 deep-armpit rays, not visible), shoulders inside shirt, collar 0.

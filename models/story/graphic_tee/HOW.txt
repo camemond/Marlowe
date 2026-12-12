@@ -1,0 +1,8 @@
+Graphic tee (Calloway Thrift), Dec 12. Not in the game.
+Build: python3 -I gtee_build.py /home/user/fin/bw_d1_600.blend <out> with PW=.082 PH=.06 PZ=1.245 ROUND=.18 NX=11 NY=9 (MAIN/TRIM hex env for colors).
+Heavy: python3 -I fatten.py <out>/gtee.blend <heavy>/gtee.blend 1
+Materials: gtee = main color (menu Color), gtee_trim = chest print (menu Trim).
+Checks: print surface 0 / neck 0 both bodies, jeans 0, shoulders 0; walk arm hits are the base tee's own armpit (12 default, 4 heavy), same as the approved tee.
+Old game version kept in story/backup/thrift_old.
+v2 (15:31, Cam): abstract coral starburst on the print. burst_tex.py <mask> <baked> <trim hex> draws it (own drawing, 11 tapered rays). Build with TEX=<baked png>. burst_mask.png is the shape alone, so the game can recolor the print background to the Trim color and keep the starburst coral (#d0704a). Plain v1 in v1_plain/.
+APPROVED by Cam 2026-12-12 15:33 ("Looks good"). Not in the game.

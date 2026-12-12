@@ -1,0 +1,5 @@
+Denim jacket APPROVED v3 (seams, buttons, lighter trim #3a5480) 17:01; v1 in backup/denim_v1
+Built from the approved leather jacket (leather_build.py, same env), then denim_post.py:
+matte denim fabric; Trim on collar, cuffs, hem band (cut at z .99) and front edges; two chest flap pockets (object Pocket, flaps in Trim).
+Run: bash build.sh. Color = body and sleeves; Trim = collar, cuffs, hem band, front edges, pocket flaps.
+Checks: cl.sh arms 0 both bodies; jeans 1/3 verts under the hem when walking (same as approved leather); pocket surfclip 0 both.

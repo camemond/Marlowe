@@ -1,0 +1,3 @@
+Collared button-up, 930 tris (long sleeve 760 + collar, placket and buttons 170) + 96 tris forearms. 2026-12-12.
+Build: collar_add.py on the long-sleeve blend with STR=2 PT=.018 PX=.018 TFO=.006 FO=.0036 CW=.026 SO=.010 CH=.040 CF=.030 PR=12 (point collar per Cam drawing; taller, more upright stand set further from the neck; fall tucked close, CW .026, FO .0036), then Head swap and pants_fix.py SMZ=.05.
+Checks: collar 0 verts inside the neck and 0 under the shirt on all walk frames.

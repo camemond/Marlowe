@@ -1,0 +1,24 @@
+Hair v1 (from scratch, barber shop names). Buzz cut built, waiting for OK. Not in the game.
+hair.py <in.blend> <style> <out.blend>: rays from a point inside the head (C=0,.005,1.64) sample the Head mesh, so the hair
+is a shell that follows the scalp: a crown point plus 48 x 12 rings out to a natural hairline (forehead, temples, short sideburn
+in front of the ear, over the ear, down to the nape). Rigid on the head bone. Objects are named Hair_<style> (fatten.py skips them).
+- Buzz cut v2 (17:34 'more square'): 3.5 mm over the scalp, outer surface pushed toward a superellipsoid (SQ=6, centre z 1.675,
+  max +14 mm at the corners, only above the centre) so the top is flatter with sharper corners; squared hairline (HAIRLINE_SQ);
+  sharp edges over 38 deg. v1 (round) in backup/hair_buzz_v1 and backup/hair_v1.py. 2304 tris.
+Test model: full beard + puffer, default and heavy (build.sh reads /home/user/fh and /home/user/fhf beard_full.blend).
+Checks (Relaxed + Walk 1-27): 0 crossings with collar/jacket, 29 mm min gap; no scalp shows through; 0 crossings with the beard; the sideburns touch it (0.2 mm).
+- Buzz cut v3 (17:37 'square sideburns, connected to the beard'): sideburns have straight front/back edges (extra columns SBA)
+  and their bottom follows the full beard's top edge (SB_A/SB_Z measured on the test model, +4 mm along the scalp). v2 in backup/hair_buzz_v2.
+- Buzz cut v4 (17:40): shorter (TB 2 mm, corner push max 8 mm), sideburns 40% thickness (SBT), back hairline smooth from over the ear
+  down to the nape (no step). Checks: collar 0/30 mm, beard 0 crossings/0.2 mm, no scalp. v3 in backup/hair_buzz_v3.
+- Buzz cut v5 (17:41): nape cut straight across at z 1.572 (NAPE) with corners at 128 deg, extra columns there. Checks: collar 0/39 mm, beard 0/0.2 mm, no scalp. v4 in backup/hair_buzz_v4.
+- Buzz cut v6 (17:42): sideburn bottom cut straight across at the beard's highest point (SBFLAT, z 1.66). Leaves a small skin triangle in front where the beard's top slants down; asked Cam whether to flatten the beard top to match. v5 = backup/hair_v5.py (+ SBFLAT=0).
+- Buzz cut v7 (17:43): rings at the same polar angle in every column (DP 7 deg) so the sideburn flows from the hair with no streaks; square push weighted by height (SQZ 1.685); sideburn cut straight at z 1.614 and its underside lifted 3 mm over the beard where they overlap (needs Beard_full in the test file; OVERBEARD=0 to skip). Checks: collar 0/39 mm, no scalp, beard never shows through the sideburn standing; 1 ray of ~750 at the edge while walking. v6 = backup/hair_v6.py.
+Buzz cut APPROVED 17:47 (v7).
+
+Short crop (12 Dec 18:18): hair.py style "crop", built by build_crop.sh on the five head shapes with the full beard, puffer on.
+Same lines as the approved buzz cut (REF+PUSH: straight front, pushed-back temples, curve round the ear, tapered nape). Top about 8 mm long (FHI 4.2 x TB .002), blending from z 1.655 to 1.715 down to buzz-short sides and nape (FLO .5). Fuller front edge (CEDGE .06). Sideburns lie over the beard top (OVERBEARD).
+Checks, both bodies, Relaxed 1 + Walk 1-27: collar 29 mm+, no scalp showing, no beard showing through the sideburns. 10 hair edges touch the beard where the sideburn tucks onto it (same as the approved buzz cut), hidden.
+Files crop_<shape>[_heavy].*, "Short crop.png" (rows front, side, back three-quarter, walking; heavy body).
+
+12 Dec 18:22: all heads narrowed side to side by 9% (head_shapes.py NARROW .91, also on the current head). Facial hair, buzz cut, short crop rebuilt on the narrower heads. Old files in backup/before_narrow/. Checks: collar clear (hair 29 mm+, beard 14 mm+), no scalp showing, no beard through the sideburns.

@@ -1,0 +1,9 @@
+Leather jacket (thrift). Base: collared shirt (bw_d7_600). APPROVED by Cam 16:33 (v4). Not in the game yet.
+leather_build.py: shirt pushed out 8 mm (and at least 6.5 mm off the tee), open front cut wider toward the hem, zip tape strip on each edge (Trim),
+3 mm leather thickness, placket/buttons removed, collar pushed out with the jacket and thickened 6 mm outward (neck gap unchanged, min 5.4 mm).
+White fitted tee (bw_d1_600) built in as object Undershirt: sleeves cut off under the jacket sleeves, hem lifted 2.2 cm so it stays inside.
+Checks: cl.sh default 0/0/0/0, heavy 0/0/0/1 (one jeans vert while walking, not visible). Close-ups standing and walking: no tee showing through.
+v2 (16:26): bomber sleeves (loose, no taper, turned-in cuff band in leather), matte leather (roughness .92, low specular), collar trimmed at the zip top on each front edge. Old v1 in backup/leather_v1.
+Checks: cl.sh default 0/0/0/0, heavy 0/0/0/1 (one jeans vert while walking, not visible). Neck gap min 7.4 mm.
+v3 (16:28): collar trim undone (CTRIM=0); opening widened at the top (G0 .042, was .019) and collar spread sideways with it. Neck gap min 5.4 mm; cl.sh default 0/0/0/0, heavy 0/0/0/1. v2 in backup/leather_v2_trim.
+v4 (16:32): Cam's shoulder clip (marks/leather_clip_cam.png). Cause: leather thickness went inward, leaving ~1 mm between tee and jacket at the shoulders, so the tee bled through on the board. Fix: THK -.003 (outward) + normals recalculated, MIN .0085, tee sleeve stubs cut at .165. Shoulder gap now >=4.2 mm both bodies; /tmp/poke.py: no tee face uncovered; cl.sh arms 0 (jeans waist verts under the jacket hem only). v3 in backup/leather_v3.

@@ -1,0 +1,14 @@
+# Story characters: approved 3D pieces (12 Dec 2026)
+
+Work from the "Story characters for 3D Marlowe" designs. Nothing here is in the game yet.
+Scripts are in `blender/story/`; each folder's HOW.txt says how it was built and when Cam approved it.
+
+- `Marlowe player rigged (story base).blend`: the base body these pieces are built on (skin shoulders, raised leg split).
+  It is NOT the game's `models/Marlowe player rigged.blend`, which stays as it was.
+- Shirts and bases: fitted_crew_600_v3 (tee), fitted_long_sleeve_600, collared_shirt_600, heavy_body (heavier body variant).
+- Approved by Cam: flannel_600 (Manny, Sal, Gus Marsh), quarter_zip_wen (Mr. Wen full-zip), graphic_tee, hoodie (fitted and loose),
+  bomber, leather, varsity, puffer, denim.
+- hair/ and heads/: build scripts only. Approved cuts: buzz, short crop, high fade, slicked back, spiked, afro, side part,
+  with the 18:42 face (`blender/story/hair.py`, `face.py`). Rebuild models with the build_*.sh files.
+
+Not approved yet (not pushed): head shape pick, facial hair styles, blazer, the first-round character designs (chars.py/story.py).

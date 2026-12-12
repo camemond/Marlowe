@@ -1,0 +1,4 @@
+Puffer jacket APPROVED v2 (flat bottom hem) 16:50; v1 in backup/puffer_v1
+Built from Mr. Wen's full-zip (qzip_build), then puffer_post.py adds quilted horizontal channels,
+roomiest fit (inflate .017), puffed bands, turned-in cuff and hem bands. Heavy body via fatten.py.
+Run: bash build.sh. Color = body; Trim = zip, collar, cuffs, hem. Checks: cl.sh 0 on both bodies, neck gap 5.4/5.6 mm.
