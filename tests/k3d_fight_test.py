@@ -1,0 +1,139 @@
+"""Fighting in the 3D test (12 Dec 2026): checks the page shows the enemies where the game has them and that a fight
+runs through the game's own code: melee with the punch, a thrown bottle with the throw, hit splats, health bars,
+loot you can Take, an enemy chasing and hitting you, your death fall and the walk back, and walking off stops a fight.
+Run: python3 -I tests/k3d_fight_test.py [index.html] [chromium]   (pictures go to /tmp/k3d_fight)
+Needs playwright (pip) and a Chromium; three.js 0.170.0 unpacked in /tmp/three/package (npm pack three@0.170.0)."""
+import os, sys, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import harness as H
+from playwright.sync_api import sync_playwright
+H.SRC = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), '..', 'index.html'))
+EXE = sys.argv[2] if len(sys.argv) > 2 else None
+THREE = '/tmp/three/package'; OUT = '/tmp/k3d_fight'; os.makedirs(OUT, exist_ok=True)
+fails = []
+def check(n, ok, info=''):
+    print(('PASS ' if ok else 'FAIL ') + n + (' ' + str(info) if info else '')); (None if ok else fails.append(n))
+def route(r):
+    p = r.request.url.split('three@0.170.0/', 1)[1]; r.fulfill(path=os.path.join(THREE, p), content_type='application/javascript')
+qa = H.make_qa_copy()
+with sync_playwright() as pw:
+    if EXE:
+        _l = pw.chromium.launch
+        pw.chromium.launch = lambda **k: _l(executable_path=EXE, **k)
+    g = H.Game(pw, qa); g.page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', route)
+    errs = []; g.page.on('pageerror', lambda e: errs.append(str(e)))
+    g.q("tutDone=true;save();")
+    g.q("open3d()")
+    fr = None
+    PUMP = "(()=>{const q=window.__raf||[];window.__raf=[];const t=performance.now();for(const cb of q)cb(t);return q.length})()"
+    log = []
+    def wait(sec, until=None):
+        t = time.time()
+        while time.time() - t < sec:
+            g.page.evaluate(PUMP); fr.evaluate(PUMP); time.sleep(.03)
+            if until and fr.evaluate(until): return True
+        return False
+    for _ in range(160):
+        time.sleep(.5); g.page.evaluate(PUMP); fr = next((f for f in g.page.frames if f != g.page.main_frame), None)
+        if fr and fr.evaluate("!!(window.__k3d&&window.__k3d.model)"): break
+    D = "window.__dbg"
+    def near(x, y):   # a tile 3 away that you can walk to the enemy from (one search out from it)
+        p = fr.evaluate(f"(()=>{{const p={D}.findPath({x},{y},(a,b)=>Math.max(Math.abs(a-{x}),Math.abs(b-{y}))>=3,0);return p&&p.length?p[p.length-1]:null}})()")
+        return [p[0], p[1]]
+    wait(2)
+    n = fr.evaluate(f"{D}.FT.foes.size"); ng = g.q("npcs.filter((n,i)=>k3dFoe(i)&&!(n.gate&&!n.gate())).length")
+    check('enemies shown', n == ng and n >= 16, f'{n} on the page, {ng} in the game')
+    built = fr.evaluate(f"[...{D}.FT.foes.values()].filter(f=>f.g).length")
+    check('enemy models built', built == n, built)
+    same = fr.evaluate(f"[...{D}.FT.foes.values()].map(f=>[f.i,f.x,f.y])")
+    gpos = g.q("npcs.map((n,i)=>[i,n.tx,n.ty])")
+    gp = {a: (b, c) for a, b, c in gpos}
+    check('enemies on the game tiles', all(gp[i] == (x, y) for i, x, y in same))
+    check('each enemy shows once (the wandering copies are hidden)', fr.evaluate(f'{D}.ftOnce()') == 0)
+    # find a rat and stand near it
+    ri = g.q("npcs.findIndex((n,i)=>n.type==='rat'&&k3dFoe(i)&&!n.dead)")
+    rx, ry = g.q(f"[npcs[{ri}].tx,npcs[{ri}].ty]")
+    start = near(rx, ry)
+    fr.evaluate(f"{D}.tp({start[0]},{start[1]})"); wait(1)
+    check('your tile goes to the game', wait(2, f"false") or g.q("[player.tx,player.ty]") == start, (g.q("[player.tx,player.ty]"), start))
+    # melee: punch the rat
+    g.q("equip.weapon=null;renderGear();cstM=0;")
+    xp0 = g.q("xp.attack")
+    fr.evaluate(f"{D}.ftAttack({D}.FT.foes.get({ri}).q)")
+    seen = set(); hold = 0
+    t = time.time()
+    while time.time() - t < 25:
+        wait(.15)
+        c = fr.evaluate("window.__k3d.clip"); seen.add(c)
+        if 'Punch' in seen and not os.path.exists(OUT + '/punch.png'):
+            wait(.2); g.page.screenshot(path=OUT + '/punch.png')
+        if g.q(f"!!npcs[{ri}].dead") and not hold: hold = time.time()
+        if hold and time.time() - hold > 1.6: break
+    print('events', fr.evaluate(f"{D}.FT.log"))
+    check('melee kills the rat in the game', g.q(f"!!npcs[{ri}].dead"))
+    check('punch animation played', 'Punch' in seen, sorted(x for x in seen if x))
+    check('attack XP', g.q("xp.attack") > xp0)
+    wait(.6)
+    check('rat plays its death', fr.evaluate(f"(()=>{{const f={D}.FT.foes.get({ri});return f.dead&&f.cur===f.acts.Die}})()"))
+    check('hit splats shown', fr.evaluate(f"{D}.FT.n.splat") > 0, fr.evaluate(f"{D}.FT.n.splat"))
+    g.page.screenshot(path=OUT + '/rat_down.png')
+    wait(1.5)
+    gnd = fr.evaluate(f"[...{D}.FT.gnd.values()].map(g=>[g.q.id,g.q.x1,g.q.y1])")
+    check('loot on the ground (rat bones)', any(a == 'rbones' for a, _, _ in gnd), gnd)
+    b0 = g.q("countItem('rbones')")
+    fr.evaluate(f"{D}.ftTake([...{D}.FT.gnd.values()].find(g=>g.q.id==='rbones').q)")
+    wait(4, f"![...{D}.FT.gnd.values()].some(g=>g.q.id==='rbones')")
+    check('Take picks it up', g.q("countItem('rbones')") == b0 + 1, (b0, g.q("countItem('rbones')")))
+    # thrown bottle at another rat
+    r2 = g.q("npcs.findIndex((n,i)=>(n.type==='rat'||n.type==='srat')&&k3dFoe(i)&&!n.dead)")
+    g.q("equip.weapon={id:'bottle',n:50};renderGear();cstR=0;")
+    mk0 = g.q("xp.marks")
+    fr.evaluate(f"{D}.ftAttack({D}.FT.foes.get({r2}).q)")
+    seen = set(); proj = 0; hold = 0; t = time.time()
+    while time.time() - t < 25:
+        wait(.1); seen.add(fr.evaluate("window.__k3d.clip"))
+        pj = fr.evaluate(f"{D}.FT.fx.filter(x=>x.k==='proj'&&x.m).length")
+        if pj and not proj: g.page.screenshot(path=OUT + '/throw.png')
+        proj = max(proj, pj)
+        if g.q(f"!!npcs[{r2}].dead") and not hold: hold = time.time()
+        if hold and time.time() - hold > 1.6: break
+    print('events', fr.evaluate(f"{D}.FT.log.slice(-8)"), fr.evaluate(f"{D}.FT.n"))
+    check('thrown bottle kills it', g.q(f"!!npcs[{r2}].dead"))
+    check('throw animation played', 'Throw' in seen, sorted(x for x in seen if x))
+    check('bottle in flight', fr.evaluate(f"{D}.FT.n.proj") > 0, fr.evaluate(f"{D}.FT.n.proj"))
+    check('bottles used up', g.q("equip.weapon?equip.weapon.n:0") < 50)
+    check('marksmanship XP', g.q("xp.marks") > mk0)
+    # an enemy that is after you: walk off, it follows; walking off stops your fight
+    g.q("equip.weapon=null;renderGear();")
+    pi = g.q("npcs.findIndex((n,i)=>n.type==='punk'&&k3dFoe(i)&&!n.dead)")
+    px, py = g.q(f"[npcs[{pi}].tx,npcs[{pi}].ty]")
+    st2 = near(px, py)
+    fr.evaluate(f"{D}.tp({st2[0]},{st2[1]})"); wait(1.5)
+    g.q(f"npcs[{pi}].sure=2;npcs[{pi}].hpMax=npcs[{pi}].hp=900;")   # always hits, can't die: so the test can see you go down
+    fr.evaluate(f"{D}.ftAttack({D}.FT.foes.get({pi}).q)")
+    wait(6, f"{D}.FT.fight>=0&&!{D}.player.path.length")
+    hit_seen = wait(8, f"{D}.FT.fx.some(x=>x.k==='splat'&&x.who==='p'&&x.s)")
+    check('the punk hits you (splat over you)', hit_seen)
+    g.page.screenshot(path=OUT + '/fight_punk.png')
+    na = fr.evaluate(f"(()=>{{const f={D}.FT.foes.get({pi});return f.cur?f.cur.getClip().name:null}})()")
+    # walk off: the fight stops, the punk keeps coming
+    fr.evaluate(f"{D}.walkTo({st2[0]},{st2[1]})")
+    wait(1.5)
+    check('walking off stops your fight', g.q("!action||action.type!=='fight'"))
+    check('the punk is still after you', g.q(f"!!npcs[{pi}].target"))
+    wait(4)
+    d = g.q(f"Math.max(Math.abs(npcs[{pi}].tx-player.tx),Math.abs(npcs[{pi}].ty-player.ty))")
+    check('it chases you', d <= 2, d)
+    # down you go
+    g.q("hp=2;renderSkills();")
+    died = wait(15, f"{D}.FT.dead===1")
+    check('you fall when your health runs out', died)
+    wait(1.2); g.page.screenshot(path=OUT + '/you_down.png')
+    check('death fall animation', fr.evaluate("window.__k3d.clip") == 'Die')
+    back = wait(8, f"{D}.FT.dead===0")
+    wait(1)
+    pos = fr.evaluate(f"[{D}.player.x,{D}.player.y]")
+    check('you come to in the town square', back and pos == [21, 19], pos)
+    check('no page errors', not errs and not g.errors, (errs + g.errors)[:5])
+    g.close()
+print('FAILS:', fails if fails else 'none')

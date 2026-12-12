@@ -26,7 +26,7 @@
   #menu .hd{background:#000;color:#5d5447;padding:2px 6px}
   #menu .op{padding:4px 7px;cursor:pointer;color:#fff;text-shadow:1px 1px 0 #000;white-space:nowrap}
   #menu .op:hover{color:#ff0}
-  #menu .ye{color:#ff0}#menu .cy{color:#0ff}
+  #menu .ye{color:#ff0}#menu .cy{color:#0ff}#menu .or{color:#ff9040}
   #load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#2a2418;font-size:18px}
 </style>
 </head>
@@ -1145,7 +1145,7 @@ function gameTick(){
       /* in the game, talking to someone runs the game's own dialogue and shop windows over the 3D view */
       if(skArrive(t)){}else if(t.npc&&INIT.ui){try{parent.postMessage({marlowe3dNpc:{t:t.t,x:t.x1,y:t.y1,say:t.say}},'*');}catch(e){}}else chat(t.say||t.ex,t.say?'':'ex');}
   }
-  updateInside();
+  updateInside();ftTick();
 }
 setInterval(gameTick,TICK);
 
@@ -1179,6 +1179,7 @@ function walkTo(tx,ty,tf=0){
   return !!best;
 }
 function walkToObj(o){
+  if(o.act==='foe'){ftAttack(o);return;}if(o.act==='take'){ftTake(o);return;}
   const of=o.fl||0;
   const near=(r)=>(x,y,f)=>{if(f!==of)return false;for(let yy=o.y1;yy<=o.y2;yy++)for(let xx=o.x1;xx<=o.x2;xx++){if(Math.max(Math.abs(x-xx),Math.abs(y-yy))<=r&&!(x===xx&&y===yy)){
       if(r>1)return true;const dx=xx-x,dy=yy-y;const W_=(a,b,c,d)=>WALLS[f].has(`${a},${b},${c},${d}`);
@@ -1189,7 +1190,7 @@ function walkToObj(o){
   if(!p&&o.npc){const home=walkinAt(o.x1,o.y1);const n2=near(2);p=findPath(player.x,player.y,(x,y,f)=>walkinAt(x,y)===home&&n2(x,y,f),player.fl);}   // talk over a counter, from inside the same building
   if(p){player.path=p;player.target=o;marker.visible=false;if(!p.length)gameTick();}else chat("You can't reach that.");
 }
-function onTap(cx,cy){if(!model)return;const {obj,ground,gfl}=pickAt(cx,cy);if(obj){skPend=null;walkToObj(obj);return;}
+function onTap(cx,cy){if(!model||FT.dead)return;const {obj,ground,gfl}=pickAt(cx,cy);if(obj){skPend=null;walkToObj(obj);return;}
   if(ground){player.target=null;const tx=Math.floor(ground.x/S),ty=Math.floor(ground.z/S);walkTo(tx,ty,CAL2&&tx===22&&ty===34?1:gfl);}}
 /* everything under the cursor, nearest first (the same floor and inside rules as a left click) */
 function picksAt(cx,cy){mouse.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(mouse,camera);const out=[],pt=new THREE.Vector3(),inside=walkinAt(player.x,player.y);
@@ -1199,10 +1200,10 @@ function picksAt(cx,cy){mouse.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.s
 /* right click / long press: open the menu and do nothing else (like OSRS); an option is picked with a click */
 const menuEl=document.getElementById('menu');
 function closeMenu(){menuEl.style.display='none';}
-function openMenu(cx,cy){if(!model)return;closeMenu();const hits=picksAt(cx,cy),{ground,gfl}=pickAt(cx,cy),opts=[];
+function openMenu(cx,cy){if(!model||FT.dead)return;closeMenu();const hits=picksAt(cx,cy),{ground,gfl}=pickAt(cx,cy),opts=[];
   for(const p of hits){if(p.act&&SK.st)opts.push(...skOpts(p));else if(p.npc)opts.push(['Talk-to ',p.name,'ye',()=>walkToObj(p)]);else if(p.building)opts.push(['Enter ',p.name,'cy',()=>walkToObj(p)]);}
   if(ground)opts.push(['Walk here','','',()=>{player.target=null;const tx=Math.floor(ground.x/S),ty=Math.floor(ground.z/S);walkTo(tx,ty,CAL2&&tx===22&&ty===34?1:gfl);}]);
-  for(const p of hits)opts.push(['Examine ',p.name,p.npc?'ye':'cy',()=>chat(p.ex||p.name,'ex')]);
+  for(const p of hits)opts.push(['Examine ',p.name,p.npc||p.act==='foe'?'ye':p.act==='take'?'or':'cy',()=>chat(p.ex||p.name,'ex')]);
   opts.push(['Cancel','','',()=>{}]);
   menuEl.textContent='';const hd=document.createElement('div');hd.className='hd';hd.textContent='Choose Option';menuEl.appendChild(hd);
   for(const [a,n,c,fn] of opts){const d=document.createElement('div');d.className='op';d.append(a);if(n){const sp=document.createElement('span');sp.className=c;sp.textContent=n;d.appendChild(sp);}
@@ -1229,12 +1230,14 @@ const SK_LSP=new Set(['lcab','ldrawer','lnight','lbox','lward','ldesk']),SK_LK=n
 for(const q of PICK){if(SK_LK.has(q.t)&&q.lk)q.act='lk';else if(SK_LSP.has(q.t))q.act='lsp';}
 const skKey=q=>q.t+','+q.x1+','+q.y1;
 const skDone=q=>!!(SK.st&&SK.st.lsp&&SK.st.lsp.includes(q.x1+','+q.y1));
-function skVerb(q){if(q.act==='fish')return 'Catch ';
+function skVerb(q){if(q.act==='fish')return 'Catch ';if(q.act==='foe')return 'Attack ';if(q.act==='take')return 'Take ';
   if(q.act==='lsp')return skDone(q)?'Examine ':q.t==='lbox'?'Pick-lock ':'Search ';
   const L=SK.st&&SK.st.lk&&SK.st.lk[skKey(q)];return L?L[L.length-1][0]+' ':'Examine ';}
 function skGo(q,pend){skPend=pend;walkToObj(q);}
 function skOpts(q){const o=[];
-  if(q.act==='fish')o.push(['Catch ',q.fish,'cy',()=>skGo(q,null)]);
+  if(q.act==='foe'){if(!q.foe.dead)o.push(['Attack ',q.name,'ye',()=>ftAttack(q)]);}
+  else if(q.act==='take')o.push(['Take ',q.name,'or',()=>ftTake(q)]);
+  else if(q.act==='fish')o.push(['Catch ',q.fish,'cy',()=>skGo(q,null)]);
   else if(q.act==='lsp'){if(!skDone(q))o.push([skVerb(q),q.name,'cy',()=>skGo(q,null)]);}
   else{const L=SK.st.lk&&SK.st.lk[skKey(q)];if(L)for(const v of L.slice(0,-1))o.push([v[0]+' ',q.name,'cy',()=>skGo(q,{p:v[1],a:v[2]})]);}
   return o;}
@@ -1247,11 +1250,12 @@ function skArrive(t){if(!SK.st)return false;const pos=[player.x,player.y];
     else{const [ix,iy]=skIn(b);walkTo(ix,iy);}
     return true;}
   if(!t.act)return false;const pend=skPend;skPend=null;
+  if(t.act==='take'){skPost({marlowe3dDo:{k:'take',id:t.id,x:t.x1,y:t.y1,pos}});return true;}
   if(t.act==='fish')skPost({marlowe3dDo:{k:'fish',x:t.x1,y:t.y1,pos}});
   else if(t.act==='lk')skPost({marlowe3dDo:{k:'lk',t:t.t,x:t.x1,y:t.y1,p:pend&&pend.p,a:pend&&pend.a,pos}});
   else if(t.act==='lsp'){if(skDone(t))chat(t.ex||t.name,'ex');else skPost({marlowe3dDo:{k:'lsp',x:t.x1,y:t.y1,pos}});}
   return true;}
-function skWalk(){SK.door=null;skPend=player.target?skPend:null;
+function skWalk(){ftWalk();SK.door=null;skPend=player.target?skPend:null;
   if(SK.st&&SK.st.act&&SK.stopKey!==SK.akey){SK.stopKey=SK.akey;skPost({marlowe3dStop:1});}}
 function skInside(a,b){if(a===undefined)return;if(skLarc(a)||skLarc(b))skPost({marlowe3dAt:[player.x,player.y]});skDoors();}
 /* a Larceny door the game says is shut blocks its doorway, but only while you're outside it (you can always leave) */
@@ -1271,7 +1275,7 @@ function skState(st){if(!st||typeof st!=='object')return;SK.st=st;
   skDoors();
   if(SK.door&&st.doors&&st.doors[SK.door.name]){const b=SK.door;SK.door=null;   // the lock gave: go in once the hands come down
     setTimeout(()=>{if(!player.path.length&&!player.moving&&player.x===b.doorTile[0]&&player.y===b.doorTile[1]){const [ix,iy]=skIn(b);walkTo(ix,iy);}},700);}
-  skAnim(st.act||null);}
+  skAnim(st.act||null);ftState(st);}
 function skAnim(act){const key=act?act.type+':'+JSON.stringify(act.at)+(act.rod?'r':''):'';if(key===SK.akey)return;SK.akey=key;SK.act=act;
   const kind=!act?null:act.type==='fish'?(act.rod?'fish':'fishline'):act.type==='lpick'||act.type==='lock'||act.type==='lsearch'&&act.box?'pick':null;
   if(kind){const a=act.at||[];if(a.length>=2){const fx=(a[0]+(a.length>2?a[2]:a[0])+1)/2,fy=(a[1]+(a.length>2?a[3]:a[1])+1)/2;player.face=Math.atan2(fx-(player.x+.5),fy-(player.y+.5));}
@@ -1313,6 +1317,106 @@ function skFrame(dt,now){
   const pa=P.line.geometry.attributes.position,sag=SK.fl&&SK.fl.sit>0?Math.min(1,SK.fl.sit*1.5)*(.35+from.distanceTo(fp)*.06):SK.fl?.05:0;
   for(let i=0;i<P.N;i++){const u=i/(P.N-1);SK_V3.copy(from).lerp(fp,u);SK_V3.y-=sag*4*u*(1-u);if(SK_V3.y<wy+.005)SK_V3.y=wy+.005;pa.setXYZ(i,SK_V3.x,SK_V3.y,SK_V3.z);}
   pa.needsUpdate=true;}
+
+/* ------------------------------------------------------------------ fighting (12 Dec 2026)
+   The game owns the fight (2D rules: attack styles, accuracy and max hit rolls, damage, XP, thrown items and slingshot
+   ammo, enemies chasing you, auto-retaliate, loot, your death and the walk back to the town square). The page shows
+   it: the six enemies (rat, sewer rat, raccoon, street punk, scrapper, yard boss) where the game has them, with their
+   own Idle / Walk / Attack / Hit / Die, your approved Punch (every melee attack: punch, kick, block, armed or not),
+   Throw (thrown items and the slingshot) and death fall, red and blue hit splats, health bars, thrown items in flight
+   and loot on the ground (the game's own item icons; Take picks it up). Clicking an enemy posts marlowe3dDo {k:'fight'};
+   while the game says you're fighting, the page walks you to the tile the game's player is on. Walking anywhere else
+   posts marlowe3dStop (the fight stops, as in 2D). The page posts its tile (marlowe3dPos) so enemies chase you. */
+const FT={log:[],n:{splat:0,proj:0},pend:null,foes:new Map(),models:{},fight:-1,me:null,dead:0,seq:0,fpath:null,fgoal:'',cancelT:-1e9,posJ:'',gnd:new Map(),icons:{},tex:{},fx:[],lastPa:new Map(),pbarT:-1e9,pbar:null,pbarJ:''};
+/* models: the same enemy files the enemies block loads (ENEMY_GLB). While the game drives the fight, that block's own
+   wandering enemies are hidden and left out of clicks (ftFoes), so each enemy shows once, where the game has it. */
+for(const [k,b] of Object.entries(ENEMY_GLB||{}))new GLTFLoader().parse(b64buf(b),'',g=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;}});
+  const bb=new THREE.Box3().setFromObject(g.scene);FT.models[k]={scene:g.scene,anims:g.animations,h:Math.max(.25,bb.max.y-bb.min.y)};for(const f of FT.foes.values())if(f.type===k&&!f.g)ftBuild(f);},e=>console.warn('foe model',k,e));
+/* hit splats and health bars: sprites drawn like the 2D ones (drawSplat, drawBarOver) */
+function ftSplatTex(d){const k='s'+d;if(FT.tex[k])return FT.tex[k];const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.translate(32,32);g.scale(2.6,2.6);
+  g.fillStyle=d>0?'#a81812':'#1f4f9c';g.beginPath();for(let i=0;i<10;i++){const a=i/10*Math.PI*2,r=i%2?8.5:10.5;g.lineTo(Math.cos(a)*r,Math.sin(a)*r*.85);}g.closePath();g.fill();g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=.8;g.stroke();
+  g.font='bold 11px Verdana,sans-serif';g.fillStyle='#fff';const tw=g.measureText(String(d)).width;g.fillText(String(d),-tw/2,4);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return FT.tex[k]=t;}
+const ftSprite=(tex,w,h)=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false,depthWrite:false,transparent:true,fog:false}));m.scale.set(w,h,1);m.renderOrder=999;scene.add(m);return m;};
+function ftBar(){const c=document.createElement('canvas');c.width=60;c.height=12;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=ftSprite(t,.6,.12);s.visible=false;return {s,c,t,j:''};}
+function ftBarSet(b,hp,mx){const j=hp+'/'+mx;if(j===b.j)return;b.j=j;const g=b.c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,60,12);g.fillStyle='#c0261b';g.fillRect(2,2,56,8);g.fillStyle='#2fae3a';g.fillRect(2,2,Math.max(0,56*hp/Math.max(1,mx)),8);b.t.needsUpdate=true;}
+/* enemies */
+function ftBuild(f){const M=FT.models[f.type];if(!M)return;const g=SkeletonUtils.clone(M.scene);scene.add(g);f.g=g;f.h=M.h;f.mx=new THREE.AnimationMixer(g);f.acts={};
+  for(const c of M.anims)f.acts[c.name]=f.mx.clipAction(c);f.mx.addEventListener('finished',e=>{if(e.action===f.cur&&f.cur!==f.acts.Die){f.busy=0;ftLoop(f);}});
+  f.cur=null;ftPlay(f,'Idle');const a=f.acts.Idle;if(a)a.time=rnd(f.sx,f.sy)*a.getClip().duration;ftPlace(f);}
+function ftPlay(f,n,once){const a=f.acts&&f.acts[n];if(!a)return false;if(a===f.cur&&!once)return true;a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,once?1:Infinity);a.clampWhenFinished=!!once;a.timeScale=n==='Walk'&&EDEF[f.type]?EDEF[f.type].wts:1;a.reset().play();
+  if(f.cur&&f.cur!==a)a.crossFadeFrom(f.cur,.15,false);f.cur=a;if(once)f.busy=1;return true;}
+function ftLoop(f){if(f.dead||f.busy)return;ftPlay(f,f.moveT0&&performance.now()-f.moveT0<TICK?'Walk':'Idle');}
+const ftPos=(x,y)=>new THREE.Vector3((x+.5)*S,posH(x,y,0),(y+.5)*S);
+function ftPlace(f){if(!f.g)return;f.g.position.copy(ftPos(f.x,f.y));f.g.rotation.y=f.face||0;}
+function ftFoes(list){const seen=new Set();
+  for(const [i,type,x,y,hp,mx,dead,tgt,name,ex,passive] of list||[]){seen.add(i);let f=FT.foes.get(i);
+    if(!f){f={i,type,x,y,sx:x,sy:y,hp,hpMax:mx,dead:0,face:rnd(x,y,3)*Math.PI*2,bar:ftBar(),barT:-1e9};FT.foes.set(i,f);
+      f.q={name,ex,x1:x,y1:y,x2:x,y2:y,act:'foe',foe:f,box:new THREE.Box3()};PICK.push(f.q);ftBuild(f);}
+    f.name=name;f.q.name=name;f.q.ex=ex;f.tgt=tgt;f.passive=passive;
+    if(dead&&!f.dead){f.dead=1;f.deadT=performance.now();f.busy=0;if(!ftPlay(f,'Die',true)&&f.g)f.g.visible=false;}
+    else if(!dead&&f.dead){f.dead=0;f.busy=0;f.x=x;f.y=y;f.moveT0=0;if(f.g){f.g.visible=true;ftPlay(f,'Idle');ftPlace(f);}}
+    else if(!dead&&(x!==f.x||y!==f.y)){f.from=f.g?f.g.position.clone():ftPos(f.x,f.y);f.x=x;f.y=y;f.moveT0=performance.now();if(!f.busy)ftPlay(f,'Walk');}
+    f.hp=hp;f.hpMax=mx;ftBarSet(f.bar,hp,mx);}
+  for(const [i,f] of FT.foes)if(!seen.has(i)){if(f.g)scene.remove(f.g);scene.remove(f.bar.s);const k=PICK.indexOf(f.q);if(k>=0)PICK.splice(k,1);FT.foes.delete(i);}}
+/* loot on the ground: the game's own item icons, Take walks onto the tile and picks it up */
+function ftGround(list,icons){for(const [id,u] of Object.entries(icons||{})){if(FT.icons[id])continue;const t=new THREE.TextureLoader().load(u);t.colorSpace=THREE.SRGBColorSpace;t.magFilter=THREE.NearestFilter;FT.icons[id]=t;}
+  const want=new Map();for(const [id,n,x,y,name] of list||[]){const k=id+','+x+','+y;const w=want.get(k);if(w)w.n+=n;else want.set(k,{id,n,x,y,name});}
+  for(const [k,g] of FT.gnd)if(!want.has(k)){scene.remove(g.s);const i=PICK.indexOf(g.q);if(i>=0)PICK.splice(i,1);FT.gnd.delete(k);}
+  for(const [k,w] of want){if(FT.gnd.has(k))continue;const tex=FT.icons[w.id];if(!tex)continue;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,alphaTest:.3}));
+    const p=ftPos(w.x,w.y);const n=[...want.keys()].filter(q=>q.endsWith(','+w.x+','+w.y)).indexOf(k);s.position.set(p.x+(n%3-1)*.22,p.y+.2,p.z+(Math.floor(n/3)%3-1)*.22);s.scale.set(.38,.38,1);scene.add(s);
+    const q={name:w.name,ex:'',x1:w.x,y1:w.y,x2:w.x,y2:w.y,act:'take',id:w.id,box:new THREE.Box3(new THREE.Vector3(w.x*S,p.y-.05,w.y*S),new THREE.Vector3((w.x+1)*S,p.y+.45,(w.y+1)*S))};PICK.push(q);FT.gnd.set(k,{s,q});}}
+/* clicks: Attack an enemy (the game walks you to it), Take loot */
+function ftAttack(q){if(FT.dead)return;const f=q.foe;if(!f||f.dead)return;player.path=[];player.target=null;marker.visible=false;FT.fpath=null;FT.cancelT=-1e9;
+  skPost({marlowe3dDo:{k:'fight',i:f.i,pos:[player.x,player.y]}});}
+function ftTake(q){if(FT.dead)return;if(walkTo(q.x1,q.y1)){player.target=q;marker.visible=false;if(!player.path.length)gameTick();}}
+function ftWalk(){if(FT.fight>=0&&!(FT.fpath&&player.path===FT.fpath)){FT.cancelT=performance.now();FT.fight=-1;skPost({marlowe3dStop:1});}}
+/* your tile to the game, so an enemy that is after you follows you in 3D */
+function ftTick(){if(!SK.st||FT.dead)return;const mv=player.path.length>0,j=player.x+','+player.y+','+(mv?1:0);if(j===FT.posJ)return;FT.posJ=j;skPost({marlowe3dPos:{pos:[player.x,player.y],mv}});}
+function ftState(st){if(!st.foes)return;ftFoes(st.foes);ftGround(st.gnd,st.icons);
+  const me=st.me||[player.x,player.y,1,1,0],dead=!!me[4];
+  if(dead&&!FT.dead){FT.dead=1;player.path=[];player.target=null;marker.visible=false;doAct('die');}
+  else if(!dead&&FT.dead){FT.dead=0;stopAct();tp(me[0],me[1]);FT.posJ='';}
+  FT.me=me;ftBarSet(FT.pbar||(FT.pbar=ftBar()),me[2],me[3]);
+  FT.fight=performance.now()-FT.cancelT<900?-1:st.fight;
+  if(FT.fight>=0&&!FT.dead){const goal=me[0]+','+me[1],userWalk=player.path.length&&player.path!==FT.fpath;
+    if(!userWalk&&(player.x!==me[0]||player.y!==me[1])&&(FT.fgoal!==goal||!(FT.fpath&&player.path===FT.fpath&&player.path.length))){
+      if(walkTo(me[0],me[1])){FT.fpath=player.path;FT.fgoal=goal;marker.visible=false;}}}
+  else FT.fgoal='';
+  if(st.seq&&st.seq>FT.seq){FT.seq=st.seq;ftEvents(st.ev||[]);}}
+function ftFaceFoe(f){if(f)player.face=Math.atan2((f.x+.5)-(player.x+.5),(f.y+.5)-(player.y+.5));}
+function ftEvents(ev){const now=performance.now();FT.log.push(...ev.map(e=>[Math.round(now)].concat(e)));if(FT.log.length>60)FT.log.splice(0,FT.log.length-60);
+  for(const e of ev){
+    if(e[0]==='pa'){const f=FT.foes.get(e[1]);ftFaceFoe(f);FT.lastPa.set(e[1],{r:!!e[2],t:now});
+      const pj=e[2]&&f?{k:'proj',f,col:e[3]||'#888',t:now+460,d:300}:null;   /* the item leaves the hand at the throw's release frame */
+      if(!player.moving&&!player.path.length){doAct(e[2]?'throw':'punch');if(pj)FT.fx.push(pj);}else FT.pend={k:e[2]?'throw':'punch',t:now,pj};}   /* still stepping in: swing on arrival */
+    else if(e[0]==='na'){const f=FT.foes.get(e[1]);if(f&&!f.dead){f.face=Math.atan2((player.x+.5)-(f.x+.5),(player.y+.5)-(f.y+.5));ftPlay(f,'Attack',true);}}
+    else if(e[0]==='h'){let d=e[3]||0;if(e[1]==='p'){d=Math.max(d,250);FT.pbarT=now+d;}
+      else{const pa=FT.lastPa.get(e[1]);d=pa&&now-pa.t<1500?Math.max(d,pa.r?760:250):d;const f=FT.foes.get(e[1]);if(f){f.barT=now+d;FT.fx.push({k:'hit',f,t:now+d});}}
+      FT.fx.push({k:'splat',who:e[1],dmg:e[2],t:now+d});}}}
+const FT_V=new THREE.Vector3();
+function ftHead(who){if(who==='p')return model.position.clone().setY(model.position.y+1.95);const f=FT.foes.get(who);if(!f||!f.g)return null;return f.g.position.clone().setY(f.g.position.y+f.h+.12);}
+function ftFrame(dt,now){
+  if(FT.foes.size)for(const e of ENEMIES)if(e&&e.o.visible){e.o.visible=false;const k=PICK.indexOf(e.pick);if(k>=0)PICK.splice(k,1);}
+
+  for(const f of FT.foes.values()){if(!f.g)continue;f.mx.update(dt);
+    if(f.moveT0&&!f.dead){const k=Math.min(1,(now-f.moveT0)/TICK),to=ftPos(f.x,f.y);f.g.position.lerpVectors(f.from||to,to,k);if(to.distanceTo(f.from||to)>.01&&!f.busy)f.face=Math.atan2(to.x-f.from.x,to.z-f.from.z);if(k>=1){f.moveT0=0;ftLoop(f);}}
+    if(f.tgt&&!f.dead&&!f.moveT0)f.face=Math.atan2((player.x+.5)-(f.x+.5),(player.y+.5)-(f.y+.5));
+    let dr=f.face-f.g.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));f.g.rotation.y+=dr*Math.min(1,dt*10);
+    if(f.dead&&f.g.visible&&now-f.deadT>((f.acts.Die?f.acts.Die.getClip().duration:0)*1000+1200))f.g.visible=false;
+    const p=f.g.position,r=f.h>1?.35:.32;f.q.box.min.set(p.x-r,p.y,p.z-r);f.q.box.max.set(p.x+r,p.y+f.h+.05,p.z+r);if(f.dead)f.q.box.makeEmpty();
+    f.q.x1=f.q.x2=f.x;f.q.y1=f.q.y2=f.y;
+    f.bar.s.visible=!f.dead&&f.g.visible&&(f.tgt||now>=f.barT&&now-f.barT<6000);if(f.bar.s.visible)f.bar.s.position.set(p.x,p.y+f.h+.42,p.z);}
+  if(FT.pbar){const show=!FT.dead&&(FT.fight>=0||now>=FT.pbarT&&now-FT.pbarT<6000);FT.pbar.s.visible=show&&!!model;if(show&&model)FT.pbar.s.position.set(model.position.x,model.position.y+2.28,model.position.z);}
+  if(FT.fight>=0&&!player.moving&&!player.path.length)ftFaceFoe(FT.foes.get(FT.fight));
+  if(FT.pend&&!player.moving&&!player.path.length){const P=FT.pend;FT.pend=null;if(now-P.t<900&&!FT.dead){doAct(P.k);if(P.pj){P.pj.t=now+460;FT.fx.push(P.pj);}}}
+  for(let i=FT.fx.length-1;i>=0;i--){const x=FT.fx[i],age=now-x.t;
+    if(x.k==='hit'){if(age<0)continue;FT.fx.splice(i,1);const f=x.f;if(f.g&&!f.dead&&!f.busy)ftPlay(f,'Hit',true);continue;}
+    if(x.k==='splat'){if(age<0)continue;if(!x.s){x.s=ftSprite(ftSplatTex(x.dmg),.42,.42);FT.n.splat++;}const h=ftHead(x.who);if(age>1000||!h){scene.remove(x.s);FT.fx.splice(i,1);continue;}
+      x.s.position.copy(h).y+=age/1000*.12-.25;continue;}
+    if(x.k==='proj'){if(age<0)continue;if(!x.m){const hand=model.getObjectByName('handR')||model;x.p0=hand.getWorldPosition(new THREE.Vector3());
+        x.m=new THREE.Mesh(new THREE.SphereGeometry(.06,10,8),new THREE.MeshStandardMaterial({color:x.col,roughness:.5}));x.m.castShadow=true;scene.add(x.m);FT.n.proj++;}
+      const k=Math.min(1,age/x.d),to=x.f.g?x.f.g.position.clone().setY(x.f.g.position.y+x.f.h*.6):ftPos(x.f.x,x.f.y);x.m.position.lerpVectors(x.p0,to,k);x.m.position.y+=Math.sin(k*Math.PI)*.5;
+      if(k>=1){scene.remove(x.m);FT.fx.splice(i,1);}}}}
 
 /* ------------------------------------------------------------------ camera controls */
 const cam={yaw:Math.PI*.75,pitch:.72,dist:13,ty:new THREE.Vector3()};const hold={};
@@ -1387,7 +1491,7 @@ function frame(){
       if(k>=1&&!player.path.length)player.moving=false;
     }
     let dr=player.face-model.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));model.rotation.y+=dr*Math.min(1,dt*14);
-    mixer.update(dt);for(const m of NPCMIX)m.update(dt);enemiesFrame(dt,now);skFrame(dt,now);
+    mixer.update(dt);for(const m of NPCMIX)m.update(dt);enemiesFrame(dt,now);skFrame(dt,now);ftFrame(dt,now);
     cam.yaw+=((hold.rr?1:0)-(hold.rl?1:0))*dt*1.9;cam.pitch=THREE.MathUtils.clamp(cam.pitch+((hold.tu?1:0)-(hold.td?1:0))*dt*1.1,.3,1.35);
     cam.dist=THREE.MathUtils.clamp(cam.dist*(1+((hold.zo?1:0)-(hold.zi?1:0))*dt*1.2),5,30);
     cam.ty.lerp(model.position.clone().add(new THREE.Vector3(0,1.0,0)),Math.min(1,dt*8));
@@ -1405,7 +1509,7 @@ function frame(){
 }
 frame();
 function tp(x,y,f=0){player.x=x;player.y=y;player.fl=f;player.path=[];player.moving=false;placePlayer();cam.ty.copy(model.position);updateInside();}
-window.__dbg={SK,skState,skArrive,skOpts,skVerb,openMenu,menuEl,player,cam,PICK,walkTo,walkToObj,onTap,findPath,GROUPS,renderer,lines,WI,tp,PROPS,LOOKS,MAP,posH,F2OBJ,WALKM,scene,camera,pickAt,get f2On(){return f2On}};
+window.__dbg={FT,ftAttack,ftTake,ftOnce:()=>ENEMIES.filter(e=>e&&(e.o.visible||PICK.includes(e.pick))).length,SK,skState,skArrive,skOpts,skVerb,openMenu,menuEl,player,cam,PICK,walkTo,walkToObj,onTap,findPath,GROUPS,renderer,lines,WI,tp,PROPS,LOOKS,MAP,posH,F2OBJ,WALKM,scene,camera,pickAt,get f2On(){return f2On}};
 </script>
 </body>
 </html>
