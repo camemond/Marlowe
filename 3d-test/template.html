@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Marlowe 3D test</title>
 <style>
-  html,body{margin:0;height:100%;overflow:hidden;background:#aeb8bd;font-family:Georgia,'Times New Roman',serif;touch-action:none;user-select:none;-webkit-user-select:none}
+  html,body{margin:0;height:100%;overflow:hidden;background:#aeb8bd;font-family:Georgia,'Times New Roman',serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   canvas{display:block}
   #chat{position:absolute;left:8px;bottom:8px;width:min(440px,calc(100vw - 16px));background:rgba(214,200,164,.94);border:2px solid #5a4a32;border-radius:4px;padding:6px 9px;font-size:14px;line-height:1.35;color:#2a2418;box-sizing:border-box;pointer-events:none}
   #chat div{min-height:1.35em}
@@ -1475,20 +1475,22 @@ addEventListener('message',e=>{const d=e.data||{};if(d.marlowe3dState)skState(d.
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')hold.rl=1;if(k==='arrowright'||k==='d')hold.rr=1;if(k==='arrowup'||k==='w')hold.tu=1;if(k==='arrowdown'||k==='s')hold.td=1;if(k==='r')setRun(!player.run);});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')hold.rl=0;if(k==='arrowright'||k==='d')hold.rr=0;if(k==='arrowup'||k==='w')hold.tu=0;if(k==='arrowdown'||k==='s')hold.td=0;});
 addEventListener('wheel',e=>{cam.dist=THREE.MathUtils.clamp(cam.dist*(1+Math.sign(e.deltaY)*.1),5,30);},{passive:true});
-const ptr=new Map();let drag=null,pinch=null;const cv=renderer.domElement;
+const ptr=new Map();let drag=null,pinch=null,lpT=0;const cv=renderer.domElement;
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{closeMenu();cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(ptr.size===1)drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,moved:false,btn:e.button,t0:performance.now()};
-  if(ptr.size===2){const [a,b]=[...ptr.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),dist:cam.dist};drag=null;}});
+  /* touch: hold still for 520 ms and the menu opens under your finger (same as the 2D game) */
+  clearTimeout(lpT);if(ptr.size===1&&e.pointerType!=='mouse')lpT=setTimeout(()=>{if(drag&&!drag.moved&&ptr.size===1){drag.long=true;openMenu(drag.sx,drag.sy);}},520);
+  if(ptr.size===2){clearTimeout(lpT);const [a,b]=[...ptr.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),dist:cam.dist};drag=null;}});
 cv.addEventListener('pointermove',e=>{
   if(e.pointerType==='mouse'&&!ptr.size)hoverAt(e.clientX,e.clientY);
   if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pinch&&ptr.size===2){const [a,b]=[...ptr.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);cam.dist=THREE.MathUtils.clamp(pinch.dist*pinch.d/d,5,30);return;}
-  if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>8)drag.moved=true;
+  if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.long&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>(e.pointerType==='mouse'?8:12)){drag.moved=true;clearTimeout(lpT);}if(drag.long)return;
     if(drag.moved){cam.yaw-=dx*.008;cam.pitch=THREE.MathUtils.clamp(cam.pitch+dy*.005,.3,1.35);}drag.x=e.clientX;drag.y=e.clientY;}});
-const up=e=>{if(drag&&!drag.moved&&ptr.size===1){const long=e.pointerType!=='mouse'&&performance.now()-drag.t0>500;
-    if(drag.btn===2||long)openMenu(e.clientX,e.clientY);else if(drag.btn===0)onTap(e.clientX,e.clientY);}ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;if(!ptr.size)drag=null;};
-cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{ptr.delete(e.pointerId);drag=null;pinch=null;});
+const up=e=>{clearTimeout(lpT);if(drag&&!drag.moved&&!drag.long&&ptr.size===1){
+    if(drag.btn===2)openMenu(e.clientX,e.clientY);else if(drag.btn===0)onTap(e.clientX,e.clientY);}ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;if(!ptr.size)drag=null;};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{if(!(drag&&drag.long))clearTimeout(lpT);ptr.delete(e.pointerId);drag=null;pinch=null;});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 
 /* ------------------------------------------------------------------ walk-ins + occlusion fading */
