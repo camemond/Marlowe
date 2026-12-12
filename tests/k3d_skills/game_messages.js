@@ -1,0 +1,10 @@
+const boot=require('./boot');const g=boot(process.argv[2]);const q=g.q;
+const send=m=>q(`window.dispatchEvent(new MessageEvent('message',{data:${JSON.stringify(m)}}))`);
+let f=0;const ck=(n,c,i)=>{console.log((c?'PASS ':'FAIL ')+n+(i!==undefined?' '+JSON.stringify(i):''));if(!c)f++;};
+setTimeout(()=>{q("tutActive=false;cine=null;dlgClose();tutDone=true;");q("open3d()");
+ send({marlowe3dDo:{k:'fish',x:32,y:6,pos:[31,6]}});ck('message: fishing starts',q("action&&action.type"),q("action&&action.type"));
+ send({marlowe3dStop:1});ck('message: stop',!q("action"));
+ send({marlowe3dDo:{k:'lk',t:'wreck',x:45,y:22,p:'car',a:'p',pos:[45,23]}});ck('message: car pick',q("action&&action.type")==='lpick',q("action&&action.type"));send({marlowe3dStop:1});
+ send({marlowe3dDo:{k:'door',name:'12 Juniper Court',pos:[83,6]}});ck('message: door lock screen',q("!!LK"));send({marlowe3dStop:1});ck('message: stop closes lock screen',!q("LK"));
+ send({marlowe3dDo:{k:'fish',x:'<b>',y:{},pos:'junk'}});ck('junk message ignored',!q("action"));
+ console.log(f?f+' FAILED':'ALL PASS');process.exit(0);},1500);

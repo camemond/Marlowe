@@ -750,7 +750,7 @@ for(const p of MAP.props){
   else if(LOOKS[p.t])NPCS.push(p);
   else if(p.t!=='rail'){const w=(p.x2-p.x1+1)*S*.8,d=(p.y2-p.y1+1)*S*.8;boxM(cx_(p),base(p),cz_(p),w,Math.max(.2,(p.h||20)*U),d,'#8a8478');}   // not modelled yet
   if(p.ex&&p.t!=='pipes'){const h=p.t==='lamp'?4.2:p.t==='tree'?3.2:LOOKS[p.t]?1.85:Math.max(.6,(p.h||30)*U);
-    pickable(p.name||p.t,p.ex,Math.floor(p.x1),Math.floor(p.y1),Math.floor(p.x2??p.x1),Math.floor(p.y2??p.y1),h,{say:LOOKS[p.t]&&p.talk?`${p.name}: ${p.talk[0]}`:null,npc:!!LOOKS[p.t],t:p.t});}
+    pickable(p.name||p.t,p.ex,Math.floor(p.x1),Math.floor(p.y1),Math.floor(p.x2??p.x1),Math.floor(p.y2??p.y1),h,{say:LOOKS[p.t]&&p.talk?`${p.name}: ${p.talk[0]}`:null,npc:!!LOOKS[p.t],t:p.t,lk:p.lk});}
 }
 for(const r of MAP.rails){const [a,b,c,d]=r.seg;CUR='solid';railing(a*S,b*S,c*S,d*S,r.style==='bridge'?'#8a3b2a':'#2f3430',r.style==='bridge');}
 
@@ -1051,8 +1051,8 @@ function play(name){const a=ACT[name];if(!a||a===cur)return;a.setLoop(THREE.Loop
 /* Cam's approved actions (12 Dec 2026). Each is a list of clips: once = play one time, then go on to the next;
    the last clip of fishing, welding and picking loops until you walk away or stopAct() is called; hold = play once and stay on
    the last frame (the death fall: he stays down until stopAct() or you walk).
-   The 3D view has no fighting, dying, fishing, welding, picking or throwing of its own yet, so nothing calls these from play;
-   the game can start one with postMessage({marlowe3dAct:'fish'}) once those actions exist in 3D. */
+   Fishing and Larceny drive fish, fishline, pick and pickend from the game's marlowe3dState (skAnim, 12 Dec 2026); the others
+   are not called from play yet. The game can start one with postMessage({marlowe3dAct:'fish'}). */
 const ACTSEQ={punch:[['Punch',1]],throw:[['Throw',1]],
   fish:[['FishCastRod',1],['FishWaitRod',0]],fishline:[['FishCastLine',1],['FishWaitLine',0]],
   weld:[['WeldStart',1],['WeldLoop',0]],pick:[['PickStart',1],['PickLoop',0]],pickend:[['PickEnd',1]],die:[['Die','hold']]};
@@ -1070,13 +1070,13 @@ function gameTick(){
   if(player.path.length){
     player.from.set((player.x+.5)*S,posH(player.x,player.y,player.fl),(player.y+.5)*S);
     player.to=[];for(let i=0;i<steps&&player.path.length;i++){const [nx,ny,nf]=player.path.shift();player.to.push([nx,ny,nf||0]);player.x=nx;player.y=ny;player.fl=nf||0;}
-    player.moving=true;player.t0=performance.now();doing=null;play(steps===2?'Jog':'Walk');
+    player.moving=true;player.t0=performance.now();doing=null;skWalk();play(steps===2?'Jog':'Walk');
   }else{
     if(player.moving){player.moving=false;placePlayer();}
     if(!doing)play('Relaxed');marker.visible=false;
     if(player.target){const t=player.target;player.target=null;const fx=(t.x1+t.x2+1)/2,fy=(t.y1+t.y2+1)/2;player.face=Math.atan2(fx-(player.x+.5),fy-(player.y+.5));
       /* in the game, talking to someone runs the game's own dialogue and shop windows over the 3D view */
-      if(t.npc&&INIT.ui){try{parent.postMessage({marlowe3dNpc:{t:t.t,x:t.x1,y:t.y1,say:t.say}},'*');}catch(e){}}else chat(t.say||t.ex,t.say?'':'ex');}
+      if(skArrive(t)){}else if(t.npc&&INIT.ui){try{parent.postMessage({marlowe3dNpc:{t:t.t,x:t.x1,y:t.y1,say:t.say}},'*');}catch(e){}}else chat(t.say||t.ex,t.say?'':'ex');}
   }
   updateInside();
 }
@@ -1095,7 +1095,7 @@ function pickAt(cx,cy,all=false){
   mouse.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(mouse,camera);
   let best=null,bd=1e9;const pt=new THREE.Vector3();
   const inside=walkinAt(player.x,player.y);
-  for(const p of PICK){if(!all&&!p.npc&&!p.building)continue;if(p.building&&inside===p.building)continue;if(!pickFloorOK(p))continue;
+  for(const p of PICK){if(!all&&!p.npc&&!p.building&&!(p.act&&SK.st))continue;if(p.building&&inside===p.building)continue;if(!pickFloorOK(p))continue;
     if(p.building&&WI.some(w=>w.b===p.building&&w.grp.faded))continue;
     if(ray.ray.intersectBox(p.box,pt)){const d=pt.distanceTo(ray.ray.origin);if(d<bd){bd=d;best=p;}}}
   const gh=ray.intersectObjects(groundMeshes(),false).find(h=>h.object.visible)||null;
@@ -1116,13 +1116,13 @@ function walkToObj(o){
   const near=(r)=>(x,y,f)=>{if(f!==of)return false;for(let yy=o.y1;yy<=o.y2;yy++)for(let xx=o.x1;xx<=o.x2;xx++){if(Math.max(Math.abs(x-xx),Math.abs(y-yy))<=r&&!(x===xx&&y===yy)){
       if(r>1)return true;const dx=xx-x,dy=yy-y;const W_=(a,b,c,d)=>WALLS[f].has(`${a},${b},${c},${d}`);
       if(!(dx&&dy)){if(!W_(x,y,dx,dy))return true;}
-      else if(!W_(x,y,dx,0)&&!W_(x+dx,y,0,dy)&&!W_(x,y,0,dy)&&!W_(x,y+dy,dx,0))return true;}}return false;};
+      else if(o.act!=='lsp'&&!W_(x,y,dx,0)&&!W_(x+dx,y,0,dy)&&!W_(x,y,0,dy)&&!W_(x,y+dy,dx,0))return true;}}return false;};
   if(o.building){const b=o.building;const dt=b.doorTile;if(dt){walkTo(dt[0],dt[1]);player.target=o;return;}}
   let p=findPath(player.x,player.y,near(1),player.fl);
   if(!p&&o.npc){const home=walkinAt(o.x1,o.y1);const n2=near(2);p=findPath(player.x,player.y,(x,y,f)=>walkinAt(x,y)===home&&n2(x,y,f),player.fl);}   // talk over a counter, from inside the same building
   if(p){player.path=p;player.target=o;marker.visible=false;if(!p.length)gameTick();}else chat("You can't reach that.");
 }
-function onTap(cx,cy){if(!model)return;const {obj,ground,gfl}=pickAt(cx,cy);if(obj){walkToObj(obj);return;}
+function onTap(cx,cy){if(!model)return;const {obj,ground,gfl}=pickAt(cx,cy);if(obj){skPend=null;walkToObj(obj);return;}
   if(ground){player.target=null;const tx=Math.floor(ground.x/S),ty=Math.floor(ground.z/S);walkTo(tx,ty,CAL2&&tx===22&&ty===34?1:gfl);}}
 /* everything under the cursor, nearest first (the same floor and inside rules as a left click) */
 function picksAt(cx,cy){mouse.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(mouse,camera);const out=[],pt=new THREE.Vector3(),inside=walkinAt(player.x,player.y);
@@ -1133,7 +1133,7 @@ function picksAt(cx,cy){mouse.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.s
 const menuEl=document.getElementById('menu');
 function closeMenu(){menuEl.style.display='none';}
 function openMenu(cx,cy){if(!model)return;closeMenu();const hits=picksAt(cx,cy),{ground,gfl}=pickAt(cx,cy),opts=[];
-  for(const p of hits){if(p.npc)opts.push(['Talk-to ',p.name,'ye',()=>walkToObj(p)]);else if(p.building)opts.push(['Enter ',p.name,'cy',()=>walkToObj(p)]);}
+  for(const p of hits){if(p.act&&SK.st)opts.push(...skOpts(p));else if(p.npc)opts.push(['Talk-to ',p.name,'ye',()=>walkToObj(p)]);else if(p.building)opts.push(['Enter ',p.name,'cy',()=>walkToObj(p)]);}
   if(ground)opts.push(['Walk here','','',()=>{player.target=null;const tx=Math.floor(ground.x/S),ty=Math.floor(ground.z/S);walkTo(tx,ty,CAL2&&tx===22&&ty===34?1:gfl);}]);
   for(const p of hits)opts.push(['Examine ',p.name,p.npc?'ye':'cy',()=>chat(p.ex||p.name,'ex')]);
   opts.push(['Cancel','','',()=>{}]);
@@ -1145,7 +1145,107 @@ function openMenu(cx,cy){if(!model)return;closeMenu();const hits=picksAt(cx,cy),
 menuEl.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')closeMenu();});   /* OSRS: the menu closes when the mouse leaves it */
 addEventListener('keydown',e=>{if(e.key==='Escape'&&menuEl.style.display==='block'){closeMenu();e.stopImmediatePropagation();}});   /* Esc closes the menu first (not Leave) */
 function examineAt(cx,cy){if(!model)return;const {obj}=pickAt(cx,cy,true);if(obj)chat(obj.ex||obj.name,'ex');}
-function hoverAt(cx,cy){const {obj}=pickAt(cx,cy);document.getElementById('hover').textContent=obj?(obj.npc?'Talk-to ':'Examine ')+obj.name:'Walk here';}
+function hoverAt(cx,cy){const {obj}=pickAt(cx,cy);document.getElementById('hover').textContent=obj?(obj.npc?'Talk-to ':obj.act?skVerb(obj):'Examine ')+obj.name:'Walk here';}
+
+/* ------------------------------------------------------------------ fishing and Larceny (12 Dec 2026)
+   The game owns the rules (levels, XP, chances, bait, catches, pins, the lock screen). The 3D page walks; when it
+   reaches a fishing spot, a lockable car / trunk / mailbox / shed, a Larceny house's front door or a search spot it
+   posts marlowe3dDo {k, t, x, y, p, a, name, pos}. Walking off posts marlowe3dStop; going in or out of a Larceny
+   house posts marlowe3dAt so the game's enter/leave rules run (the door locks behind you). The game answers with
+   marlowe3dState {act, spots, lk, doors, lsp}: what you're doing drives the approved animations (fish / fishline,
+   pick / pickend) and plain three.js props: the rod, the line and float, and two bobby pins. Closed Larceny doors
+   block the doorway from outside. Without the game (the standalone 3D page) none of this is on. */
+const SK={st:null,spotJ:'',spots:[],act:null,akey:'',kind:null,t0:0,endT:-1e9,door:null,stopKey:'',blocked:new Set(),fl:null,props:null};
+var skPend=null;
+const skPost=m=>{if(INIT.ui)try{parent.postMessage(m,'*');}catch(e){}};
+const SK_LSP=new Set(['lcab','ldrawer','lnight','lbox','lward','ldesk']),SK_LK=new Set(['wreck','mbox','shed']);
+for(const q of PICK){if(SK_LK.has(q.t)&&q.lk)q.act='lk';else if(SK_LSP.has(q.t))q.act='lsp';}
+const skKey=q=>q.t+','+q.x1+','+q.y1;
+const skDone=q=>!!(SK.st&&SK.st.lsp&&SK.st.lsp.includes(q.x1+','+q.y1));
+function skVerb(q){if(q.act==='fish')return 'Catch ';
+  if(q.act==='lsp')return skDone(q)?'Examine ':q.t==='lbox'?'Pick-lock ':'Search ';
+  const L=SK.st&&SK.st.lk&&SK.st.lk[skKey(q)];return L?L[L.length-1][0]+' ':'Examine ';}
+function skGo(q,pend){skPend=pend;walkToObj(q);}
+function skOpts(q){const o=[];
+  if(q.act==='fish')o.push(['Catch ',q.fish,'cy',()=>skGo(q,null)]);
+  else if(q.act==='lsp'){if(!skDone(q))o.push([skVerb(q),q.name,'cy',()=>skGo(q,null)]);}
+  else{const L=SK.st.lk&&SK.st.lk[skKey(q)];if(L)for(const v of L.slice(0,-1))o.push([v[0]+' ',q.name,'cy',()=>skGo(q,{p:v[1],a:v[2]})]);}
+  return o;}
+const skLarc=b=>!!(b&&SK.st&&SK.st.doors&&b.name in SK.st.doors);
+const SK_V={N:[0,-1],S:[0,1],E:[1,0],W:[-1,0]};
+const skIn=b=>{const v=SK_V[b.door.side];return [b.doorTile[0]-v[0],b.doorTile[1]-v[1]];};
+function skArrive(t){if(!SK.st)return false;const pos=[player.x,player.y];
+  if(t.building){const b=t.building;if(!skLarc(b)||!b.doorTile||!b.door)return false;
+    if(!SK.st.doors[b.name]){SK.door=b;skPost({marlowe3dDo:{k:'door',name:b.name,pos}});}
+    else{const [ix,iy]=skIn(b);walkTo(ix,iy);}
+    return true;}
+  if(!t.act)return false;const pend=skPend;skPend=null;
+  if(t.act==='fish')skPost({marlowe3dDo:{k:'fish',x:t.x1,y:t.y1,pos}});
+  else if(t.act==='lk')skPost({marlowe3dDo:{k:'lk',t:t.t,x:t.x1,y:t.y1,p:pend&&pend.p,a:pend&&pend.a,pos}});
+  else if(t.act==='lsp'){if(skDone(t))chat(t.ex||t.name,'ex');else skPost({marlowe3dDo:{k:'lsp',x:t.x1,y:t.y1,pos}});}
+  return true;}
+function skWalk(){SK.door=null;skPend=player.target?skPend:null;
+  if(SK.st&&SK.st.act&&SK.stopKey!==SK.akey){SK.stopKey=SK.akey;skPost({marlowe3dStop:1});}}
+function skInside(a,b){if(a===undefined)return;if(skLarc(a)||skLarc(b))skPost({marlowe3dAt:[player.x,player.y]});skDoors();}
+/* a Larceny door the game says is shut blocks its doorway, but only while you're outside it (you can always leave) */
+function skDoors(){const want=new Set();if(SK.st&&SK.st.doors){const here=walkinAt(player.x,player.y);
+    for(const b of WALKINS)if(b.name in SK.st.doors&&!SK.st.doors[b.name]&&b.doorTile&&b.door&&here!==b)want.add(b);}
+  for(const b of SK.blocked)if(!want.has(b)){const v=SK_V[b.door.side];unWall(b.doorTile[0],b.doorTile[1],-v[0],-v[1]);SK.blocked.delete(b);}
+  for(const b of want)if(!SK.blocked.has(b)){const v=SK_V[b.door.side];wallEdge(b.doorTile[0],b.doorTile[1],-v[0],-v[1]);SK.blocked.add(b);}}
+/* fishing spots: two slow rings on the water, clickable like the 2D spot */
+const SK_RING=new THREE.MeshBasicMaterial({color:'#dfe8e0',transparent:true,opacity:.45,depthWrite:false,side:THREE.DoubleSide});
+function skSpots(list){for(const s0 of SK.spots){scene.remove(s0.g);const i=PICK.indexOf(s0.q);if(i>=0)PICK.splice(i,1);}SK.spots=[];
+  for(const [fish,x,y,name,ex] of list||[]){const g=new THREE.Group();g.position.set((x+.5)*S,-.735,(y+.5)*S);
+    const rs=[0,1].map(k=>{const r=new THREE.Mesh(new THREE.RingGeometry(.16,.2,24),SK_RING.clone());r.rotation.x=-Math.PI/2;r.userData.ph=k*.5;g.add(r);return r;});scene.add(g);
+    const q={name,ex,x1:x,y1:y,x2:x,y2:y,act:'fish',fish,box:new THREE.Box3(new THREE.Vector3(x*S,-1,y*S),new THREE.Vector3((x+1)*S,.35,(y+1)*S))};PICK.push(q);
+    SK.spots.push({g,rs,q});}}
+function skState(st){if(!st||typeof st!=='object')return;SK.st=st;
+  const j=JSON.stringify(st.spots||[]);if(j!==SK.spotJ){SK.spotJ=j;skSpots(st.spots);}
+  skDoors();
+  if(SK.door&&st.doors&&st.doors[SK.door.name]){const b=SK.door;SK.door=null;   // the lock gave: go in once the hands come down
+    setTimeout(()=>{if(!player.path.length&&!player.moving&&player.x===b.doorTile[0]&&player.y===b.doorTile[1]){const [ix,iy]=skIn(b);walkTo(ix,iy);}},700);}
+  skAnim(st.act||null);}
+function skAnim(act){const key=act?act.type+':'+JSON.stringify(act.at)+(act.rod?'r':''):'';if(key===SK.akey)return;SK.akey=key;SK.act=act;
+  const kind=!act?null:act.type==='fish'?(act.rod?'fish':'fishline'):act.type==='lpick'||act.type==='lock'||act.type==='lsearch'&&act.box?'pick':null;
+  if(kind){const a=act.at||[];if(a.length>=2){const fx=(a[0]+(a.length>2?a[2]:a[0])+1)/2,fy=(a[1]+(a.length>2?a[3]:a[1])+1)/2;player.face=Math.atan2(fx-(player.x+.5),fy-(player.y+.5));}
+    if(!player.moving&&!player.path.length&&kind!==SK.kind)doAct(kind);SK.kind=kind;SK.t0=performance.now();SK.fl=null;return;}
+  if(SK.kind==='pick'&&!player.moving&&!player.path.length&&doing&&doing.k==='pick'){doAct('pickend');SK.endT=performance.now();}
+  else if((SK.kind==='fish'||SK.kind==='fishline')&&doing&&(doing.k==='fish'||doing.k==='fishline'))stopAct();
+  SK.kind=null;}
+/* props: plain shapes for items the game already has (fishing rod, hand line, float, bobby pins) */
+function skMakeProps(){const hand=model.getObjectByName('handR')||model.getObjectByName('hand.R');if(!hand)return null;
+  const ws=hand.getWorldScale(new THREE.Vector3()).x||1,inv=1/ws,dir=new THREE.Vector3(1,.8,0).normalize(),q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
+  const grip=new THREE.Group();grip.position.set(0,.05*inv,0);grip.quaternion.copy(q);grip.scale.setScalar(inv);hand.add(grip);
+  const rod=new THREE.Group();grip.add(rod);
+  const blank=new THREE.Mesh(new THREE.CylinderGeometry(.004,.011,1.85,8).translate(0,.925,0),new THREE.MeshStandardMaterial({color:'#2a2826',roughness:.5}));rod.add(blank);
+  const cork=new THREE.Mesh(new THREE.CylinderGeometry(.016,.016,.3,8).translate(0,-.05,0),new THREE.MeshStandardMaterial({color:'#9a7a52',roughness:.9}));rod.add(cork);
+  const reel=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.03,12).rotateZ(Math.PI/2).translate(.035,.12,0),new THREE.MeshStandardMaterial({color:'#5a5c60',roughness:.4,metalness:.5}));rod.add(reel);
+  const tip=new THREE.Object3D();tip.position.set(0,1.85,0);rod.add(tip);
+  const pins=new THREE.Group();grip.add(pins);const pm=new THREE.MeshStandardMaterial({color:'#2b2b2e',roughness:.4,metalness:.6});
+  for(const [a,z] of [[.12,.004],[-.1,-.004]]){const m=new THREE.Mesh(new THREE.CylinderGeometry(.0022,.0022,.075,5).translate(0,.04,0),pm);m.rotation.z=a;m.position.z=z;pins.add(m);}
+  const N=24,lg=new THREE.BufferGeometry().setFromPoints(Array.from({length:N},()=>new THREE.Vector3()));
+  const line=new THREE.Line(lg,new THREE.LineBasicMaterial({color:'#d8dccc',transparent:true,opacity:.8}));line.frustumCulled=false;scene.add(line);
+  const flo=new THREE.Group();flo.add(new THREE.Mesh(new THREE.SphereGeometry(.035,12,8,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:'#c8281e',roughness:.5})),
+    new THREE.Mesh(new THREE.SphereGeometry(.035,12,8,0,Math.PI*2,Math.PI/2,Math.PI/2),new THREE.MeshStandardMaterial({color:'#eeeeea',roughness:.5})));scene.add(flo);
+  rod.visible=pins.visible=line.visible=flo.visible=false;return {hand,rod,tip,pins,line,flo,N};}
+const SK_V1=new THREE.Vector3(),SK_V2=new THREE.Vector3(),SK_V3=new THREE.Vector3();
+function skFrame(dt,now){
+  for(const s0 of SK.spots)for(const r of s0.rs){const k=((now/2200)+r.userData.ph)%1;r.scale.setScalar(.6+k*1.6);r.material.opacity=.5*(1-k);}
+  if(!SK.props){if(!SK.kind)return;SK.props=skMakeProps();if(!SK.props)return;}
+  const P=SK.props,moving=player.moving||player.path.length>0,fishing=!moving&&(SK.kind==='fish'||SK.kind==='fishline'),rodOn=fishing&&SK.kind==='fish';
+  const t=(now-SK.t0)/1000;
+  P.rod.visible=rodOn;
+  P.pins.visible=!moving&&(SK.kind==='pick'&&t>=22/24||now-SK.endT<8/24*1000);
+  P.line.visible=P.flo.visible=fishing;if(!fishing){SK.fl=null;return;}
+  const from=(rodOn?P.tip:P.hand).getWorldPosition(SK_V1);const a=SK.act&&SK.act.at||[0,0];const wy=-.735;
+  if(!SK.fl&&t>=(rodOn?18/24:28.5/24))SK.fl={p0:from.clone(),p1:new THREE.Vector3((a[0]+.5)*S,wy,(a[1]+.5)*S),t:0,sit:0};
+  let fp;if(!SK.fl)fp=SK_V2.copy(from).add(SK_V3.set(0,rodOn?-.45:-.3,0));
+  else{const F=SK.fl;F.t+=dt;const k=Math.min(1,F.t/(rodOn?1.05:.85));fp=SK_V2.copy(F.p0).lerp(F.p1,k);fp.y+=Math.sin(Math.PI*k)*(rodOn?2.2:1.3);
+    if(k>=1){F.sit+=dt;fp.y=wy+.012+Math.sin(now/1000*2.1)*.008+(F.sit<.4?-.03*Math.sin(F.sit/.4*Math.PI):0);}}
+  P.flo.position.copy(fp);
+  const pa=P.line.geometry.attributes.position,sag=SK.fl&&SK.fl.sit>0?Math.min(1,SK.fl.sit*1.5)*(.35+from.distanceTo(fp)*.06):SK.fl?.05:0;
+  for(let i=0;i<P.N;i++){const u=i/(P.N-1);SK_V3.copy(from).lerp(fp,u);SK_V3.y-=sag*4*u*(1-u);if(SK_V3.y<wy+.005)SK_V3.y=wy+.005;pa.setXYZ(i,SK_V3.x,SK_V3.y,SK_V3.z);}
+  pa.needsUpdate=true;}
 
 /* ------------------------------------------------------------------ camera controls */
 const cam={yaw:Math.PI*.75,pitch:.72,dist:13,ty:new THREE.Vector3()};const hold={};
@@ -1156,7 +1256,7 @@ const runB=document.getElementById('run');const setRun=v=>{player.run=v;runB.cla
 const leaveB=document.getElementById('leave');function leave(){try{parent.postMessage({marlowe3d:'leave'},'*');}catch(e){}}
 if(INIT.embedded){leaveB.style.display='';leaveB.onclick=leave;addEventListener('keydown',e=>{if(e.key==='Escape')leave();});}
 /* messages from the game: equipment changed, roof setting changed */
-addEventListener('message',e=>{const d=e.data||{};if(typeof d.marlowe3dAct==='string'){if(d.marlowe3dAct==='stop')stopAct();else doAct(d.marlowe3dAct);}if(d.marlowe3dLook)LOOK=d.marlowe3dLook;if(d.marlowe3dEquip){EQ=d.marlowe3dEquip;if(model){applyEquip(model,EQ);applyLook(model,LOOK,EQ);}}
+addEventListener('message',e=>{const d=e.data||{};if(d.marlowe3dState)skState(d.marlowe3dState);if(typeof d.marlowe3dAct==='string'){if(d.marlowe3dAct==='stop')stopAct();else doAct(d.marlowe3dAct);}if(d.marlowe3dLook)LOOK=d.marlowe3dLook;if(d.marlowe3dEquip){EQ=d.marlowe3dEquip;if(model){applyEquip(model,EQ);applyLook(model,LOOK,EQ);}}
   if('marlowe3dNoRoofs' in d){NOROOFS=!!d.marlowe3dNoRoofs;insideB=undefined;updateInside();}});
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')hold.rl=1;if(k==='arrowright'||k==='d')hold.rr=1;if(k==='arrowup'||k==='w')hold.tu=1;if(k==='arrowdown'||k==='s')hold.td=1;if(k==='r')setRun(!player.run);});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')hold.rl=0;if(k==='arrowright'||k==='d')hold.rr=0;if(k==='arrowup'||k==='w')hold.tu=0;if(k==='arrowdown'||k==='s')hold.td=0;});
@@ -1180,7 +1280,7 @@ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updat
 /* ------------------------------------------------------------------ walk-ins + occlusion fading */
 let insideB=undefined,NOROOFS=!!INIT.noRoofs;   // undefined: the first updateInside() always sets the roofs
 function updateInside(){const now=walkinAt(player.x,player.y);
-  if(now!==insideB){insideB=now;for(const w of WI){const on=w.b===insideB;for(const m of w.roof)m.visible=!on&&!NOROOFS;}}
+  if(now!==insideB){skInside(insideB,now);insideB=now;for(const w of WI){const on=w.b===insideB;for(const m of w.roof)m.visible=!on&&!NOROOFS;}}
   if(CAL2)CALCLIP.constant=insideB===CAL?(player.fl===1||onStair(player.x,player.y)?F2:0)+2.9:1e6;
   const v=f2Vis();if(v!==f2On){f2On=v;for(const m of F2OBJ)if(m)m.visible=v;}}   /* Lou's floor hides while you're in the thrift store below it */
 function setGroupOpacity(g,a){const mats=(g.mats&&g.mats.length)?g.mats:g.objs.map(o=>o.material);
@@ -1220,7 +1320,7 @@ function frame(){
       if(k>=1&&!player.path.length)player.moving=false;
     }
     let dr=player.face-model.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));model.rotation.y+=dr*Math.min(1,dt*14);
-    mixer.update(dt);for(const m of NPCMIX)m.update(dt);
+    mixer.update(dt);for(const m of NPCMIX)m.update(dt);skFrame(dt,now);
     cam.yaw+=((hold.rr?1:0)-(hold.rl?1:0))*dt*1.9;cam.pitch=THREE.MathUtils.clamp(cam.pitch+((hold.tu?1:0)-(hold.td?1:0))*dt*1.1,.3,1.35);
     cam.dist=THREE.MathUtils.clamp(cam.dist*(1+((hold.zo?1:0)-(hold.zi?1:0))*dt*1.2),5,30);
     cam.ty.lerp(model.position.clone().add(new THREE.Vector3(0,1.0,0)),Math.min(1,dt*8));
@@ -1238,7 +1338,7 @@ function frame(){
 }
 frame();
 function tp(x,y,f=0){player.x=x;player.y=y;player.fl=f;player.path=[];player.moving=false;placePlayer();cam.ty.copy(model.position);updateInside();}
-window.__dbg={openMenu,menuEl,player,cam,PICK,walkTo,walkToObj,onTap,findPath,GROUPS,renderer,lines,WI,tp,PROPS,LOOKS,MAP,posH,F2OBJ,WALKM,scene,camera,pickAt,get f2On(){return f2On}};
+window.__dbg={SK,skState,skArrive,skOpts,skVerb,openMenu,menuEl,player,cam,PICK,walkTo,walkToObj,onTap,findPath,GROUPS,renderer,lines,WI,tp,PROPS,LOOKS,MAP,posH,F2OBJ,WALKM,scene,camera,pickAt,get f2On(){return f2On}};
 </script>
 </body>
 </html>
