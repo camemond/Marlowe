@@ -1,7 +1,8 @@
 """Marlowe - one glb for the in-game 3D test: the final player and every 3D item on one rig (11 Dec 2026).
 
 Body: Head, Hands, Top_hoodie, Bottom_jeans, Shoes, every Hair_* and Beard_* style + Relaxed/Walk/Jog,
-      plus Punch, Throw, fishing, welding, lockpicking, the death fall (Die), Kick and Slingshot from "Marlowe player animations.blend".
+      plus Punch, Throw, fishing, welding, lockpicking, the death fall (Die), Kick, Slingshot, the melee Swing and the Hold_<item>
+      idle holds from "Marlowe player animations.blend".
 Items (hidden or shown by the page from the player's equipment):
   brass set, motorcycle helmet, cardboard/tin/aluminium/steel tiers, Marksmanship pants, canvas jacket,
   neck gaiter, Marksman's gloves.
@@ -17,7 +18,11 @@ RIG = bpy.data.objects["Marlowe_rig"]
 # Cam's approved actions (12 Dec 2026, all FINAL): keyed by the scripts punch/throw/fish/weld/pick/death/kick/slingshot final.py on this same rig
 # and saved together in "Marlowe player animations.blend". Copied in unchanged and added after Relaxed/Walk/Jog as NLA tracks.
 ACTIONS = ["Punch", "Throw", "FishCastRod", "FishWaitRod", "FishCastLine", "FishWaitLine",
-           "WeldStart", "WeldLoop", "PickStart", "PickLoop", "PickEnd", "Die", "Kick", "Slingshot"]
+           "WeldStart", "WeldLoop", "PickStart", "PickLoop", "PickEnd", "Die", "Kick", "Slingshot",
+           # 12 Dec 2026, Cam approved: the one-handed melee swing (bat, pipe, rebar) and an idle hold for every held item
+           # (blender/anims/swing/swing.py, saved into the same blend)
+           "Swing"] + ["Hold_" + k for k in ("bat", "pipe", "rebar", "wraps", "slingshot", "rocket", "washers", "nuts", "bearings",
+                                             "bottle", "brick", "rspike", "tknife", "rod", "handline", "float", "torch", "hood", "bpins")]
 with bpy.data.libraries.load(os.path.join(M, "Marlowe player animations.blend"), link=False) as (src, dst):
     missing = [n for n in ACTIONS if n not in src.actions]
     assert not missing, missing
@@ -80,6 +85,13 @@ for o in dst.objects:
             if md.type == "ARMATURE": md.object = RIG
     o.hide_render = False; o.hide_viewport = False; o.hide_set(False)
     held.append(o)
+    if "grip_punch" in o:
+        # bat/pipe/rebar: an empty at the old grip; the page eases the weapon to it during the Punch (block with a weapon)
+        g = list(o["grip_punch"]); loc = Matrix([g[0:4], g[4:8], g[8:12], g[12:16]])
+        e = bpy.data.objects.new(o.name + "_punch", None); bpy.context.scene.collection.objects.link(e)
+        e.parent = RIG; e.parent_type = "BONE"; e.parent_bone = o["bone"]; bpy.context.view_layer.update()
+        e.matrix_world = Matrix.Translation(l) @ r.to_matrix().to_4x4() @ loc
+        held.append(e)
 bpy.context.view_layer.update(); RIG.data.pose_position = "POSE"
 for o in list(bpy.data.objects):
     if o.type == "ARMATURE" and o is not RIG:

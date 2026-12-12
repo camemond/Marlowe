@@ -1042,7 +1042,7 @@ function applyEquip(root,eq){const show=new Set(),hide=new Set();for(const id of
 new GLTFLoader().parse(b64buf(GLB_B64),'',gltf=>{
   model=gltf.scene;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
   applyEquip(model,EQ);applyLook(model,LOOK,EQ);
-  scene.add(model);mixer=new THREE.AnimationMixer(model);for(const c of gltf.animations)ACT[c.name]=mixer.clipAction(c);mixer.addEventListener('finished',e=>{if(doing&&e.action===cur)nextAct();});play('Relaxed');
+  scene.add(model);mixer=new THREE.AnimationMixer(model);for(const c of gltf.animations)ACT[c.name]=mixer.clipAction(c);mixer.addEventListener('finished',e=>{if(doing&&e.action===cur)nextAct();});play(idleClip());
   const relaxed=gltf.animations.find(c=>c.name==='Relaxed');
   for(const p of NPCS){const L=LOOKS[p.t];const n=SkeletonUtils.clone(gltf.scene);
     n.traverse(o=>{if(EXTRA_TOP.has(o.name)||o.name.startsWith('Held_')){o.visible=false;return;}if(ITEM_MESH.has(o.name)||o.name.startsWith('Hair_')||o.name.startsWith('Beard_'))o.visible=!!(L.hair&&(o.name===L.hair||o.name.startsWith(L.hair+'_'))||L.beard&&(o.name===L.beard||o.name.startsWith(L.beard+'_')));if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material=o.material.clone();const m=o.material.name;
@@ -1120,15 +1120,21 @@ function play(name){const a=ACT[name];if(!a||a===cur)return;a.setLoop(THREE.Loop
    the last frame (the death fall: he stays down until stopAct() or you walk).
    Fishing and Larceny drive fish, fishline, pick and pickend from the game's marlowe3dState (skAnim, 12 Dec 2026); the others
    are not called from play yet. The game can start one with postMessage({marlowe3dAct:'fish'}). */
-const ACTSEQ={punch:[['Punch',1]],throw:[['Throw',1]],kick:[['Kick',1]],sling:[['Slingshot',1]],
+const ACTSEQ={punch:[['Punch',1]],swing:[['Swing',1]],throw:[['Throw',1]],kick:[['Kick',1]],sling:[['Slingshot',1]],
   fish:[['FishCastRod',1],['FishWaitRod',0]],fishline:[['FishCastLine',1],['FishWaitLine',0]],
   weld:[['WeldStart',1],['WeldLoop',0]],pick:[['PickStart',1],['PickLoop',0]],pickend:[['PickEnd',1]],die:[['Die','hold']]};
 let doing=null;
+/* idle holds (12 Dec 2026, Cam approved): standing still with an item in hand plays Hold_<item> instead of Relaxed. A slingshot
+   with washers or nuts, or a wrist-rocket with bearings, uses that ammo's hold (one piece pinched in the right hand);
+   during a skill (fishing, Larceny) the hand item is put away, so he stands relaxed. */
+function idleClip(){if(SK.kind)return 'Relaxed';const w=EQ.weapon,am=EQ.ammo;
+  const k=(w==='slingshot'&&(am==='washers'||am==='nuts'))||(w==='rocket'&&am==='bearings')?am:w;
+  return k&&ACT['Hold_'+k]?'Hold_'+k:'Relaxed';}
 function doAct(k){const q=ACTSEQ[k];if(!q||!model||q.some(([n])=>!ACT[n]))return false;doing={k,q:q.slice()};nextAct();return true;}
-function nextAct(){if(doing&&doing.hold)return;const st=doing&&doing.q.shift();if(!st){doing=null;play('Relaxed');return;}if(st[1]==='hold')doing.hold=1;
+function nextAct(){if(doing&&doing.hold)return;const st=doing&&doing.q.shift();if(!st){doing=null;play(idleClip());return;}if(st[1]==='hold')doing.hold=1;
   const [n,once]=st,a=ACT[n],prev=cur;a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,once?1:Infinity);a.clampWhenFinished=!!once;a.reset().play();
   if(prev&&prev!==a)a.crossFadeFrom(prev,.18,false);cur=a;}
-function stopAct(){if(!doing)return;doing=null;play('Relaxed');}
+function stopAct(){if(!doing)return;doing=null;play(idleClip());}
 function placePlayer(){model.position.set((player.x+.5)*S,posH(player.x,player.y,player.fl),(player.y+.5)*S);}
 
 /* ------------------------------------------------------------------ ticks */
@@ -1140,7 +1146,7 @@ function gameTick(){
     player.moving=true;player.t0=performance.now();doing=null;skWalk();play(steps===2?'Jog':'Walk');
   }else{
     if(player.moving){player.moving=false;placePlayer();}
-    if(!doing)play('Relaxed');marker.visible=false;
+    if(!doing)play(idleClip());marker.visible=false;
     if(player.target){const t=player.target;player.target=null;const fx=(t.x1+t.x2+1)/2,fy=(t.y1+t.y2+1)/2;player.face=Math.atan2(fx-(player.x+.5),fy-(player.y+.5));
       /* in the game, talking to someone runs the game's own dialogue and shop windows over the 3D view */
       if(skArrive(t)){}else if(t.building&&t.building.bank&&INIT.ui){try{parent.postMessage({marlowe3dBank:1},'*');}catch(e){}}else if(t.npc&&INIT.ui){try{parent.postMessage({marlowe3dNpc:{t:t.t,x:t.x1,y:t.y1,say:t.say}},'*');}catch(e){}}else chat(t.say||t.ex,t.say?'':'ex');}
@@ -1325,7 +1331,7 @@ function skFrame(dt,now){
    The game owns the fight (2D rules: attack styles, accuracy and max hit rolls, damage, XP, thrown items and slingshot
    ammo, enemies chasing you, auto-retaliate, loot, your death and the walk back to the town square). The page shows
    it: the six enemies (rat, sewer rat, raccoon, street punk, scrapper, yard boss) where the game has them, with their
-   own Idle / Walk / Attack / Hit / Die, your approved Punch (every melee attack: punch, kick, block, armed or not),
+   own Idle / Walk / Attack / Hit / Die, your approved Punch (punch, kick and block; armed Pound and Pummel with a bat, pipe or rebar use the Swing, contact at frame 16),
    Throw (thrown items and the slingshot) and death fall, red and blue hit splats, health bars, thrown items in flight
    and loot on the ground (the game's own item icons; Take picks it up). Clicking an enemy posts marlowe3dDo {k:'fight'};
    while the game says you're fighting, the page walks you to the tile the game's player is on. Walking anywhere else
@@ -1389,13 +1395,13 @@ function ftState(st){if(!st.foes)return;ftFoes(st.foes);ftGround(st.gnd,st.icons
 function ftFaceFoe(f){if(f)player.face=Math.atan2((f.x+.5)-(player.x+.5),(f.y+.5)-(player.y+.5));}
 function ftEvents(ev){const now=performance.now();FT.log.push(...ev.map(e=>[Math.round(now)].concat(e)));if(FT.log.length>60)FT.log.splice(0,FT.log.length-60);
   for(const e of ev){
-    if(e[0]==='pa'){const f=FT.foes.get(e[1]);ftFaceFoe(f);const k=e[4]==='kick'||e[4]==='sling'?e[4]:e[2]?'throw':'punch';FT.lastPa.set(e[1],{r:!!e[2],k,t:now});
+    if(e[0]==='pa'){const f=FT.foes.get(e[1]);ftFaceFoe(f);const k=e[4]==='kick'||e[4]==='sling'?e[4]:e[2]?'throw':e[4]!=='block'&&HELD_MELEE.has(EQ.weapon)&&ACT.Swing?'swing':'punch';   /* bat, pipe, rebar swing (12 Dec); Block stays on the Punch */FT.lastPa.set(e[1],{r:!!e[2],k,t:now});
       /* the item leaves the hand at the release frame: throw 460 ms, slingshot frame 27 of 46 (1080 ms) */
       const pj=e[2]&&f?{k:'proj',f,col:e[3]||'#888',t:now+(k==='sling'?1080:460),d:k==='sling'?220:300,sl:k==='sling'}:null;
       if(!player.moving&&!player.path.length){doAct(k);if(pj)FT.fx.push(pj);}else FT.pend={k,t:now,pj};}   /* still stepping in: swing on arrival */
     else if(e[0]==='na'){const f=FT.foes.get(e[1]);if(f&&!f.dead){f.face=Math.atan2((player.x+.5)-(f.x+.5),(player.y+.5)-(f.y+.5));ftPlay(f,'Attack',true);}}
     else if(e[0]==='h'){let d=e[3]||0;if(e[1]==='p'){d=Math.max(d,250);FT.pbarT=now+d;}
-      else{const pa=FT.lastPa.get(e[1]);d=pa&&now-pa.t<1800?Math.max(d,pa.k==='sling'?1300:pa.r?760:pa.k==='kick'?560:250):d;   /* splat at contact: punch, kick (frame 14), throw, slingshot */const f=FT.foes.get(e[1]);if(f){f.barT=now+d;FT.fx.push({k:'hit',f,t:now+d});}}
+      else{const pa=FT.lastPa.get(e[1]);d=pa&&now-pa.t<1800?Math.max(d,pa.k==='sling'?1300:pa.r?760:pa.k==='kick'?560:pa.k==='swing'?625:250):d;   /* splat at contact: punch, kick (frame 14), throw, slingshot */const f=FT.foes.get(e[1]);if(f){f.barT=now+d;FT.fx.push({k:'hit',f,t:now+d});}}
       FT.fx.push({k:'splat',who:e[1],dmg:e[2],t:now+d});}}}
 const FT_V=new THREE.Vector3();
 function ftHead(who){if(who==='p')return model.position.clone().setY(model.position.y+1.95);const f=FT.foes.get(who);if(!f||!f.g)return null;return f.g.position.clone().setY(f.g.position.y+f.h+.12);}
@@ -1429,23 +1435,31 @@ function ftFrame(dt,now){
    (frame 27), torch and hood while welding, the hand line spool while fishing with a line. The rod, float and pins are run
    by skFrame. The hands squeeze into a fist in some actions: that squeeze is taken off the items so they keep their shape. */
 const HELD={},HELD_BONE=[],HELD_M=new THREE.Matrix4(),HELD_Q=new THREE.Quaternion(),HELD_V=new THREE.Vector3(),HELD_V2=new THREE.Vector3(),HELD_V3=new THREE.Vector3(),HELD_X=new THREE.Vector3(1,0,0);
+const HELD_MELEE=new Set(['bat','pipe','rebar']),HELD_P=[new THREE.Vector3(),new THREE.Quaternion(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Quaternion(),new THREE.Vector3()];
 const HELD_HAND=new Set(['bat','pipe','rebar','bottle','brick','rspike','tknife']),HELD_THROWN=new Set(['bottle','brick','rspike','tknife']);
 const HELD_SET=['bat','pipe','rebar','bottle','brick','rspike','tknife','slingshot','rocket','washers','nuts','bearings','torch','hood','spool'];
 let HELD_WS=1;
 function heldSetup(){const all=[];model.traverse(o=>{if(o.name.startsWith('Held_')&&!(o.parent&&o.parent.name.startsWith('Held_')))all.push(o);});
-  for(const o of all){const k=o.name.slice(5);HELD[k]=o;if(k==='wraps')continue;o.visible=false;
+  /* Held_<melee>_punch: an empty at the weapon's old grip, eased to during the Punch (block with a weapon), where the new
+     grip would run the weapon through his left arm and chest */
+  for(const o of all.filter(o=>/_punch$/.test(o.name))){const t=all.find(x=>x.name===o.name.slice(0,-6));if(t)t.userData.m1=o.matrix.clone();o.visible=false;}
+  for(const o of all){const k=o.name.slice(5);if(/_punch$/.test(k))continue;HELD[k]=o;if(k==='wraps')continue;o.visible=false;
     if(o.parent&&o.parent.isBone){o.userData.m0=o.matrix.clone();o.matrixAutoUpdate=false;HELD_BONE.push(o);}}
   model.updateMatrixWorld(true);HELD_WS=HELD.float&&HELD.float.parent?HELD.float.parent.getWorldScale(HELD_V).x:1;
   for(const k of ['band_slingshot','band_rocket','pouch_slingshot','pouch_rocket','float']){const o=HELD[k];if(!o)continue;scene.add(o);o.position.set(0,0,0);o.quaternion.identity();o.scale.setScalar(HELD_WS);
     if(k!=='float')o.matrixAutoUpdate=false;}
   for(const k of ['slingshot','rocket'])if(HELD['band_'+k]){const b=HELD['band_'+k].clone();scene.add(b);HELD['band2_'+k]=b;}}
 function heldFrame(){if(!model||!HELD_BONE.length)return;
-  for(const o of HELD_BONE){const s=o.parent.scale;o.matrix.copy(o.userData.m0);if(s.x!==1||s.y!==1||s.z!==1)o.matrix.premultiply(HELD_M.makeScale(1/s.x,1/s.y,1/s.z));o.matrixWorldNeedsUpdate=true;}
+  const clip0=cur?cur.getClip().name:'',f0=cur?cur.time*24+1:0,
+    pw=clip0!=='Punch'?0:f0<1?0:f0<3.5?(f0-1)/2.5:f0<12?1:f0<18?1-(f0-12)/6:0,pws=pw*pw*(3-2*pw);
+  for(const o of HELD_BONE){const s=o.parent.scale;o.matrix.copy(o.userData.m0);
+    if(pws>0&&o.userData.m1){const P=HELD_P;o.userData.m0.decompose(P[0],P[1],P[2]);o.userData.m1.decompose(P[3],P[4],P[5]);
+      o.matrix.compose(P[0].lerp(P[3],pws),P[1].slerp(P[4],pws),P[2]);}if(s.x!==1||s.y!==1||s.z!==1)o.matrix.premultiply(HELD_M.makeScale(1/s.x,1/s.y,1/s.z));o.matrixWorldNeedsUpdate=true;}
   const w=EQ.weapon||null,clip=cur?cur.getClip().name:'',t=cur?cur.time:0,mv=player.moving||player.path.length>0;
   const sk=!!(SK.kind||doing&&/^(fish|fishline|weld|pick|pickend)$/.test(doing.k)),vis={};
   if(!sk&&HELD_HAND.has(w))vis[w]=!(HELD_THROWN.has(w)&&clip==='Throw'&&t>=11/24);
   const fr=!sk&&(w==='slingshot'||w==='rocket')&&HELD[w]?w:null,draw=!!fr&&clip==='Slingshot'&&t>=8/24&&t<26/24;
-  if(fr){vis[fr]=1;const am=EQ.ammo;if(draw&&am&&(am!=='bearings'||fr==='rocket'))vis[am]=1;}
+  if(fr){vis[fr]=1;const am=EQ.ammo;if((draw||clip==='Hold_'+am)&&am&&(am!=='bearings'||fr==='rocket'))vis[am]=1;}
   vis.torch=vis.hood=!mv&&!!doing&&doing.k==='weld';vis.spool=!mv&&SK.kind==='fishline';
   for(const k of HELD_SET)if(HELD[k])HELD[k].visible=!!vis[k];
   model.updateMatrixWorld(true);
