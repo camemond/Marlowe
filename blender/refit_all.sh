@@ -9,5 +9,11 @@ for k in $TOPS; do
   python3 -I "$B/carrier_fit.py" "$W/bs_$k.blend" "$W/base_$k.blend" Brass_plate_carrier | grep pulled
 done
 python3 -I "$B/armor_refit.py" "$M/Marlowe player brass set.blend" "$W" "$M/Marlowe player rigged.blend" | grep Fit_
+# clip fix: run every top through Relaxed/Walk/Jog, push the carrier (then the plates) out wherever the top comes through;
+# twice, so the second run starts from the first run's fit and should report 0 everywhere (see the RESULT lines)
+for pass in 1 2; do
+  for k in $TOPS; do python3 -I "$B/carrier_clipfix.py" check "$M/Marlowe player brass set.blend" "$M/Marlowe player rigged.blend" "$M/Marlowe player story parts.blend" "$W/clip" $k | grep RESULT & done; wait
+  python3 -I "$B/carrier_clipfix.py" merge "$M/Marlowe player brass set.blend" "$W/clip" | grep -c merged
+done
 python3 -I "$B/tiers.py" "$M/Marlowe player brass set.blend" "$M/Marlowe player armor tiers.blend" | grep tris
 python3 -I "$B/moto_helmet.py" "$M/Marlowe player rigged.blend" "$M/Marlowe player moto helmet.blend" | grep tris
