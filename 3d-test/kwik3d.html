@@ -60,6 +60,13 @@ const GLB_B64 = "Z2xURgIAAAA8nBUAhIQFAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Iktocm9
 const S = 1.15;                     // metres per tile (player is 1.8 m: OSRS proportions)
 const U = .043;                     // metres per game height unit (Kwik Stop walls 76 -> 3.3 m)
 const TICK = 600;                   // ms, same game tick as Marlowe
+/* doors cut their wall: a wall segment drawn across a door (Bait & Tackle's shack walls are whole sides in 2D) is split
+   so the door tile is open in the mesh and in walking, the same as the other walk-ins (12 Dec 2026) */
+for(const dr of MAP.doors){const horiz=Math.abs(dr.y-Math.round(dr.y))>1e-6;const L=horiz?Math.round(dr.y):Math.round(dr.x),t=Math.floor(horiz?dr.x:dr.y);
+  for(let i=0;i<MAP.walls.length;i++){const [a,b,c,d]=MAP.walls[i].seg;if(horiz?(b!==d||b!==L):(a!==c||a!==L))continue;
+    const lo=Math.min(horiz?a:b,horiz?c:d),hi=Math.max(horiz?a:b,horiz?c:d);if(t<lo||t>=hi)continue;
+    const part=(u,v)=>({seg:horiz?[u,L,v,L]:[L,u,L,v]});const keep=[];if(t>lo)keep.push(part(lo,t));if(t+1<hi)keep.push(part(t+1,hi));
+    MAP.walls.splice(i,1,...keep);break;}}
 const GRASS=0,DIRT=1,SIDE=2,ROAD=3,PLAZA=4,WATER=5,BRIDGE=6,LOT=7,SOIL=8,GRAVEL=9,KFLOOR=10,TFLOOR=14,WILD=17,OLDRD=18,DEEP=21;
 /* the hole in the fence opens at The Hole in the Fence stage 11 (always open when the page is opened on its own) */
 const FENCE_OPEN=!INIT.embedded||(INIT.fence||0)>=11,CAMP_COLD=(INIT.fence||0)>=14;
