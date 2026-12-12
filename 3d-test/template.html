@@ -1035,7 +1035,7 @@ function applyEquip(root,eq){const show=new Set(),hide=new Set();for(const id of
 new GLTFLoader().parse(b64buf(GLB_B64),'',gltf=>{
   model=gltf.scene;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
   applyEquip(model,EQ);applyLook(model,LOOK,EQ);
-  scene.add(model);mixer=new THREE.AnimationMixer(model);for(const c of gltf.animations)ACT[c.name]=mixer.clipAction(c);play('Relaxed');
+  scene.add(model);mixer=new THREE.AnimationMixer(model);for(const c of gltf.animations)ACT[c.name]=mixer.clipAction(c);mixer.addEventListener('finished',e=>{if(doing&&e.action===cur)nextAct();});play('Relaxed');
   const relaxed=gltf.animations.find(c=>c.name==='Relaxed');
   for(const p of NPCS){const L=LOOKS[p.t];const n=SkeletonUtils.clone(gltf.scene);
     n.traverse(o=>{if(EXTRA_TOP.has(o.name)){o.visible=false;return;}if(ITEM_MESH.has(o.name)||o.name.startsWith('Hair_')||o.name.startsWith('Beard_'))o.visible=!!(L.hair&&(o.name===L.hair||o.name.startsWith(L.hair+'_'))||L.beard&&(o.name===L.beard||o.name.startsWith(L.beard+'_')));if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material=o.material.clone();const m=o.material.name;
@@ -1046,8 +1046,22 @@ new GLTFLoader().parse(b64buf(GLB_B64),'',gltf=>{
     const mx=new THREE.AnimationMixer(n);if(relaxed){const a=mx.clipAction(relaxed);a.time=rnd(p.x1,p.y1)*1;a.play();}NPCMIX.push(mx);}
   document.getElementById('load').remove();placePlayer();
 },e=>{document.getElementById('load').textContent='Could not load the player model: '+e;});
-window.__k3d={setLook(L){LOOK=L;applyEquip(model,EQ);applyLook(model,LOOK,EQ);},get model(){return model},WI,get noRoofs(){return NOROOFS}};   /* for tests */
-function play(name){const a=ACT[name];if(!a||a===cur)return;a.reset().play();if(cur)a.crossFadeFrom(cur,.18,false);cur=a;}
+window.__k3d={setLook(L){LOOK=L;applyEquip(model,EQ);applyLook(model,LOOK,EQ);},act:doAct,stopAct,get clip(){return cur?cur.getClip().name:null},get clipTime(){return cur?cur.time:0},get model(){return model},WI,get noRoofs(){return NOROOFS}};   /* for tests */
+function play(name){const a=ACT[name];if(!a||a===cur)return;a.setLoop(THREE.LoopRepeat,Infinity);a.clampWhenFinished=false;a.reset().play();if(cur)a.crossFadeFrom(cur,.18,false);cur=a;}
+/* Cam's approved actions (12 Dec 2026). Each is a list of clips: once = play one time, then go on to the next;
+   the last clip of fishing, welding and picking loops until you walk away or stopAct() is called; hold = play once and stay on
+   the last frame (the death fall: he stays down until stopAct() or you walk).
+   The 3D view has no fighting, dying, fishing, welding, picking or throwing of its own yet, so nothing calls these from play;
+   the game can start one with postMessage({marlowe3dAct:'fish'}) once those actions exist in 3D. */
+const ACTSEQ={punch:[['Punch',1]],throw:[['Throw',1]],
+  fish:[['FishCastRod',1],['FishWaitRod',0]],fishline:[['FishCastLine',1],['FishWaitLine',0]],
+  weld:[['WeldStart',1],['WeldLoop',0]],pick:[['PickStart',1],['PickLoop',0]],pickend:[['PickEnd',1]],die:[['Die','hold']]};
+let doing=null;
+function doAct(k){const q=ACTSEQ[k];if(!q||!model||q.some(([n])=>!ACT[n]))return false;doing={k,q:q.slice()};nextAct();return true;}
+function nextAct(){if(doing&&doing.hold)return;const st=doing&&doing.q.shift();if(!st){doing=null;play('Relaxed');return;}if(st[1]==='hold')doing.hold=1;
+  const [n,once]=st,a=ACT[n],prev=cur;a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,once?1:Infinity);a.clampWhenFinished=!!once;a.reset().play();
+  if(prev&&prev!==a)a.crossFadeFrom(prev,.18,false);cur=a;}
+function stopAct(){if(!doing)return;doing=null;play('Relaxed');}
 function placePlayer(){model.position.set((player.x+.5)*S,posH(player.x,player.y,player.fl),(player.y+.5)*S);}
 
 /* ------------------------------------------------------------------ ticks */
@@ -1056,10 +1070,10 @@ function gameTick(){
   if(player.path.length){
     player.from.set((player.x+.5)*S,posH(player.x,player.y,player.fl),(player.y+.5)*S);
     player.to=[];for(let i=0;i<steps&&player.path.length;i++){const [nx,ny,nf]=player.path.shift();player.to.push([nx,ny,nf||0]);player.x=nx;player.y=ny;player.fl=nf||0;}
-    player.moving=true;player.t0=performance.now();play(steps===2?'Jog':'Walk');
+    player.moving=true;player.t0=performance.now();doing=null;play(steps===2?'Jog':'Walk');
   }else{
     if(player.moving){player.moving=false;placePlayer();}
-    play('Relaxed');marker.visible=false;
+    if(!doing)play('Relaxed');marker.visible=false;
     if(player.target){const t=player.target;player.target=null;const fx=(t.x1+t.x2+1)/2,fy=(t.y1+t.y2+1)/2;player.face=Math.atan2(fx-(player.x+.5),fy-(player.y+.5));
       /* in the game, talking to someone runs the game's own dialogue and shop windows over the 3D view */
       if(t.npc&&INIT.ui){try{parent.postMessage({marlowe3dNpc:{t:t.t,x:t.x1,y:t.y1,say:t.say}},'*');}catch(e){}}else chat(t.say||t.ex,t.say?'':'ex');}
@@ -1142,7 +1156,7 @@ const runB=document.getElementById('run');const setRun=v=>{player.run=v;runB.cla
 const leaveB=document.getElementById('leave');function leave(){try{parent.postMessage({marlowe3d:'leave'},'*');}catch(e){}}
 if(INIT.embedded){leaveB.style.display='';leaveB.onclick=leave;addEventListener('keydown',e=>{if(e.key==='Escape')leave();});}
 /* messages from the game: equipment changed, roof setting changed */
-addEventListener('message',e=>{const d=e.data||{};if(d.marlowe3dLook)LOOK=d.marlowe3dLook;if(d.marlowe3dEquip){EQ=d.marlowe3dEquip;if(model){applyEquip(model,EQ);applyLook(model,LOOK,EQ);}}
+addEventListener('message',e=>{const d=e.data||{};if(typeof d.marlowe3dAct==='string'){if(d.marlowe3dAct==='stop')stopAct();else doAct(d.marlowe3dAct);}if(d.marlowe3dLook)LOOK=d.marlowe3dLook;if(d.marlowe3dEquip){EQ=d.marlowe3dEquip;if(model){applyEquip(model,EQ);applyLook(model,LOOK,EQ);}}
   if('marlowe3dNoRoofs' in d){NOROOFS=!!d.marlowe3dNoRoofs;insideB=undefined;updateInside();}});
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')hold.rl=1;if(k==='arrowright'||k==='d')hold.rr=1;if(k==='arrowup'||k==='w')hold.tu=1;if(k==='arrowdown'||k==='s')hold.td=1;if(k==='r')setRun(!player.run);});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')hold.rl=0;if(k==='arrowright'||k==='d')hold.rr=0;if(k==='arrowup'||k==='w')hold.tu=0;if(k==='arrowdown'||k==='s')hold.td=0;});
