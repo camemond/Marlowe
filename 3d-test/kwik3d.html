@@ -371,7 +371,7 @@ function solidBuilding(b){
   if(b.door&&b.doorTile){const sd=b.door.side,dt=b.doorTile;const u=((sd==='N'||sd==='S')?dt[0]-b.x1:dt[1]-b.y1)+.5;doorAt(b,sd,u,b.door.glass?'#4a4b3c':(b.door.col||'#3a2a1e'),bn,{dbl:b.door.dbl,glass:b.door.glass,boarded:b.door.boarded});}
   if(b.balls){const [x,z]=facePos(b,b.store||'N',faceLen(b,b.store||'N')-.6,.4);for(const [ox,oy] of [[-.18,0],[.18,0],[0,-.3]])sph(x+ox,2.65+oy,z,.12,1,1,1,'#d8b23a',bn,8);}
   signsFor(b,H0,null);
-  if(b.ex||b.name)pickable(b.name,b.ex||b.name,b.x1,b.y1,b.x2,b.y2,H0);
+  if(b.ex||b.name)pickable(b.name,b.ex||b.name,b.x1,b.y1,b.x2,b.y2,H0,b.bank&&b.doorTile?{building:b}:{});
 }
 
 /* walk-in buildings: walls from the game's wall segments, separate roof that hides inside */
@@ -1143,7 +1143,7 @@ function gameTick(){
     if(!doing)play('Relaxed');marker.visible=false;
     if(player.target){const t=player.target;player.target=null;const fx=(t.x1+t.x2+1)/2,fy=(t.y1+t.y2+1)/2;player.face=Math.atan2(fx-(player.x+.5),fy-(player.y+.5));
       /* in the game, talking to someone runs the game's own dialogue and shop windows over the 3D view */
-      if(skArrive(t)){}else if(t.npc&&INIT.ui){try{parent.postMessage({marlowe3dNpc:{t:t.t,x:t.x1,y:t.y1,say:t.say}},'*');}catch(e){}}else chat(t.say||t.ex,t.say?'':'ex');}
+      if(skArrive(t)){}else if(t.building&&t.building.bank&&INIT.ui){try{parent.postMessage({marlowe3dBank:1},'*');}catch(e){}}else if(t.npc&&INIT.ui){try{parent.postMessage({marlowe3dNpc:{t:t.t,x:t.x1,y:t.y1,say:t.say}},'*');}catch(e){}}else chat(t.say||t.ex,t.say?'':'ex');}
   }
   updateInside();ftTick();
 }
@@ -1201,7 +1201,7 @@ function picksAt(cx,cy){mouse.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.s
 const menuEl=document.getElementById('menu');
 function closeMenu(){menuEl.style.display='none';}
 function openMenu(cx,cy){if(!model||FT.dead)return;closeMenu();const hits=picksAt(cx,cy),{ground,gfl}=pickAt(cx,cy),opts=[];
-  for(const p of hits){if(p.act&&SK.st)opts.push(...skOpts(p));else if(p.npc)opts.push(['Talk-to ',p.name,'ye',()=>walkToObj(p)]);else if(p.building)opts.push(['Enter ',p.name,'cy',()=>walkToObj(p)]);}
+  for(const p of hits){if(p.act&&SK.st)opts.push(...skOpts(p));else if(p.npc)opts.push(['Talk-to ',p.name,'ye',()=>walkToObj(p)]);else if(p.building)opts.push([p.building.bank?'Bank ':'Enter ',p.name,'cy',()=>walkToObj(p)]);}
   if(ground)opts.push(['Walk here','','',()=>{player.target=null;const tx=Math.floor(ground.x/S),ty=Math.floor(ground.z/S);walkTo(tx,ty,CAL2&&tx===22&&ty===34?1:gfl);}]);
   for(const p of hits)opts.push(['Examine ',p.name,p.npc||p.act==='foe'?'ye':p.act==='take'?'or':'cy',()=>chat(p.ex||p.name,'ex')]);
   opts.push(['Cancel','','',()=>{}]);
@@ -1213,7 +1213,7 @@ function openMenu(cx,cy){if(!model||FT.dead)return;closeMenu();const hits=picksA
 menuEl.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')closeMenu();});   /* OSRS: the menu closes when the mouse leaves it */
 addEventListener('keydown',e=>{if(e.key==='Escape'&&menuEl.style.display==='block'){closeMenu();e.stopImmediatePropagation();}});   /* Esc closes the menu first (not Leave) */
 function examineAt(cx,cy){if(!model)return;const {obj}=pickAt(cx,cy,true);if(obj)chat(obj.ex||obj.name,'ex');}
-function hoverAt(cx,cy){const {obj}=pickAt(cx,cy);document.getElementById('hover').textContent=obj?(obj.npc?'Talk-to ':obj.act?skVerb(obj):'Examine ')+obj.name:'Walk here';}
+function hoverAt(cx,cy){const {obj}=pickAt(cx,cy);document.getElementById('hover').textContent=obj?(obj.npc?'Talk-to ':obj.act?skVerb(obj):obj.building&&obj.building.bank?'Bank ':'Examine ')+obj.name:'Walk here';}
 
 /* ------------------------------------------------------------------ fishing and Larceny (12 Dec 2026)
    The game owns the rules (levels, XP, chances, bait, catches, pins, the lock screen). The 3D page walks; when it
