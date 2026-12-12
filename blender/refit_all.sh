@@ -15,5 +15,7 @@ for pass in 1 2; do
   for k in $TOPS; do python3 -I "$B/carrier_clipfix.py" check "$M/Marlowe player brass set.blend" "$M/Marlowe player rigged.blend" "$M/Marlowe player story parts.blend" "$W/clip" $k | grep RESULT & done; wait
   python3 -I "$B/carrier_clipfix.py" merge "$M/Marlowe player brass set.blend" "$W/clip" | grep -c merged
 done
+# plate side walls down to the carrier fabric (Cam: "Give the plates sides so they don't look like they're floating")
+python3 -I "$B/plate_sides.py" "$M/Marlowe player brass set.blend" | grep tris
 python3 -I "$B/tiers.py" "$M/Marlowe player brass set.blend" "$M/Marlowe player armor tiers.blend" | grep tris
 python3 -I "$B/moto_helmet.py" "$M/Marlowe player rigged.blend" "$M/Marlowe player moto helmet.blend" | grep tris
