@@ -1480,11 +1480,16 @@ const cam={yaw:Math.PI*.75,pitch:.72,dist:13,ty:new THREE.Vector3()};const hold=
 function bindHold(id,k){const b=document.getElementById(id);const on=e=>{e.preventDefault();hold[k]=1;},off=()=>{hold[k]=0;};
   b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off);}
 for(const k of ['rl','rr','tu','td','zi','zo'])if(document.getElementById(k))bindHold(k,k);   /* the on-screen camera buttons were removed (Cam); drag, keys, pinch and wheel still work */
-const runB=document.getElementById('run');const setRun=v=>{player.run=v;runB.classList.toggle('on',v);};runB.onclick=()=>setRun(!player.run);
+/* run (Cam, 12 Dec 2026): inside the game the interface's own Run button drives it (message marlowe3dRun) and this page's
+   button is removed; R on this page toggles the game's button too */
+const runB=document.getElementById('run');const setRun=(v,fromGame)=>{player.run=!!v;runB.classList.toggle('on',!!v);if(INIT.ui&&!fromGame)try{parent.postMessage({marlowe3dRun:!!v},'*');}catch(e){}};runB.onclick=()=>setRun(!player.run);
+if(INIT.ui){runB.remove();if(typeof INIT.run==='boolean')setRun(INIT.run,true);}
+/* the browser's own right-click menu never opens over the page (the game's menu does) */
+document.addEventListener('contextmenu',e=>e.preventDefault());
 const leaveB=document.getElementById('leave');function leave(){try{parent.postMessage({marlowe3d:'leave'},'*');}catch(e){}}
 if(INIT.embedded){leaveB.style.display='';leaveB.onclick=leave;addEventListener('keydown',e=>{if(e.key==='Escape')leave();});}
 /* messages from the game: equipment changed, roof setting changed */
-addEventListener('message',e=>{const d=e.data||{};if(d.marlowe3dState)skState(d.marlowe3dState);if(d.marlowe3dEnemy)enemyAct(d.marlowe3dEnemy.i,d.marlowe3dEnemy.a);if(typeof d.marlowe3dAct==='string'){if(d.marlowe3dAct==='stop')stopAct();else doAct(d.marlowe3dAct);}if(d.marlowe3dLook)LOOK=d.marlowe3dLook;if(d.marlowe3dKey){const m={arrowleft:'rl',arrowright:'rr',arrowup:'tu',arrowdown:'td'}[String(d.marlowe3dKey.k).toLowerCase()];if(m)hold[m]=d.marlowe3dKey.d?1:0;}if(d.marlowe3dEquip){EQ=d.marlowe3dEquip;if(model){applyEquip(model,EQ);applyLook(model,LOOK,EQ);}}
+addEventListener('message',e=>{const d=e.data||{};if(d.marlowe3dState)skState(d.marlowe3dState);if(d.marlowe3dEnemy)enemyAct(d.marlowe3dEnemy.i,d.marlowe3dEnemy.a);if(typeof d.marlowe3dAct==='string'){if(d.marlowe3dAct==='stop')stopAct();else doAct(d.marlowe3dAct);}if(d.marlowe3dLook)LOOK=d.marlowe3dLook;if(typeof d.marlowe3dRun==='boolean')setRun(d.marlowe3dRun,true);if(d.marlowe3dWalk&&!SK.kind){const w=d.marlowe3dWalk;if(model&&!FT.dead){player.target=null;walkTo(w.x|0,w.y|0);}}if(d.marlowe3dKey){const m={arrowleft:'rl',arrowright:'rr',arrowup:'tu',arrowdown:'td'}[String(d.marlowe3dKey.k).toLowerCase()];if(m)hold[m]=d.marlowe3dKey.d?1:0;}if(d.marlowe3dEquip){EQ=d.marlowe3dEquip;if(model){applyEquip(model,EQ);applyLook(model,LOOK,EQ);}}
   if('marlowe3dNoRoofs' in d){NOROOFS=!!d.marlowe3dNoRoofs;insideB=undefined;updateInside();}});
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')hold.rl=1;if(k==='arrowright'||k==='d')hold.rr=1;if(k==='arrowup'||k==='w')hold.tu=1;if(k==='arrowdown'||k==='s')hold.td=1;if(k==='r')setRun(!player.run);});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')hold.rl=0;if(k==='arrowright'||k==='d')hold.rr=0;if(k==='arrowup'||k==='w')hold.tu=0;if(k==='arrowdown'||k==='s')hold.td=0;});
