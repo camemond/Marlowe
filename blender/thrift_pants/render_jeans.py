@@ -26,19 +26,19 @@ def hexc(h, f=1.0):
     return tuple(((x * f) / 12.92 if x * f <= .04045 else ((x * f + .055) / 1.055) ** 2.4) for x in c) + (1,)
 COL = {'skin': hexc('c99a76'), 'tee': hexc('556040'), 'shoe': hexc('e8e4dc'), 'laces': hexc('e8e4dc', .86), 'sole': hexc('8e8a84'),
        'hair': hexc('3e2a1e'), 'brow': hexc('3e2a1e', .68), 'lip': hexc('b07a66')}
-LEG = hexc('34425e')
+LEG = hexc('34425e'); STRIPE = tuple(a * .15 + b * .85 for a, b in zip(LEG, hexc('f2efe8')))
 for m in bpy.data.materials:
     n = m.name.split('.')[0]
     if not m.use_nodes: continue
     bs = m.node_tree.nodes.get('Principled BSDF')
     if not bs: continue
     if n in COL and not bs.inputs['Base Color'].is_linked: bs.inputs['Base Color'].default_value = COL[n]
-    if n in ('jeans', 'ripped'):
+    if n in ('jeans', 'ripped', 'cargo_twill', 'trackp_poly', 'trackp_stripe'):
         nt = m.node_tree; tx = [x for x in nt.nodes if x.type == 'TEX_IMAGE']
         if not tx: continue
         tx = tx[0]
         mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs['Factor'].default_value = 1
-        nt.links.new(tx.outputs['Color'], mx.inputs['A']); mx.inputs['B'].default_value = LEG
+        nt.links.new(tx.outputs['Color'], mx.inputs['A']); mx.inputs['B'].default_value = STRIPE if n == 'trackp_stripe' else LEG
         nt.links.new(mx.outputs['Result'], bs.inputs['Base Color'])
 act = bpy.data.actions[POSE]; RIG.animation_data_create(); RIG.animation_data.action = act
 try: RIG.animation_data.action_slot = act.slots[0]
