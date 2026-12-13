@@ -12,7 +12,8 @@ Body: Hands, Top_hoodie (the plain sweatshirt), Shoes + Relaxed/Walk/Jog from "M
       and Bottom_shorts (13 Dec 2026, Cam approved the baggy Shorts; they carry the bare lower legs in 'skin') from
       "Marlowe player thrift shorts.blend" (build_shorts.py). Hat_snap (13 Dec 2026, Cam approved the thrift Snapback) from
       "Marlowe player thrift snapback.blend" (blender/thrift_hats/build_snapback.py), with a Hat_snap shape key on every Hair_*
-      and Scalp_snap_<cut> patches (blender/thrift_hats/cap_hair.py). The base blend's own Head, Face, jeans, Hair_* and Beard_*
+      and Scalp_snap_<cut> patches (blender/thrift_hats/cap_hair.py). Hat_beanie (13 Dec 2026, Cam approved the cuffed Beanie with
+      the 12 mm cuff) from "Marlowe player thrift beanie.blend" (build_beanie.py), the same way (key Hat_beanie, Scalp_beanie_<cut>). The base blend's own Head, Face, jeans, Hair_* and Beard_*
       are left out (the enemy builds in blender/npcs still read them from that blend),
       plus Punch, Throw, fishing, welding, lockpicking, the death fall (Die), Kick, Slingshot, the melee Swing and the Hold_<item>
       idle holds from "Marlowe player animations.blend".
@@ -89,16 +90,18 @@ for o in list(dst.objects) + list(dst2.objects) + list(dst3.objects) + list(dst4
 # copy of the head's faces there in material 'hair' (blender/thrift_hats/cap_hair.py).
 with bpy.data.libraries.load(os.path.join(M, "Marlowe player thrift snapback.blend"), link=False) as (src, dsth):
     dsth.objects = ["Hat_snap"]
+with bpy.data.libraries.load(os.path.join(M, "Marlowe player thrift beanie.blend"), link=False) as (src, dstb):
+    dstb.objects = ["Hat_beanie"]
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "thrift_hats", "cap_hair.py")).read())
 from mathutils.bvhtree import BVHTree as _BVH
 _hd = [o for o in PARTS if o.name == "Head"][0]
 THD = _BVH.FromPolygons([v.co.copy() for v in _hd.data.vertices], [list(p.vertices) for p in _hd.data.polygons])
-for h in dsth.objects:
+for h in list(dsth.objects) + list(dstb.objects):
     bpy.context.scene.collection.objects.link(h); h.parent = RIG; h.matrix_parent_inverse.identity()
     for md in h.modifiers:
         if md.type == "ARMATURE": md.object = RIG
     PARTS.append(h)
-    T = hat_bvh(h, h.name == "Hat_back")
+    T = hat_bvh(h, h.name == "Hat_back", h.name in ("Hat_snap", "Hat_back"))  # the beanie has no bill: all of it counts
     for o in [o for o in PARTS if o.name.startswith("Hair_")]:
         cut_key(o, T, THD, h.name)
         sp = scalp_patch(_hd, removed_points(o, h.name), THD, "Scalp_" + h.name[4:] + "_" + o.name[5:])

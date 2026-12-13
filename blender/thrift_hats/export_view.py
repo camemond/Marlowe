@@ -31,7 +31,7 @@ for o in list(d.objects) + list(d2.objects):
 HEADO = [o for o in d.objects if o.name == 'Head'][0]
 HATO = [bpy.data.objects[HATS[1]]] + [bpy.data.objects[HATS[i + 1]] for i in range(2, len(HATS), 2)]
 for h in HATO:
-    T = hat_bvh(h, h.name == 'Hat_back')
+    T = hat_bvh(h, h.name == 'Hat_back', h.name in ('Hat_snap', 'Hat_back'))
     for o in d.objects:
         if o.name.startswith('Hair_'):
             print(o.name, h.name, cut_key(o, T, THD, h.name))

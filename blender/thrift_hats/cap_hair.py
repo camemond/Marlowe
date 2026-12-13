@@ -9,13 +9,13 @@ import bmesh
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 CC = Vector((0, 0, 1.66))
-def hat_bvh(hat, back=False):
+def hat_bvh(hat, back=False, bill=True):
     """BVH of the hat without its bill (bill faces: in front of the head (or behind it for a backwards cap) and
-    no higher than the band)."""
+    no higher than the band). bill=False for hats with no bill (the Beanie): the whole hat counts."""
     bm = bmesh.new(); bm.from_mesh(hat.data)
     def bandz(y): return (1.672 - .14 * y) if back else (1.676 - .22 * y)
     sgn = 1 if back else -1
-    kill = [f for f in bm.faces if sgn * f.calc_center_median().y > .06 and f.calc_center_median().z < bandz(f.calc_center_median().y) + .006]
+    kill = [] if not bill else [f for f in bm.faces if sgn * f.calc_center_median().y > .06 and f.calc_center_median().z < bandz(f.calc_center_median().y) + .006]
     bmesh.ops.delete(bm, geom=kill, context='FACES')
     t = BVHTree.FromBMesh(bm); bm.free(); return t
 def cut_key(o, THAT, THD, name):
