@@ -26,7 +26,7 @@ new GLTFLoader().parse(buf.buffer,'',g=>{
   model=g.scene;scene.add(model);
   model.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;all.push(o);
     for(const m of [].concat(o.material)){m.roughness=1;m.metalness=0;const n=m.name.split('.')[0];if(COL[n])m.color.set(COL[n]);if(n==='torso_skin')torsoMats.push(m);}
-    if(o.name.startsWith('Top_hawaii')||o.name==='Skin_hawaii')shirt.push(o);});
+    if(o.name.startsWith('Top_hawaii'))shirt.push(o);if(o.name==='Skin_hawaii')o.visible=false;});/* the body's own arms replace the per-shirt arm patch */
   mixer=new THREE.AnimationMixer(model);for(const c of g.animations)ACT[c.name]=mixer.clipAction(c);
   const tri=f=>{let n=0;model.traverse(o=>{if(o.isMesh&&f(o))n+=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3;});return n;};
   let tt=0;model.traverse(o=>{if(o.isMesh&&o.material.name==='torso_skin')tt+=o.geometry.index.count/3;});
