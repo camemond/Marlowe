@@ -1,7 +1,7 @@
 """Plate sides down to the carrier (12 Dec 2026, Cam: "Give the plates sides so they don't look like they're floating").
 Runs last on the brass set, after armor_refit.py and carrier_clipfix.py. For the carrier basis and every Fit_<top> key:
   - each plate's back face (the brass_shadow-only corner points) sits flat just outside the outermost carrier fabric behind
-    it, and the plate's front is kept at least THICK in front of that (both whole plates move out if needed);
+    it, and the plate is THICK thick (its front sits THICK in front of the back face) (both whole plates move out if needed);
   - a side wall (brass_shadow) runs round each plate from its back edge down onto the fabric, following the carrier's
     curve point by point (SIDE_N points per edge), so there is no see-through gap under the plate from any angle.
 The side wall is added once (new verts skinned like the nearest plate corner); running again only re-places it.
@@ -9,8 +9,9 @@ Usage: python -I plate_sides.py "Marlowe player brass set.blend"   (saves in pla
 import bpy, bmesh, sys, math
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
-THICK, SINK, NX, NZ = 0.012, 0.0005, 8, 6
-MAXWALL = 0.03   # at a plate corner over the panel's edge the fabric turns back; the wall stops 3 cm back at most
+THICK, SINK, NX, NZ = 0.010, 0.0005, 8, 6
+OUT = 0.01   # plates stand 1 cm off the fabric (Cam: "Put plates in 1 cm" after 2 cm)
+MAXWALL = OUT + 0.03   # at a plate corner over the panel's edge the fabric turns back; the wall stops 3 cm past the plate gap
 BS = sys.argv[-1]
 bpy.ops.wm.open_mainfile(filepath=BS)
 ob = bpy.data.objects["Brass_plate_carrier"]; me = ob.data
@@ -26,6 +27,15 @@ PLATE = {"brass", "brass_hi", "brass_shadow"}
 PV = [i for i, m in vm.items() if m <= PLATE and i not in side_old]
 BACK = [i for i in PV if vm[i] == {"brass_shadow"}]; FRONT = [i for i in PV if i not in BACK]
 CARF = [tuple(p.vertices) for p in me.polygons if mats[p.material_index] == "carrier"]
+# pouches: each one is the set of points joined by pouch faces
+_pf = [set(p.vertices) for p in me.polygons if mats[p.material_index] == "pouch"]; POUCHES = []
+while _pf:
+    g = _pf.pop(); grow = True
+    while grow:
+        grow = False
+        for f in list(_pf):
+            if f & g: g |= f; _pf.remove(f); grow = True
+    POUCHES.append(sorted(g))
 keys = [k.name for k in me.shape_keys.key_blocks]
 bm = bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table()
 dl = bm.verts.layers.deform.verify(); SL = {k: bm.verts.layers.shape[k] for k in keys}
@@ -75,14 +85,16 @@ for key in keys:
         # plate frame from the basis shape (an upright plate): s up the plate, t out from its back face
         loc = {i: (bm.verts[i][SL[basis]].x, bm.verts[i][SL[basis]].z - zc,
                    abs(bm.verts[i][SL[basis]].y) - sum(abs(bm.verts[j][SL[basis]].y) for j in bk) / len(bk)) for i in al}
-        tmin = min(loc[i][2] for i in fr)
-        if tmin < THICK:
-            for i in fr: loc[i] = (loc[i][0], loc[i][1], loc[i][2] + THICK - tmin)
+        # plate thickness (Cam: "Front and back plates stick out too much bring them in 8 cm"): the back face stays on the
+        # fabric, so the front comes in by thinning the plate to THICK; its grooves and bolt heads scale with it
+        tf = sorted(loc[i][2] for i in fr)[len(fr) // 2]
+        if tf > 1e-4:
+            for i in fr: loc[i] = (loc[i][0], loc[i][1], loc[i][2] * THICK / tf)
         hs = [(z, h) for gx in range(9) for gz in range(9)
               for x, z in [(x0 + (x1 - x0) * gx / 8, z0 + (z1 - z0) * gz / 8)] if (h := hit(x, z, sy)) is not None]
         b = 0.0   # plates stay upright (a tilt for the heavy body was dropped: Cam, the heavy body is NPC-only, no carrier)
         th = math.atan(b); cs, sn = math.cos(th), math.sin(th)
-        D = max((h - (z - zc) * b + 0.001 / cs for z, h in hs), default=d0)
+        D = max((h - (z - zc) * b + 0.001 / cs for z, h in hs), default=d0) + OUT
         for i in al:
             x, sv, tv = loc[i]
             bm.verts[i][L] = Vector((x, sy * (D + sv * sn + tv * cs), zc + sv * cs - tv * sn))
@@ -93,6 +105,15 @@ for key in keys:
             h = hit(x, top.z, sy); yl = max(h - SINK, top.y - MAXWALL) if h is not None else top.y
             a[L] = Vector((x, sy * top.y, top.z)); bb[L] = Vector((x, sy * min(yl, top.y), top.z))
         TILT[key, sy] = math.degrees(th)
+        # pouches on this plate: their back face sits on the plate's front face, depth kept (Cam: "Pockets are now
+        # disconnected from the plate. Put the back of the pockets on the surface of the plate")
+        fy = sorted(abs(bm.verts[i][L].y) for i in fr)[len(fr) // 2]
+        for grp in POUCHES:
+            if co[grp[0]].y * sy <= 0: continue
+            ds = sorted(grp, key=lambda i: abs(co[i].y)); back, front = ds[:len(ds) // 2], ds[len(ds) // 2:]
+            depth = sum(abs(co[i].y) for i in front) / len(front) - sum(abs(co[i].y) for i in back) / len(back)
+            for i in back: bm.verts[i][L] = Vector((co[i].x, sy * (fy + 0.0005), co[i].z))
+            for i in front: bm.verts[i][L] = Vector((co[i].x, sy * (fy + 0.0005 + depth), co[i].z))
     print(f"{key}: plates and side walls set")
 for v in bm.verts: v.co = v[SL[basis]]
 # wall normals face away from the plate's middle

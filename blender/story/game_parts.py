@@ -16,7 +16,7 @@ TOPS = {  # key: (blend, {source material: game material})
  'plain':     ('fitted_crew_600_v3/bw_d1_600.blend', {'tee_d1': 'tee'}),
  'longsleeve':('fitted_long_sleeve_600/bw_d6_600.blend', {'tee_d6': 'tee'}),
  'collared':  ('collared_shirt_600/bw_d7_600.blend', {'tee_d6': 'shirt', 'collar': 'shirt', 'buttons': 'shirt_button'}),
- 'flannel':   ('flannel_600/flannel_manny.blend', {'manny_flannel': 'flannel', 'manny_flannel_trim': 'flannel_band', 'manny_flannel_button': 'flannel_button'}),
+ 'flannel':   ('flannel_600/flannel_sal.blend', {'sal_flannel': 'flannel', 'sal_flannel_trim': 'flannel_band', 'sal_flannel_button': 'flannel_button'}),  # regular body (Cam 12 Dec: "Move it to regular body"; Manny's heavy belly is NPC-only)
  'track':     ('quarter_zip_wen/qzip_wen.blend', {'wen_track': 'track', 'wen_track_trim': 'track_trim', 'wen_track_zip': 'track_zip', 'wen_zip_pull': 'track_pull'}),
  'hooded':    ('hoodie/hoodie_fitted.blend', {'hoodie': 'hoodie', 'hoodie_trim': 'hoodie_rib'}),
  'bomber':    ('bomber/bomber.blend', {'bomber_track': 'bomber', 'bomber_track_trim': 'bomber_rib', 'bomber_track_zip': 'bomber_zip', 'bomber_zip_pull': 'bomber_pull'}),
