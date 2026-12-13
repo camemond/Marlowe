@@ -1,0 +1,199 @@
+{
+ "_note": "Storyline NPCs on the new 3D body and clothes (13 Dec 2026). Colours are the 2D game's own (index.html *_LOOK or the hand-drawn figure). top/legs/hair/beard name meshes in the player glb. Not approved yet.",
+ "ray": {
+  "name": "Ray",
+  "heavy": 0,
+  "top": "denim",
+  "topC": "#8a7458",
+  "under": "#c8d4dc",
+  "legs": "chinos",
+  "legC": "#5e4a38",
+  "hair": "buzz",
+  "hairC": "#b8b6b0",
+  "beard": "mustache",
+  "beardC": "#b8b6b0",
+  "skin": "#b88a66",
+  "shoe": "#1a1a1a",
+  "gaps": [
+   "glasses"
+  ],
+  "hat": "mail",
+  "hatC": "#6a5440"
+ },
+ "manny": {
+  "name": "Manny",
+  "heavy": 1,
+  "top": "flannel",
+  "topC": "#2f7a8a",
+  "legs": "jeans",
+  "legC": "#3a3a44",
+  "hair": "",
+  "hairC": "#3a2a20",
+  "beard": "",
+  "skin": "#c89a72",
+  "shoe": "#1a1a1a",
+  "gaps": [
+   "gold chain"
+  ]
+ },
+ "dale": {
+  "name": "Dale",
+  "heavy": 0,
+  "top": "tee",
+  "topC": "#2a7a7a",
+  "top2": "#e8e4dc",
+  "legs": "chinos",
+  "legC": "#3a3226",
+  "hair": "buzz",
+  "hairC": "#4a2e1a",
+  "beard": "stubble",
+  "beardC": "#4a2e1a",
+  "skin": "#e0b48e",
+  "shoe": "#e8e4dc",
+  "gaps": [
+   "snapback"
+  ]
+ },
+ "gus": {
+  "name": "Gus",
+  "heavy": 0,
+  "top": "puffer",
+  "topC": "#5a6a3a",
+  "legs": "cargo",
+  "legC": "#4a4236",
+  "hair": "buzz",
+  "hairC": "#9a9a94",
+  "beard": "stubble",
+  "beardC": "#9a9a94",
+  "skin": "#d8a882",
+  "shoe": "#3a2a1e",
+  "gaps": [
+   "snapback",
+   "boots"
+  ]
+ },
+ "lenny": {
+  "name": "Lenny",
+  "heavy": 0,
+  "top": "puffer",
+  "topC": "#4a4a3a",
+  "legs": "cargo",
+  "legC": "#3a3226",
+  "hair": "crop",
+  "hairC": "#6a6a64",
+  "beard": "full",
+  "beardC": "#7a7670",
+  "skin": "#c99a76",
+  "shoe": "#5a5248",
+  "gaps": [
+   "beanie",
+   "long hair and long beard (you dropped both): crop and full beard here"
+  ]
+ },
+ "wen": {
+  "name": "Mr. Wen",
+  "heavy": 0,
+  "top": "track",
+  "topC": "#e9e5da",
+  "top2": "#5a1712",
+  "legs": "chinos",
+  "legC": "#2b2b30",
+  "hair": "sidepart",
+  "hairC": "#8a8a8a",
+  "beard": "",
+  "skin": "#c79a72",
+  "shoe": "#1a1a1a",
+  "gaps": []
+ },
+ "keeper": {
+  "name": "Walt Pruitt",
+  "heavy": 0,
+  "top": "denim",
+  "topC": "#4a5038",
+  "under": "#3a4030",
+  "legs": "cargo",
+  "legC": "#3a3226",
+  "hair": "buzz",
+  "hairC": "#c8c4bc",
+  "beard": "stubble",
+  "beardC": "#c8c4bc",
+  "skin": "#c99a76",
+  "shoe": "#2a1e16",
+  "gaps": [
+   "field jacket (denim jacket in olive here)",
+   "snapback",
+   "boots"
+  ]
+ },
+ "sal": {
+  "name": "Sal",
+  "heavy": 0,
+  "top": "flannel",
+  "topC": "#4a5a6e",
+  "legs": "cargo",
+  "legC": "#4a4236",
+  "hair": "buzz",
+  "hairC": "#1a1a1a",
+  "beard": "goatee",
+  "beardC": "#1a1a1a",
+  "skin": "#8a5a3c",
+  "shoe": "#1e1a16",
+  "gaps": [
+   "backwards cap",
+   "boots"
+  ]
+ },
+ "ellis": {
+  "name": "Ellis Vane",
+  "heavy": 0,
+  "top": "collared",
+  "topC": "#232327",
+  "legs": "chinos",
+  "legC": "#232327",
+  "hair": "slick",
+  "hairC": "#141414",
+  "beard": "",
+  "skin": "#e6cdb4",
+  "shoe": "#111111",
+  "gaps": [
+   "blazer (you said no): dark collared shirt here",
+   "boots"
+  ]
+ },
+ "lou": {
+  "name": "Lou",
+  "heavy": 0,
+  "top": "plain",
+  "topC": "#e8e4dc",
+  "legs": "chinos",
+  "legC": "#1e1e22",
+  "hair": "fade",
+  "hairC": "#141210",
+  "beard": "full",
+  "beardC": "#141210",
+  "skin": "#5e3a24",
+  "shoe": "#2a2420",
+  "gaps": [
+   "gold chain",
+   "boots"
+  ]
+ },
+ "augie": {
+  "name": "Gus Marsh",
+  "heavy": 0,
+  "top": "flannel",
+  "topC": "#7a7a76",
+  "legs": "jeans",
+  "legC": "#2e3a4a",
+  "hair": "buzz",
+  "hairC": "#6a645c",
+  "beard": "full",
+  "beardC": "#5a524a",
+  "skin": "#b8865e",
+  "shoe": "#2a1e16",
+  "gaps": [
+   "beanie",
+   "boots"
+  ]
+ }
+}
