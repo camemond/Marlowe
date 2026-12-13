@@ -27,6 +27,7 @@ for f, n in (('thrift pants', 'Bottom_jeans'), ('thrift ripped jeans', 'Bottom_r
              ('thrift track pants', 'Bottom_track'), ('thrift chinos', 'Bottom_chinos'), ('thrift shorts', 'Bottom_shorts')):
     grab(MD + '/Marlowe player %s.blend' % f, [n])
 old = bpy.data.objects['Bottom_jeans_old']; bpy.data.objects.remove(old)
+if os.path.exists(MD + '/Marlowe player hawaiian.blend'): grab(MD + '/Marlowe player hawaiian.blend', ['Top_hawaii', 'Skin_hawaii'])  # Manny (13 Dec, not approved yet)
 for m in bpy.data.materials:
     if m.name.startswith('jeans.'):  # the new Jeans' own textured material
         if 'jeans' in bpy.data.materials: bpy.data.materials['jeans'].name = 'jeans_old'

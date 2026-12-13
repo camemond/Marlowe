@@ -30,6 +30,8 @@ for f, n in (('thrift pants', 'Bottom_jeans'), ('thrift ripped jeans', 'Bottom_r
              ('thrift track pants', 'Bottom_track'), ('thrift chinos', 'Bottom_chinos'), ('thrift shorts', 'Bottom_shorts')):
     grab(MD + '/Marlowe player %s.blend' % f, [n])
 bpy.data.objects.remove(bpy.data.objects['Bottom_jeans_old'])
+# Hawaiian shirt (13 Dec, Manny; not approved yet): models/Marlowe player hawaiian.blend from hawaii/
+if os.path.exists(MD + '/Marlowe player hawaiian.blend'): grab(MD + '/Marlowe player hawaiian.blend', ['Top_hawaii', 'Skin_hawaii'])
 # hats (13 Dec): cut only the hair the hat touches, hair-coloured scalp patch, like export3d.py
 HATF = {'snap': ('thrift snapback', 'Hat_snap', True), 'beanie': ('thrift beanie', 'Hat_beanie', False),
         'bucket': ('thrift bucket', 'Hat_bucket', False), 'mail': ('mail cap', 'Hat_mail', True)}
@@ -80,7 +82,7 @@ for m in bpy.data.materials:
     nt = m.node_tree; bs = nt.nodes.get('Principled BSDF')
     if not bs: continue
     tx = [x for x in nt.nodes if x.type == 'TEX_IMAGE']
-    if bs.inputs['Base Color'].is_linked and tx and m.name.split('.')[0] not in ('gtee_print',):
+    if bs.inputs['Base Color'].is_linked and tx and m.name.split('.')[0] not in ('gtee_print', 'hawaii', 'hawaii_collar'):
         mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs['Factor'].default_value = 1
         nt.links.new(tx[0].outputs['Color'], mx.inputs['A']); nt.links.new(mx.outputs['Result'], bs.inputs['Base Color'])
         TINT[m.name] = mx.inputs['B']
@@ -136,13 +138,15 @@ bpy.ops.mesh.primitive_plane_add(size=60); fl = bpy.context.object; m = bpy.data
 m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.06, .06, .07, 1); fl.data.materials.append(m)
 cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; co = bpy.data.objects.new('cam', cam); sc.collection.objects.link(co); sc.camera = co
 sc.render.engine = 'CYCLES'; sc.cycles.samples = int(os.environ.get('SAMPLES', 40)); sc.cycles.device = 'CPU'; sc.view_settings.view_transform = 'Standard'
-cam.ortho_scale = 2.05; sc.render.resolution_x = 520; sc.render.resolution_y = 1000
+cam.ortho_scale = float(os.environ.get('OS', 2.05)); sc.render.resolution_x = 520; sc.render.resolution_y = 1000
 ANGS = [int(a) for a in os.environ.get('ANGS', '0,35,180').split(',')]
 for key in ONLY:
     L = NPC[key]; show(L); setcol(colours(L)); heavy(bool(L.get('heavy')))
+    for o in MESH:
+        if o.name in os.environ.get('HIDE', '').split(','): o.hide_render = True  # e.g. HIDE=Top_hawaii to see the body under it
     for k, ang in enumerate(ANGS):
         r = math.radians(ang - 90); dd = 6; el = math.radians(84)
-        co.location = (dd * math.cos(r), dd * math.sin(r), .95 + dd * math.cos(el)); co.rotation_euler = (el, 0, r + math.pi / 2)
+        co.location = (dd * math.cos(r), dd * math.sin(r), float(os.environ.get('CZ', .95)) + dd * math.cos(el)); co.rotation_euler = (el, 0, r + math.pi / 2)
         sc.render.filepath = os.path.join(OUT, '%s_%d.png' % (key, k)); bpy.ops.render.render(write_still=True)
     heavy(False)
     print('rendered', key, flush=True)

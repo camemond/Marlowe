@@ -70,7 +70,11 @@ with bpy.data.libraries.load(os.path.join(M, "Marlowe player thrift chinos.blend
 # 13 Dec 2026, Cam approved the thrift Shorts (blender/thrift_pants/build_shorts.py): own mesh with bare lower legs, shown for legs 'shorts'
 with bpy.data.libraries.load(os.path.join(M, "Marlowe player thrift shorts.blend"), link=False) as (src, dst7):
     dst7.objects = ["Bottom_shorts"]
-for o in list(dst.objects) + list(dst2.objects) + list(dst3.objects) + list(dst4.objects) + list(dst5.objects) + list(dst6.objects) + list(dst7.objects):
+# 13 Dec 2026, Cam: "Put Manny in" in his Hawaiian shirt (blender/story_npcs/hawaii/: boxy short sleeves, top two buttons undone,
+# baked teal print, not tinted). Top_hawaii + Skin_hawaii, shown for top 'hawaii' (NPC-only for now).
+with bpy.data.libraries.load(os.path.join(M, "Marlowe player hawaiian.blend"), link=False) as (src, dst8):
+    dst8.objects = ["Top_hawaii", "Skin_hawaii"]
+for o in list(dst.objects) + list(dst2.objects) + list(dst3.objects) + list(dst4.objects) + list(dst5.objects) + list(dst6.objects) + list(dst7.objects) + list(dst8.objects):
     if o.type != "MESH": bpy.data.objects.remove(o); continue
     bpy.context.scene.collection.objects.link(o)
     o.parent = RIG; o.matrix_parent_inverse.identity()
@@ -86,6 +90,23 @@ for o in list(dst.objects) + list(dst2.objects) + list(dst3.objects) + list(dst4
             o.data.materials[i] = bpy.data.materials[m.name.split(".")[0]]
     o.hide_render = False; o.hide_viewport = False; o.hide_set(False)
     PARTS.append(o)
+# Heavy body for NPCs (13 Dec 2026, Manny): a shape key 'Heavy' with Manny's belly field (blender/story/fatten.py) on what he wears;
+# the page turns it on for an NPC look with heavy:1. Head/hands/shoes stay as they are (the torso under the shirt stays inside it).
+import math as _m
+from mathutils import Vector as _V
+def _g(d2, s): return _m.exp(-d2 / (2 * s * s))
+def _cl(x, a=0, b=1): return max(a, min(b, x))
+def _sm(x): x = _cl(x); return x * x * (3 - 2 * x)
+def _body(co):
+    x, y, z = co; k = _g(x * x * .5 + (z - 1.08) ** 2, .14) * (1 - _sm((abs(x) - .26) / .06))
+    if y < .03: y -= .1 * k * _cl((.03 - y) / .12)
+    x *= 1 + .16 * k; y *= 1 + .06 * k
+    return _V((x, y, z))
+for o in [o for o in PARTS if o.name in ("Top_hawaii", "Skin_hawaii", "Bottom_jeans")]:
+    if not o.data.shape_keys: o.shape_key_add(name="Basis")
+    kb = o.shape_key_add(name="Heavy", from_mix=False); mw = o.matrix_world; mi = mw.inverted()
+    for v, d in zip(o.data.vertices, kb.data): d.co = mi @ _body(mw @ v.co)
+    print("heavy key", o.name)
 # 13 Dec 2026, Cam approved the thrift Snapback (blender/thrift_hats/build_snapback.py, 274 tris), shown for hat 'snap'.
 # Cam: "Only remove hair where the hat touches" -> each Hair_* gets a shape key Hat_snap that pulls in only the hair poking
 # through the cap; and "turn the players skin the color of their hair" where hair is removed -> Scalp_snap_<cut>, a thin
