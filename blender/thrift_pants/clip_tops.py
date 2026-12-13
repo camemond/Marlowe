@@ -1,4 +1,5 @@
 """Does the new jeans' waist poke out through any thrift top? Relaxed + Walk + Jog frames. Usage: python3 -I clip_tops.py <jeans.blend> <models dir>"""
+import os
 import bpy, sys
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -15,7 +16,7 @@ for o in d.objects:
     for m in o.modifiers:
         if m.type == 'ARMATURE': m.object = RIG
     tops.append(o)
-J = bpy.data.objects['Bottom_jeans']
+J = bpy.data.objects[os.environ.get('PANTS', 'Bottom_jeans')]
 watch = [v.index for v in J.data.vertices if v.co.z > .93]
 def ev(o):
     dg = bpy.context.evaluated_depsgraph_get(); oe = o.evaluated_get(dg); me = oe.to_mesh()

@@ -33,7 +33,7 @@ for m in bpy.data.materials:
     bs = m.node_tree.nodes.get('Principled BSDF')
     if not bs: continue
     if n in COL and not bs.inputs['Base Color'].is_linked: bs.inputs['Base Color'].default_value = COL[n]
-    if n == 'jeans':
+    if n in ('jeans', 'ripped'):
         nt = m.node_tree; tx = [x for x in nt.nodes if x.type == 'TEX_IMAGE']
         if not tx: continue
         tx = tx[0]

@@ -1,4 +1,5 @@
 """Do the new jeans poke through the leg guards (brass + tiers)? Relaxed, Walk, Jog. Usage: python3 -I clip_guards.py <jeans.blend> <models dir>"""
+import os
 import bpy, sys
 from mathutils import Vector
 from mathutils.geometry import intersect_point_line
@@ -17,7 +18,7 @@ for f, names in [('Marlowe player brass set.blend', ['Brass_leg_guards']), ('Mar
         G.append(o)
 with bpy.data.libraries.load(MD + '/Marlowe player animations.blend', link=False) as (s, d2):
     d2.actions = [a for a in ('Jog',) if a not in bpy.data.actions]
-J = bpy.data.objects['Bottom_jeans']
+J = bpy.data.objects[os.environ.get('PANTS', 'Bottom_jeans')]
 def ev(o):
     dg = bpy.context.evaluated_depsgraph_get(); oe = o.evaluated_get(dg); me = oe.to_mesh()
     vs = [o.matrix_world @ v.co for v in me.vertices]; fs = [tuple(p.vertices) for p in me.polygons]; oe.to_mesh_clear(); return vs, fs

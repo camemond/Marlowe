@@ -4,7 +4,8 @@ Body: Hands, Top_hoodie (the plain sweatshirt), Shoes + Relaxed/Walk/Jog from "M
       Head, Face, every Hair_*/Beard_* style and every thrift top (Top_<key> + Skin_<key>) from
       "Marlowe player story parts.blend" (12 Dec 2026, Cam: today's approved story pieces replace the old thrift clothes,
       heads and hairstyles; built by blender/story/game_parts.py). Bottom_jeans (13 Dec 2026, Cam picked the new 512-triangle
-      thrift Jeans) comes from "Marlowe player thrift pants.blend" (blender/thrift_pants/build_jeans.py with LO=1). The base blend's own Head, Face, jeans, Hair_* and Beard_*
+      thrift Jeans) comes from "Marlowe player thrift pants.blend" (blender/thrift_pants/build_jeans.py with LO=1), and
+      Bottom_ripped (13 Dec 2026, Cam approved the straight-fit Ripped jeans) from "Marlowe player thrift ripped jeans.blend" (build_ripped.py). The base blend's own Head, Face, jeans, Hair_* and Beard_*
       are left out (the enemy builds in blender/npcs still read them from that blend),
       plus Punch, Throw, fishing, welding, lockpicking, the death fall (Die), Kick, Slingshot, the melee Swing and the Hold_<item>
       idle holds from "Marlowe player animations.blend".
@@ -44,7 +45,10 @@ with bpy.data.libraries.load(os.path.join(M, "Marlowe player story parts.blend")
     dst.objects = [n for n in src.objects if n not in ("Marlowe_rig", "Bottom_jeans")]
 with bpy.data.libraries.load(os.path.join(M, "Marlowe player thrift pants.blend"), link=False) as (src, dst2):
     dst2.objects = ["Bottom_jeans"]
-for o in list(dst.objects) + list(dst2.objects):
+# 13 Dec 2026, Cam approved the straight-fit thrift Ripped jeans (blender/thrift_pants/build_ripped.py): own mesh, shown for legs 'ripped'
+with bpy.data.libraries.load(os.path.join(M, "Marlowe player thrift ripped jeans.blend"), link=False) as (src, dst3):
+    dst3.objects = ["Bottom_ripped"]
+for o in list(dst.objects) + list(dst2.objects) + list(dst3.objects):
     if o.type != "MESH": bpy.data.objects.remove(o); continue
     bpy.context.scene.collection.objects.link(o)
     o.parent = RIG; o.matrix_parent_inverse.identity()

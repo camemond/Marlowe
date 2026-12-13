@@ -1932,4 +1932,4 @@ Cam also has the other chat's zip (`Marlowe 3D models`): the brass set, the moto
 
 ## Thrift pants redesign (13 Dec 2026)
 
-Cam is redesigning the thrift store pants one at a time from scratch at 300-600 triangles each. The Jeans are done and approved (512 tris): `blender/thrift_pants/build_jeans.py` with `LO=1` builds `models/Marlowe player thrift pants.blend`, and `export3d.py` takes `Bottom_jeans` from it. See CLAUDE.md for details. Next: Ripped jeans, Cargo pants, Track pants, Chinos, Shorts, each shown to Cam before it goes in.
+Cam is redesigning the thrift store pants one at a time from scratch at 300-600 triangles each. The Jeans are done and approved (512 tris): `blender/thrift_pants/build_jeans.py` with `LO=1` builds `models/Marlowe player thrift pants.blend`, and `export3d.py` takes `Bottom_jeans` from it. See CLAUDE.md for details. The straight-fit Ripped jeans are approved too (584 tris, `build_ripped.py` -> `models/Marlowe player thrift ripped jeans.blend`, `Bottom_ripped`; the page shows it for legs `ripped` via `LOOKLEG`). Next: Cargo pants, Track pants, Chinos, Shorts, each shown to Cam before it goes in.
