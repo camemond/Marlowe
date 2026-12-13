@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Manny torso viewer</title>
+<meta name="claude:search" content="A 3D viewer of a low-poly game character in a Hawaiian shirt and jeans, for checking the skin torso under the shirt. Toggle the shirt on, off or see-through, tint the torso, show wireframe, switch between heavy and regular body, and play the stand, walk and jog animations. Orbit, zoom and jump to front, side, back and close-up views.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1c1d20;--panel:#232428;--ink:#ecebe6;--mute:#a3a39d;--acc:#2f9aad;--on:#e0703c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Figtree,system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) 300px;height:100dvh;overflow:hidden}
+@media (max-width:760px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>#view{position:relative;touch-action:none}#view canvas{display:block;width:100%;height:100%}#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
+#hud{position:absolute;left:14px;top:12px;pointer-events:none}#hud h1{margin:0;font-size:22px;font-weight:800;line-height:1.1}#hud p{margin:2px 0 0;color:var(--mute);font-size:13px}</style>
+<main id="view"><div id="load">Loading Manny…</div><div id="hud"><h1>Manny: torso under the shirt</h1><p id="stats"></p></div></main>
+<style>aside{background:var(--panel);padding:16px;overflow:auto;display:flex;flex-direction:column;gap:16px;border-left:1px solid #34353a}
+@media (max-width:760px){aside{border-left:0;border-top:1px solid #34353a;max-height:44dvh;padding:12px;gap:10px}}
+h2{margin:0 0 6px;font-size:13px;color:var(--mute);font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;font-weight:700;font-size:14px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #45464c;background:#2c2d32;color:var(--ink);cursor:pointer;flex:1 1 auto}
+button:hover{background:#34353b}button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#0d1f23}
+button:disabled{opacity:.4;cursor:default}
+.big{font-size:16px;min-height:52px}
+.tip{color:var(--mute);font-size:13px;margin:0}</style>
+<aside>
+<section><h2>Shirt</h2><div class="row"><button class="big" data-k="shirt">Shirt</button><button id="ghost" data-k="ghost">See-through</button></div></section>
+<section><h2>Torso</h2><div class="row"><button data-k="tint">Tint torso</button><button data-k="wire">Wireframe</button><button data-k="heavy">Heavy body</button></div></section>
+<section><h2>Pose</h2><div class="row"><button data-pose="Relaxed">Stand</button><button data-pose="Walk">Walk</button><button data-pose="Jog">Jog</button><button id="play">Pause</button></div></section>
+<section><h2>View</h2><div class="row"><button data-view="front">Front</button><button data-view="three">3/4</button><button data-view="side">Side</button><button data-view="back">Back</button><button data-view="close">Close-up</button></div></section>
+<p class="tip">Drag to turn, scroll or pinch to zoom, right-drag to pan. Keys: S toggles the shirt, Space pauses. "Heavy body" off shows the regular player body; the torso itself doesn't change between the two, as in the game.</p>
+</aside>

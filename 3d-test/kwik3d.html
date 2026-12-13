@@ -736,10 +736,10 @@ const IFENCE=new Set(MAP.props.filter(p=>p.t==='ifence').map(p=>`${p.x1},${p.y1}
 const CFENCE=new Set(MAP.props.filter(p=>p.t==='cfence').map(p=>`${p.x1},${p.y1}`));
 /* NPCs: the player model, recoloured from the game's looks */
 const LOOKS={
-  dale:{top:'#2a7a7a',top2:'#e8e4dc',leg:'#3a3226',skin:'#e0b48e',shoe:'#e8e4dc',face:'N'},
-  gus:{top:'#5a6a3a',top2:'#4a5a2e',leg:'#4a4236',skin:'#d8a882',shoe:'#3a2a1e',face:'N'},
-  lenny:{top:'#4a4a3a',top2:'#3a3a2e',leg:'#3a3226',skin:'#c99a76',shoe:'#5a5248',face:'E'},
-  ruth:{top:'#5a5a60',top2:'#e8e4dc',leg:'#3a3a40',skin:'#d8b8a0',shoe:'#1a1a1a',face:'E'},
+  dale:{top:'#2a7a7a',top2:'#e8e4dc',leg:'#3a3226',skin:'#e0b48e',shoe:'#e8e4dc',face:'N',hat:'snap',hatC:'#2a7a7a'},
+  gus:{top:'#5a6a3a',top2:'#4a5a2e',leg:'#4a4236',skin:'#d8a882',shoe:'#3a2a1e',face:'N',hat:'snap',hatC:'#c8b878'},
+  lenny:{top:'#4a4a3a',top2:'#3a3a2e',leg:'#3a3226',skin:'#c99a76',shoe:'#5a5248',face:'E',hat:'beanie',hatC:'#5a2a24'},
+  ruth:{top:'#5a5a60',top2:'#e8e4dc',leg:'#3a3a40',skin:'#d8b8a0',shoe:'#1a1a1a',face:'E',hat:'beanie',hatC:'#3a3a40'},
   june:{top:'#3a4a5a',top2:'#6a9ab0',leg:'#5a8aa0',skin:'#e0bc9a',shoe:'#e8e4dc',face:'W'},
   dee:{top:'#4a6a92',top2:'#e8e4dc',leg:'#1e1e22',skin:'#8a5a3a',shoe:'#a8282a',face:'N',hair:'Hair_sidepart',hairC:'#141210'},
   wen:{top:'#2e2e32',top2:'#1e1e22',leg:'#1e1e22',skin:'#d8b48e',shoe:'#1a1a1a',face:'S'},
@@ -747,7 +747,7 @@ const LOOKS={
   manny:{top:'#6a2e34',top2:'#4a1e24',leg:'#3a3226',skin:'#b88a66',shoe:'#2a1e16',face:'N',look:{top:'hawaii',topC:'#2f7a8a',legs:'jeans',legC:'#3a3a44',hair:'',hairC:'#3a2a20',beard:'',skin:'#c89a72',shoeC:'#1a1a1a',heavy:1}},/* 13 Dec 2026, Cam: "Put Manny in": heavy body, Hawaiian shirt (print baked, not tinted), dark jeans, bald; gold chain and torso fix later */
   /* storyline NPCs on the new body and clothes (13 Dec 2026, Cam approved Ray: "Put him in"): an NPC with a look wears it through applyLook like the player */
   ray:{top:'#8a7458',top2:'#c8d4dc',leg:'#5e4a38',skin:'#b88a66',shoe:'#1a1a1a',face:'S',look:{top:'denim',topC:'#8a7458',under:'#c8d4dc',legs:'chinos',legC:'#5e4a38',hair:'buzz',hairC:'#b8b6b0',beard:'mustache',beardC:'#b8b6b0',skin:'#b88a66',shoeC:'#1a1a1a',hat:'mail',hatC:'#6a5440'}},
-  keeper:{top:'#4a5038',top2:'#3a4030',leg:'#3a3226',skin:'#c99a76',shoe:'#2a1e16',face:'S'},
+  keeper:{top:'#4a5038',top2:'#3a4030',leg:'#3a3226',skin:'#c99a76',shoe:'#2a1e16',face:'S',hat:'snap',hatC:'#4a4238'},
   sal:{top:'#4a5a6e',top2:'#2e3a48',leg:'#4a4236',skin:'#8a5a3c',shoe:'#1e1a16',face:'W'},
   ellis:{top:'#232327',top2:'#e8e4dc',leg:'#232327',skin:'#e6cdb4',shoe:'#111111',face:'W'},
 };
@@ -1036,6 +1036,14 @@ const HIDE_HAIR=new Set(['moto','mh_tin','mh_alu','mh_steel','mh_brass','mask'])
    Anything worn on the head hides the hat, except the neck gaiter. While a hat shows, every Hair_* turns on its shape key of the
    same name (only the hair poking through the hat is pulled in) and Scalp_<hat>_<cut> shows: the head where hair was removed, in the hair colour. */
 const HAT3D={snap:'Hat_snap',beanie:'Hat_beanie',bucket:'Hat_bucket',mail:'Hat_mail'};
+const onN=(n,k)=>!!k&&(n===k||n.startsWith(k+'_'));
+const hatCols=hc=>({cap_crown:hc,cap_under:shc(hc,.72),cap_strap:shc(hc,.6),cap_band:'#2a2a2a',beanie_knit:hc,beanie_in:shc(hc,.7),bucket:hc,bucket_under:shc(hc,.8),bucket_band:'#2a2a2a',mcap_crown:hc,mcap_under:shc(hc,.72),mcap_strap:shc(hc,.6),mcap_band:'#2a2a2a',mcap_slide:'#b8902e',mcap_patch:'#e6dcc0'});
+/* NPC hats (13 Dec 2026, Cam: "Turn on NPC hats"): townsfolk wear the hat from their 2D look when it's modelled (Sal's backwards cap isn't),
+   with the same hair key and scalp patch rules as the player. NPCs with a look object get theirs through applyLook. */
+function npcHat(root,L){const hatN=HAT3D[L.hat]||null,hairN=L.hair||null,scalpN=hatN&&hairN?'Scalp_'+hatN.slice(4)+'_'+hairN.slice(5):null,C=hatCols(L.hatC||'#a8282a');
+  root.traverse(o=>{if(o.name.startsWith('Hat_'))o.visible=onN(o.name,hatN);else if(o.name.startsWith('Scalp_'))o.visible=onN(o.name,scalpN);
+    if(o.name.startsWith('Hair_')&&o.morphTargetInfluences&&o.morphTargetDictionary){o.morphTargetInfluences.fill(0);const i=hatN?o.morphTargetDictionary[hatN]:undefined;if(i!==undefined)o.morphTargetInfluences[i]=1;}
+    if(o.isMesh&&o.name.startsWith('Hat_'))for(const m of [].concat(o.material)){const n=(m.name||'').split('.')[0];if(C[n])m.color.set(C[n]);}});}
 let LOOK=INIT.look||null;
 const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),toh=a=>'#'+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
 const mixc=(a,b,t)=>{a=hx(a);b=hx(b);return toh(a.map((v,i)=>v+(b[i]-v)*t));},shc=(a,k)=>{a=hx(a);return toh(a.map(v=>v*k));};
@@ -1044,7 +1052,7 @@ function applyLook(root,L,eq){if(!L)return;const head=eq&&eq.head;
   const hatN=head&&head!=='gaiter'?null:HAT3D[L.hat]||null,hc=L.hatC||'#a8282a',scalpN=hatN&&hairN?'Scalp_'+hatN.slice(4)+'_'+hairN.slice(5):null;
   const sk=L.skin||'#c99a76',h=L.hairC||'#8a6a4a',b=L.beardC||h,top=L.topC||'#556040',leg=L.legC||'#34425e',sh=L.shoeC||'#e8e4dc';
   const C={hair:h,hair_2side:h,brow:shc(h,.68),buzz:mixc(sk,h,.55),stubble:mixc(sk,h,.45),beard:mixc(b,shc(b,.55),.35),beard_stubble:mixc(sk,b,.42),
-    beard_mouth:mixc(mixc(b,shc(b,.55),.35),'#1a100c',.55),skin:sk,lip:mixc(sk,'#2e1814',.7),hoodie:top,hoodie_rib:shc(top,.84),jeans:leg,jeans_seam:shc(leg,.82),ripped:leg,rip_fray:mixc(leg,'#e8e2d6',.8),cargo_twill:leg,trackp_poly:leg,trackp_stripe:mixc(leg,'#f2efe8',.85),chino_twill:leg,shorts_canvas:leg,cap_crown:hc,cap_under:shc(hc,.72),cap_strap:shc(hc,.6),cap_band:'#2a2a2a',beanie_knit:hc,beanie_in:shc(hc,.7),bucket:hc,bucket_under:shc(hc,.8),bucket_band:'#2a2a2a',mcap_crown:hc,mcap_under:shc(hc,.72),mcap_strap:shc(hc,.6),mcap_band:'#2a2a2a',mcap_slide:'#b8902e',mcap_patch:'#e6dcc0',
+    beard_mouth:mixc(mixc(b,shc(b,.55),.35),'#1a100c',.55),skin:sk,lip:mixc(sk,'#2e1814',.7),hoodie:top,hoodie_rib:shc(top,.84),jeans:leg,jeans_seam:shc(leg,.82),ripped:leg,rip_fray:mixc(leg,'#e8e2d6',.8),cargo_twill:leg,trackp_poly:leg,trackp_stripe:mixc(leg,'#f2efe8',.85),chino_twill:leg,shorts_canvas:leg,...hatCols(hc),
     shoe:sh,laces:shc(sh,.86),sole:sh==='#e8e4dc'?'#8e8a84':shc(sh,.6),
     tee:top,tee_rib:shc(top,.84),tee_print:L.top2||'#e8e4dc',tank:top,tank_rib:shc(top,.84),flannel:top,flannel_band:shc(top,.88),flannel_collar:top,flannel_pocket:top,bomber:top,bomber_rib:L.top2||shc(top,.7),bomber_zip:'#1a1a1a',bomber_pull:'#c9c4b8',leather:top,leather_band:shc(top,.7),leather_collar:top,hood_in:shc(top,.8),hood_string:'#e8e4dc',hood_tip:'#3a3a3a',track:top,track_trim:L.top2||'#e8e4dc',track_zip:'#e8e4dc',varsity:top,varsity_sleeve:L.top2||'#e8e4dc',varsity_rib:L.top2||'#e8e4dc',varsity_snap:'#e8e4dc',varsity_letter:L.top2||'#e8e4dc',puffer:top,puffer_band:shc(top,.6),puffer_zip:'#151518',denim:top,denim_trim:shc(top,.72),shirt:top,shirt_button:shc(top,.75),hawaii_collar:'#dbdbdb'};
   if(L.under)C.undershirt=L.under;
@@ -1068,10 +1076,10 @@ new GLTFLoader().parse(b64buf(GLB_B64),'',gltf=>{
   const relaxed=gltf.animations.find(c=>c.name==='Relaxed');
   for(const p of NPCS){const L=LOOKS[p.t];const n=SkeletonUtils.clone(gltf.scene);
     if(L.look){n.traverse(o=>{if(ITEM_MESH.has(o.name)||o.name.startsWith('Held_'))o.visible=false;if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();if(o.morphTargetInfluences)o.morphTargetInfluences=o.morphTargetInfluences.slice();}});applyLook(n,L.look,{});}
-    else n.traverse(o=>{if(o.name.startsWith('Hat_')||o.name.startsWith('Scalp_')){o.visible=false;return;}if(o.name==='Top_hoodie'||o.name.startsWith('Bottom_ripped')||o.name.startsWith('Bottom_cargo')||o.name.startsWith('Bottom_track')||o.name.startsWith('Bottom_chinos')||o.name.startsWith('Bottom_shorts')){o.visible=false;return;}if(o.name==='Top_longsleeve'||o.name==='Skin_longsleeve'){o.visible=true;}else if(EXTRA_TOP.has(o.name)||o.name.startsWith('Held_')){o.visible=false;return;}if(ITEM_MESH.has(o.name)||o.name.startsWith('Hair_')||o.name.startsWith('Beard_'))o.visible=!!(L.hair&&(o.name===L.hair||o.name.startsWith(L.hair+'_'))||L.beard&&(o.name===L.beard||o.name.startsWith(L.beard+'_')));if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material=o.material.clone();const m=o.material.name;
+    else{n.traverse(o=>{if(o.name.startsWith('Hat_')||o.name.startsWith('Scalp_'))o.visible=false;else if(o.name==='Top_hoodie'||o.name.startsWith('Bottom_ripped')||o.name.startsWith('Bottom_cargo')||o.name.startsWith('Bottom_track')||o.name.startsWith('Bottom_chinos')||o.name.startsWith('Bottom_shorts')){o.visible=false;return;}if(o.name==='Top_longsleeve'||o.name==='Skin_longsleeve'){o.visible=true;}else if(EXTRA_TOP.has(o.name)||o.name.startsWith('Held_')){o.visible=false;return;}if(ITEM_MESH.has(o.name)||o.name.startsWith('Hair_')||o.name.startsWith('Beard_'))o.visible=!!(L.hair&&(o.name===L.hair||o.name.startsWith(L.hair+'_'))||L.beard&&(o.name===L.beard||o.name.startsWith(L.beard+'_')));if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material=o.material.clone();const m=o.material.name;
       if(m==='hoodie'||m==='tee')o.material.color.set(L.top);if(m==='hoodie_rib')o.material.color.set(L.top2);if(m==='jeans')o.material.color.set(L.leg);if(m==='jeans_seam')o.material.color.set(shade(L.leg,.8));
       if(m==='skin')o.material.color.set(L.skin);if(m==='shoe')o.material.color.set(L.shoe);
-      if(L.hairC){if(['hair','hair_2side','beard'].includes(m))o.material.color.set(L.hairC);if(m==='brow')o.material.color.set(shade(L.hairC,.9));if(m==='beard_mouth')o.material.color.set(shade(L.hairC,.6));}}});
+      if(L.hairC){if(['hair','hair_2side','beard'].includes(m))o.material.color.set(L.hairC);if(m==='brow')o.material.color.set(shade(L.hairC,.9));if(m==='beard_mouth')o.material.color.set(shade(L.hairC,.6));}}});npcHat(n,L);}
     n.position.set((p.x1+.5)*S,p.fl?F2:base(p),(p.y1+.5)*S);if(p.fl)F2OBJ.push(n);n.rotation.y={N:Math.PI,S:0,E:Math.PI/2,W:-Math.PI/2}[L.face];scene.add(n);
     const mx=new THREE.AnimationMixer(n);if(relaxed){const a=mx.clipAction(relaxed);a.time=rnd(p.x1,p.y1)*1;a.play();}NPCMIX.push(mx);}
   heldSetup();document.getElementById('load').remove();placePlayer();
