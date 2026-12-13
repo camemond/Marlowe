@@ -1,9 +1,10 @@
 """Marlowe - one glb for the in-game 3D test: the final player and every 3D item on one rig (11 Dec 2026).
 
 Body: Hands, Top_hoodie (the plain sweatshirt), Shoes + Relaxed/Walk/Jog from "Marlowe player rigged.blend";
-      Head, Face, Bottom_jeans, every Hair_*/Beard_* style and every thrift top (Top_<key> + Skin_<key>) from
+      Head, Face, every Hair_*/Beard_* style and every thrift top (Top_<key> + Skin_<key>) from
       "Marlowe player story parts.blend" (12 Dec 2026, Cam: today's approved story pieces replace the old thrift clothes,
-      heads and hairstyles; built by blender/story/game_parts.py). The base blend's own Head, Face, jeans, Hair_* and Beard_*
+      heads and hairstyles; built by blender/story/game_parts.py). Bottom_jeans (13 Dec 2026, Cam picked the new 512-triangle
+      thrift Jeans) comes from "Marlowe player thrift pants.blend" (blender/thrift_pants/build_jeans.py with LO=1). The base blend's own Head, Face, jeans, Hair_* and Beard_*
       are left out (the enemy builds in blender/npcs still read them from that blend),
       plus Punch, Throw, fishing, welding, lockpicking, the death fall (Die), Kick, Slingshot, the melee Swing and the Hold_<item>
       idle holds from "Marlowe player animations.blend".
@@ -39,8 +40,11 @@ for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
 PARTS = []
 with bpy.data.libraries.load(os.path.join(M, "Marlowe player story parts.blend"), link=False) as (src, dst):
-    dst.objects = [n for n in src.objects if n != "Marlowe_rig"]
-for o in dst.objects:
+    # 13 Dec 2026, Cam picked the new 512-triangle thrift Jeans: Bottom_jeans now comes from the thrift pants blend
+    dst.objects = [n for n in src.objects if n not in ("Marlowe_rig", "Bottom_jeans")]
+with bpy.data.libraries.load(os.path.join(M, "Marlowe player thrift pants.blend"), link=False) as (src, dst2):
+    dst2.objects = ["Bottom_jeans"]
+for o in list(dst.objects) + list(dst2.objects):
     if o.type != "MESH": bpy.data.objects.remove(o); continue
     bpy.context.scene.collection.objects.link(o)
     o.parent = RIG; o.matrix_parent_inverse.identity()
@@ -48,6 +52,10 @@ for o in dst.objects:
         if md.type == "ARMATURE": md.object = RIG
     # 'skin.001' and the like -> the base's own material, so the page's colour slots (skin, jeans, hoodie...) find them
     for i, m in enumerate(o.data.materials):
+        if o.name == "Bottom_jeans" and m and m.name.split(".")[0] == "jeans":  # the new Jeans keep their own textured 'jeans'
+            if m.name != "jeans":
+                bpy.data.materials["jeans"].name = "jeans_old"; m.name = "jeans"
+            continue
         if m and "." in m.name and m.name.split(".")[0] in bpy.data.materials:
             o.data.materials[i] = bpy.data.materials[m.name.split(".")[0]]
     o.hide_render = False; o.hide_viewport = False; o.hide_set(False)
@@ -77,6 +85,7 @@ for f, names in SRC.items():
             if md.type == "ARMATURE": md.object = RIG
         o.hide_render = False; o.hide_viewport = False; o.hide_set(False)
         items.append(o)
+print("old jeans material users:", [x.name for x in bpy.data.objects if x.type == "MESH" and any(mm and mm.name.startswith("jeans_old") for mm in x.data.materials)])
 # drop the rig copies that came along with the items
 for o in list(bpy.data.objects):
     if o.type == "ARMATURE" and o is not RIG:

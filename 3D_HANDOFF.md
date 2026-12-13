@@ -1929,3 +1929,7 @@ Enemy health stays as it is, so fights past level 20 take longer than before (Ca
   - `Sable City look test.html`: the city preview, which opens in the full `sablecity` build.
 
 Cam also has the other chat's zip (`Marlowe 3D models`): the brass set, the motorcycle helmet and the map glb (see Part 2).
+
+## Thrift pants redesign (13 Dec 2026)
+
+Cam is redesigning the thrift store pants one at a time from scratch at 300-600 triangles each. The Jeans are done and approved (512 tris): `blender/thrift_pants/build_jeans.py` with `LO=1` builds `models/Marlowe player thrift pants.blend`, and `export3d.py` takes `Bottom_jeans` from it. See CLAUDE.md for details. Next: Ripped jeans, Cargo pants, Track pants, Chinos, Shorts, each shown to Cam before it goes in.
