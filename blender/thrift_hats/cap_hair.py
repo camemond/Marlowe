@@ -1,0 +1,66 @@
+"""Hair under a hat (Cam, 13 Dec: "Only remove hair where the hat touches"): adds a shape key, named after the hat,
+to a Hair_* object. Only the hair the hat covers is removed: a hair point whose line from the middle of the head
+passes through the hat's crown, band or strap, and that sticks out through the hat, is pulled in to just inside it.
+Hair that already fits under the hat isn't moved. All other hair
+stays exactly as built (hair below the band, hair showing through the snapback's strap opening, an afro's sides).
+The bill doesn't count. Use: exec this file, then cut_key(hair_obj, hat_tree, head_tree, key_name);
+hat_tree = hat_bvh(hat_obj) built in the rest pose."""
+import bmesh
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+CC = Vector((0, 0, 1.66))
+def hat_bvh(hat, back=False):
+    """BVH of the hat without its bill (bill faces: in front of the head (or behind it for a backwards cap) and
+    no higher than the band)."""
+    bm = bmesh.new(); bm.from_mesh(hat.data)
+    def bandz(y): return (1.672 - .14 * y) if back else (1.676 - .22 * y)
+    sgn = 1 if back else -1
+    kill = [f for f in bm.faces if sgn * f.calc_center_median().y > .06 and f.calc_center_median().z < bandz(f.calc_center_median().y) + .006]
+    bmesh.ops.delete(bm, geom=kill, context='FACES')
+    t = BVHTree.FromBMesh(bm); bm.free(); return t
+def cut_key(o, THAT, THD, name):
+    if not o.data.shape_keys: o.shape_key_add(name='Basis', from_mix=False)
+    k = o.shape_key_add(name=name, from_mix=False); n = 0
+    for i, v in enumerate(o.data.vertices):
+        p = v.co.copy(); d = p - CC; r = d.length
+        if r < 1e-6: continue
+        d = d / r
+        hh = THAT.ray_cast(CC, d, 1.0)
+        if not hh[0]: continue
+        lim = (hh[0] - CC).length - .005  # just inside the hat
+        h = THD.ray_cast(CC + d * .4, -d, .5)
+        if h[0]: lim = max(lim, (h[0] - CC).length - .004)
+        if r > lim: k.data[i].co = CC + d * lim; n += 1
+    return n
+
+def removed_points(o, key):
+    """Rest positions of the hair points a hat key moves, projected onto the scalp."""
+    kb = o.data.shape_keys.key_blocks[key]; out = []
+    for i, v in enumerate(o.data.vertices):
+        if (kb.data[i].co - v.co).length > 1e-5: out.append(v.co.copy())
+    return out
+def scalp_patch(head, pts, THD, name, reach=.014, lift=.0015):
+    """Cam, 13 Dec: where a hat removes hair, the scalp there turns the hair colour. A thin copy of the head's
+    faces near the removed hair, lifted 1.5 mm, with material 'hair' (so it takes the hair colour), weighted to the
+    head bone. Returns the new object (or None when nothing was removed)."""
+    from mathutils.kdtree import KDTree
+    sp = []
+    for p in pts:
+        d = (p - CC).normalized(); h = THD.ray_cast(CC + d * .4, -d, .5)
+        if h[0]: sp.append(h[0])
+    if not sp: return None
+    kd = KDTree(len(sp))
+    for i, p in enumerate(sp): kd.insert(p, i)
+    kd.balance()
+    bm = bmesh.new(); bm.from_mesh(head.data)
+    keep = {f for f in bm.faces if kd.find(f.calc_center_median())[2] < reach or any(kd.find(v.co)[2] < reach * .7 for v in f.verts)}
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f not in keep], context='FACES')
+    bm.normal_update()
+    for v in bm.verts: v.co += v.normal * lift
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    for poly in me.polygons: poly.material_index = 0; poly.use_smooth = True
+    m = bpy.data.materials.get('hair') or bpy.data.materials.new('hair')
+    me.materials.clear(); me.materials.append(m)
+    ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob)
+    vg = ob.vertex_groups.new(name='head'); vg.add(list(range(len(me.vertices))), 1.0, 'REPLACE')
+    return ob
