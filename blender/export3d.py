@@ -8,7 +8,9 @@ Body: Hands, Top_hoodie (the plain sweatshirt), Shoes + Relaxed/Walk/Jog from "M
       Bottom_ripped (13 Dec 2026, Cam approved the straight-fit Ripped jeans) from "Marlowe player thrift ripped jeans.blend" (build_ripped.py),
       Bottom_cargo (13 Dec 2026, Cam approved the baggy Cargo pants) from "Marlowe player thrift cargo pants.blend" (build_cargo.py),
       Bottom_track (13 Dec 2026, Cam approved the Track pants) from "Marlowe player thrift track pants.blend" (build_track.py),
-      and Bottom_chinos (13 Dec 2026, Cam approved the Chinos) from "Marlowe player thrift chinos.blend" (build_chinos.py). The base blend's own Head, Face, jeans, Hair_* and Beard_*
+      Bottom_chinos (13 Dec 2026, Cam approved the Chinos) from "Marlowe player thrift chinos.blend" (build_chinos.py),
+      and Bottom_shorts (13 Dec 2026, Cam approved the baggy Shorts; they carry the bare lower legs in 'skin') from
+      "Marlowe player thrift shorts.blend" (build_shorts.py). The base blend's own Head, Face, jeans, Hair_* and Beard_*
       are left out (the enemy builds in blender/npcs still read them from that blend),
       plus Punch, Throw, fishing, welding, lockpicking, the death fall (Die), Kick, Slingshot, the melee Swing and the Hold_<item>
       idle holds from "Marlowe player animations.blend".
@@ -60,7 +62,10 @@ with bpy.data.libraries.load(os.path.join(M, "Marlowe player thrift track pants.
 # 13 Dec 2026, Cam approved the thrift Chinos (blender/thrift_pants/build_chinos.py): own mesh, shown for legs 'chinos'
 with bpy.data.libraries.load(os.path.join(M, "Marlowe player thrift chinos.blend"), link=False) as (src, dst6):
     dst6.objects = ["Bottom_chinos"]
-for o in list(dst.objects) + list(dst2.objects) + list(dst3.objects) + list(dst4.objects) + list(dst5.objects) + list(dst6.objects):
+# 13 Dec 2026, Cam approved the thrift Shorts (blender/thrift_pants/build_shorts.py): own mesh with bare lower legs, shown for legs 'shorts'
+with bpy.data.libraries.load(os.path.join(M, "Marlowe player thrift shorts.blend"), link=False) as (src, dst7):
+    dst7.objects = ["Bottom_shorts"]
+for o in list(dst.objects) + list(dst2.objects) + list(dst3.objects) + list(dst4.objects) + list(dst5.objects) + list(dst6.objects) + list(dst7.objects):
     if o.type != "MESH": bpy.data.objects.remove(o); continue
     bpy.context.scene.collection.objects.link(o)
     o.parent = RIG; o.matrix_parent_inverse.identity()
