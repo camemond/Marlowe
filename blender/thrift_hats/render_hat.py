@@ -59,7 +59,7 @@ def hexc(h, f=1.0):
 HC = os.environ.get('HATC', 'a8282a')
 COL = {'skin': hexc('c99a76'), 'tee': hexc('556040'), 'shoe': hexc('e8e4dc'), 'laces': hexc('e8e4dc', .86), 'sole': hexc('8e8a84'),
        'hair': hexc('3e2a1e'), 'brow': hexc('3e2a1e', .68), 'lip': hexc('b07a66'), 'beard': hexc('3e2a1e', .85)}
-TINT = {'cap_crown': hexc(HC), 'cap_under': hexc(HC, .72), 'cap_strap': hexc(HC, .6), 'cap_band': hexc('2a2a2a'), 'beanie_knit': hexc(HC), 'beanie_in': hexc(HC, .7), 'jeans': hexc('34425e')}
+TINT = {'cap_crown': hexc(HC), 'cap_under': hexc(HC, .72), 'cap_strap': hexc(HC, .6), 'cap_band': hexc('2a2a2a'), 'beanie_knit': hexc(HC), 'beanie_in': hexc(HC, .7), 'bucket': hexc(HC), 'bucket_under': hexc(HC, .8), 'bucket_band': hexc('2a2a2a'), 'jeans': hexc('34425e')}
 for m in bpy.data.materials:
     n = m.name.split('.')[0]
     if not m.node_tree: continue

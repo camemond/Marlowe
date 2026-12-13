@@ -28,18 +28,20 @@ const vis=o=>{for(let p=o;p;p=p.parent)if(!p.visible)return false;return true;};
 const shown=pre=>{const a=[];M.traverse(o=>{if(o.isMesh&&o.name.startsWith(pre)&&vis(o))a.push(o.name);});return a;};
 const morph=(k='Hat_snap')=>{const a={};M.traverse(o=>{if(o.isMesh&&o.name.startsWith('Hair_')&&o.morphTargetDictionary){const d=o.morphTargetDictionary;a[o.name]=[o.morphTargetInfluences[d[k]],Object.keys(d).filter(n=>n!==k).every(n=>o.morphTargetInfluences[d[n]]===0)];}});return a;};
 const base={skin:'#c99a76',hair:'crop',hairC:'#3e2a1e',beard:'none',top:'tee',topC:'#556040',legs:'jeans',legC:'#34425e',hat:'snap',hatC:'#2a7a7a'};
-for(const ht of ['snap','beanie'])for(const hc of Object.keys(HAIR3D)){const L={...base,hair:hc,hat:ht};applyEquip(M,{});applyLook(M,L,{});
+for(const ht of ['snap','beanie','bucket'])for(const hc of Object.keys(HAIR3D)){const L={...base,hair:hc,hat:ht};applyEquip(M,{});applyLook(M,L,{});
   const hn=HAIR3D[hc].slice(5),m=morph('Hat_'+ht);
   check(ht+'+'+hc+': hat shows',shown('Hat_').length>0&&shown('Hat_').every(n=>n.startsWith('Hat_'+ht)),shown('Hat_'));
-  check(ht+'+'+hc+': only its scalp patch shows',JSON.stringify(shown('Scalp_'))===JSON.stringify(['Scalp_'+ht+'_'+hn]),shown('Scalp_'));
+  {let has=false;M.traverse(o=>{if(o.name==='Scalp_'+ht+'_'+hn)has=true;});/* no patch when the cut has no hair outside the hat (short cuts under the bucket hat) */
+  check(ht+'+'+hc+': only its scalp patch shows',JSON.stringify(shown('Scalp_'))===JSON.stringify(has?['Scalp_'+ht+'_'+hn]:[]),shown('Scalp_'));}
   check(ht+'+'+hc+': its hair key on, the others off',Object.values(m).every(([v,o])=>v===1&&o),m);}
 {applyLook(M,{...base,hat:'none'},{});check('no hat: hat hidden',shown('Hat_').length===0);check('no hat: no scalp patch',shown('Scalp_').length===0);check('no hat: hair keys off',Object.values(morph()).every(([v,o])=>v===0&&o),morph());}
-{applyLook(M,{...base,hat:'bucket'},{});check('bucket hat (not modelled): nothing shows',shown('Hat_').length+shown('Scalp_').length===0);}
+{applyLook(M,{...base,hat:'back'},{});check('backwards cap (skipped, not modelled): nothing shows',shown('Hat_').length+shown('Scalp_').length===0);}
 for(const h of ['moto','mh_brass','mask']){const E={head:h};applyEquip(M,E);applyLook(M,base,E);check(h+' hides the hat and patch',shown('Hat_').length+shown('Scalp_').length===0,[shown('Hat_'),shown('Scalp_')]);}
 {const E={head:'gaiter'};applyEquip(M,E);applyLook(M,base,E);check('gaiter keeps the hat',shown('Hat_').length>0);}
 {applyEquip(M,{});applyLook(M,base,{});let col=null;M.traverse(o=>{if(o.isMesh&&o.name.startsWith('Hat_snap')&&o.material.name==='cap_crown')col='#'+o.material.color.getHexString();});check('crown takes the hat colour',col==='#2a7a7a',col);
  let sc=null;M.traverse(o=>{if(o.isMesh&&o.name==='Scalp_snap_crop')sc='#'+o.material.color.getHexString();});check('scalp patch takes the hair colour',sc==='#3e2a1e',sc);
- applyLook(M,{...base,hat:'beanie',hatC:'#5a2a24'},{});let bk=null;M.traverse(o=>{if(o.isMesh&&o.name.startsWith('Hat_beanie')&&o.material.name==='beanie_knit')bk='#'+o.material.color.getHexString();});check('beanie takes the hat colour',bk==='#5a2a24',bk);}
+ applyLook(M,{...base,hat:'beanie',hatC:'#5a2a24'},{});let bk=null;M.traverse(o=>{if(o.isMesh&&o.name.startsWith('Hat_beanie')&&o.material.name==='beanie_knit')bk='#'+o.material.color.getHexString();});check('beanie takes the hat colour',bk==='#5a2a24',bk);
+ applyLook(M,{...base,hat:'bucket',hatC:'#3a4a2a'},{});let bu=null,bb=null;M.traverse(o=>{if(o.isMesh&&o.name.startsWith('Hat_bucket')){if(o.material.name==='bucket')bu='#'+o.material.color.getHexString();if(o.material.name==='bucket_band')bb='#'+o.material.color.getHexString();}});check('bucket hat takes the hat colour, band stays dark',bu==='#3a4a2a'&&bb==='#2a2a2a',[bu,bb]);}
 console.log(fails.length?'FAILED '+fails.length:'ALL PASS');process.exit(fails.length?1:0);
 """ % os.path.join(R, '3d-test', 'player.glb')
 f = os.path.join(TD, 'hats_test.mjs'); open(f, 'w').write(src)
