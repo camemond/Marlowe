@@ -15,7 +15,8 @@ def grab(f,names):
         for m in o.modifiers:
             if m.type=='ARMATURE':m.object=RIG
     return d.objects
-ex=grab(MD+'/Marlowe player canvas jacket.blend',['Top_canvas_jacket'])+grab(MD+'/Marlowe player padded jacket.blend',['Top_padded_jacket'])+grab(MD+'/Marlowe player hawaiian.blend',['Top_hawaii'])
+# (14 Dec 2026, Cam: "only test with our new base clothing and items, all old items need to be redesigned": the old canvas and padded jackets are left out)
+ex=grab(MD+'/Marlowe player hawaiian.blend',['Top_hawaii'])
 with bpy.data.libraries.load(MD+'/Marlowe player animations.blend',link=False) as (s,d2):
     d2.actions=[a for a in ('Walk','Jog','Relaxed') if a not in bpy.data.actions]
 def limit4(o):

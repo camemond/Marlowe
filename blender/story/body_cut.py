@@ -19,7 +19,8 @@ def grab(f,names):
     with bpy.data.libraries.load(f,link=False) as (s,d):d.objects=names
     for o in d.objects:sc.collection.objects.link(o)
     return d.objects
-ex=grab(MD+'/Marlowe player canvas jacket.blend',['Top_canvas_jacket'])+grab(MD+'/Marlowe player padded jacket.blend',['Top_padded_jacket'])+grab(MD+'/Marlowe player hawaiian.blend',['Top_hawaii'])
+# (14 Dec 2026, Cam: "only test with our new base clothing and items, all old items need to be redesigned": the old canvas and padded jackets are left out)
+ex=grab(MD+'/Marlowe player hawaiian.blend',['Top_hawaii'])
 rig=bpy.data.objects['Marlowe_rig']
 if rig.animation_data:rig.animation_data.action=None
 for pb in rig.pose.bones:pb.matrix_basis.identity()

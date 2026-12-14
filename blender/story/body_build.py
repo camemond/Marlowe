@@ -25,7 +25,8 @@ def grab(f,names):
     with bpy.data.libraries.load(f,link=False) as (s,d):d.objects=names
     for o in d.objects:sc.collection.objects.link(o)
     return d.objects
-extra=grab(MD+'/Marlowe player canvas jacket.blend',['Top_canvas_jacket'])+grab(MD+'/Marlowe player padded jacket.blend',['Top_padded_jacket'])+grab(MD+'/Marlowe player hawaiian.blend',['Top_hawaii'])
+# (14 Dec 2026, Cam: "only test with our new base clothing and items, all old items need to be redesigned": the old canvas and padded jackets are left out)
+extra=grab(MD+'/Marlowe player hawaiian.blend',['Top_hawaii'])
 tops=[o for o in sc.objects if o.type=='MESH' and o.name.startswith('Top_')]
 TB=[BVHTree.FromPolygons([o.matrix_world@v.co for v in o.data.vertices],[tuple(p.vertices) for p in o.data.polygons]) for o in tops]
 GAP=E('GAP',4)/1000;RES=E('RES',4)/1000

@@ -15,7 +15,8 @@ def normals(co):
     bm=bmesh.new();bm.from_mesh(me)
     for v in bm.verts:v.co=co[v.index]
     bm.normal_update();n=[v.normal.copy() for v in bm.verts];bm.free();return n
-PIT=me.attributes.get('pit');W=[(a.value if PIT else 0) for a in (PIT.data if PIT else [])] or [0]*len(me.vertices)
+PITV=int(os.environ.get('PIT',1))  # 1: the back of the armpit (first pass), 2: the front (body_pitsplit.py SIDE=front)
+PIT=me.attributes.get('pit');W=[(1 if a.value==PITV else 0) for a in (PIT.data if PIT else [])] or [0]*len(me.vertices)
 print('points moved',sum(1 for w in W if w>.01),'max weight',round(max(W),2))
 for kb in KB:
     if kb.name=='Heavy':continue

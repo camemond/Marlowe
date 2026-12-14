@@ -12,16 +12,20 @@ bm=bmesh.new();bm.from_mesh(me)
 tl=bm.verts.layers.int.get('torso')
 if tl is None and hasattr(bm.verts.layers,'bool'):tl=bm.verts.layers.bool.get('torso')
 pl=bm.verts.layers.int.get('pit') or bm.verts.layers.int.new('pit')
-ROOT=[v for v in bm.verts if v[tl] and .222<abs(v.co.x)<.238 and abs(v.co.y-.009)<.006 and 1.36<v.co.z<1.38]
+import os
+SIDE=os.environ.get('SIDE','back')  # back: edges to the back and side (first pass); front: edges to the chest (Cam, 14 Dec: "clipping on the front of the arm pit")
+if SIDE=='back':ROOT=[v for v in bm.verts if v[tl] and .222<abs(v.co.x)<.238 and abs(v.co.y-.009)<.006 and 1.36<v.co.z<1.38]
+else:ROOT=[v for v in bm.verts if v[tl] and .21<abs(v.co.x)<.24 and -.035<v.co.y<.015 and 1.36<v.co.z<1.39]
 es=[]
 for r in ROOT:
     for e in r.link_edges:
         o=e.other_vert(r)
-        if o[tl] and e.calc_length()>.08 and o.co.z<1.30 and o.co.y>-.03:es.append(e)
+        if SIDE=='back' and o[tl] and e.calc_length()>.08 and o.co.z<1.30 and o.co.y>-.03:es.append(e)
+        if SIDE=='front' and o[tl] and e.calc_length()>.08 and abs(o.co.x)<.2 and o.co.y<-.03 and e not in es:es.append(e)
 print('arm root points',len(ROOT),'split',len(es),'edges')
 r=bmesh.ops.subdivide_edges(bm,edges=es,cuts=1,use_grid_fill=False)
 NV=[v for v in r['geom_inner'] if isinstance(v,bmesh.types.BMVert)]
-for v in NV:v[tl]=1;v[pl]=1
+for v in NV:v[tl]=1;v[pl]=1 if SIDE=='back' else 2
 # the new point lies on the old edge, so a plain triangulation could cut straight along that edge again and leave the
 # point out of every triangle: join it to the far corner of each face it's in
 for v in NV:
