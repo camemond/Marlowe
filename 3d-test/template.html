@@ -1064,7 +1064,9 @@ function applyLook(root,L,eq){if(!L)return;const head=eq&&eq.head;
   /* the skin body (14 Dec 2026, Cam: "put everything in the game"): Head now carries the whole body with arms, so the old Skin_<top> arm pieces never show */
   root.traverse(o=>{if(o.name==='Top_hoodie'||EXTRA_TOP.has(o.name)||o.name.startsWith('Skin_'))o.visible=!cover&&o.name===topN;});
   /* armor refit (12 Dec 2026, Cam): each plate carrier has a shape key Fit_<top> per thrift top (the basis fits the plain long sleeve); turn on the one you wear */
-  const fk=cover?'':topN.replace('Top_','Fit_');
+  /* canvas work jacket (14 Dec 2026, Cam approved): the collared shirt's exact shape with a zipper, so under it the body (and a gaiter) wear Fit_collared */
+  const JFIT={cjacket:'Fit_collared'},jk=Object.values(eq||{}).map(id=>JFIT[id]).find(Boolean);
+  const fk=jk||(cover?'':topN.replace('Top_','Fit_'));
   /* the worn leather vest (14 Dec 2026, Cam picked B at 200 tris) has the same Fit_<top> keys */
   /* the body (in Head; three.js makes Head a group of one mesh per material) has the same Fit_<top> keys, fitted to each shirt; under a jacket that hides the top (or no top) it wears its basis */
   root.traverse(o=>{if(o.morphTargetInfluences&&o.morphTargetDictionary&&(o.name.includes('_plate_carrier')||o.name==='Head'||(o.parent&&(o.parent.name==='Head'||o.parent.name==='Vest_worn'||o.parent.name==='Neck_gaiter'))||o.name==='Vest_worn'||o.name==='Neck_gaiter')){o.morphTargetInfluences.fill(0);const i=o.morphTargetDictionary[fk];if(i!==undefined)o.morphTargetInfluences[i]=1;}});

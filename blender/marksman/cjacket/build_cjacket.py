@@ -18,7 +18,7 @@ RIG = bpy.data.objects['Marlowe_rig']
 for o in list(bpy.data.objects):
     if o.type == 'MESH' and o.name not in ('Hands', 'Shoes'): bpy.data.objects.remove(o)
 with bpy.data.libraries.load(MD + '/Marlowe player story parts.blend', link=False) as (s, d): d.objects = ['Top_collared']
-ob = d.objects[0]; bpy.context.scene.collection.objects.link(ob); ob.name = 'Top_canvas_jacket'
+ob = d.objects[0]; bpy.context.scene.collection.objects.link(ob); ob.name = 'Top_canvas_jacket'; ob.data.name = 'Top_canvas_jacket'
 ob.parent = RIG; ob.matrix_parent_inverse.identity()
 for m in ob.modifiers:
     if m.type == 'ARMATURE': m.object = RIG
@@ -80,7 +80,7 @@ def mat(name, hexc, rough=.9, metal=0, img=None):
     h = hexc.lstrip('#'); lin = [((int(h[i:i + 2], 16) / 255) ** 2.2) for i in (0, 2, 4)]
     bs.inputs['Base Color'].default_value = (*lin, 1); bs.inputs['Roughness'].default_value = rough; bs.inputs['Metallic'].default_value = metal
     m.diffuse_color = (*lin, 1); m.use_backface_culling = False; return m
-for i, m in enumerate((mat('cj_canvas', TAN, .9, 0, BODY), mat('cj_collar', BROWN), mat('cj_zip', SILVER, .5, 0, ZIP), mat('cj_pull', SILVER, .3, .85))):
+for i, m in enumerate((mat('cj_canvas', TAN, .9, 0, BODY), mat('cj_collar', BROWN), mat('cj_zip', SILVER, .5, 0, ZIP), mat('cj_pull', SILVER, .35, 0))):
     old = me.materials[i]; me.materials[i] = m; bpy.data.materials.remove(old); m.name = m.name.split('.')[0]
 print('CJ tris', sum(len(p.vertices) - 2 for p in me.polygons),
       'by mat', [sum(len(p.vertices) - 2 for p in me.polygons if p.material_index == i) for i in range(4)])

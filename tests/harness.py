@@ -45,7 +45,7 @@ def make_qa_copy():
 
 class Game:
     def __init__(self, pw, qa, seed=12345, preload=None):
-        self.browser = pw.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
+        self.browser = pw.chromium.launch(executable_path=os.environ.get('CHROME') or None, args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
         self.ctx = self.browser.new_context(viewport={'width': 1000, 'height': 700})
         self.page = self.ctx.new_page()
         self.errors = []
