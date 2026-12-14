@@ -26,7 +26,7 @@ const SHIRTS=[['tee','Graphic tee'],['plain','Plain tee'],['longsleeve','Long sl
   ['bomber','Bomber'],['leather','Leather jacket'],['varsity','Varsity jacket'],['puffer','Puffer'],['denim','Denim jacket'],['hawaii','Hawaiian shirt']];
 $('shirtSel').innerHTML=SHIRTS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
 const HS={s:100,l:100,w:100,t:100};  /* hand sizing in % (14 Dec, Cam: "allow me to adjust hand sizing") */
-try{const h=JSON.parse(localStorage.getItem('manny-hands')||'{}');for(const k of 'slwt')if(typeof h[k]==='number')HS[k]=h[k];}catch(e){}
+try{const h=JSON.parse(localStorage.getItem('manny-hands2')||'{}');for(const k of 'slwt')if(typeof h[k]==='number')HS[k]=h[k];}catch(e){}
 const ST={shirt:'hawaii',show:'solid',look:'normal',heavy:true,pose:'Relaxed',play:true,ang:1,dist:1};  /* the game's arm set (ARMSET in 3d-test/template.html), Cam 14 Dec */
 try{const a=JSON.parse(localStorage.getItem('manny-arms')||'{}');if(typeof a.ang==='number')ST.ang=a.ang;if(typeof a.dist==='number')ST.dist=a.dist;}catch(e){}
 $('shirtSel').value=ST.shirt;
@@ -103,7 +103,7 @@ $('armCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('armNot
 armUI();
 const HN={s:'size',l:'length',w:'width',t:'thickness'};
 function handUI(){for(const k of 'slwt'){$('h'+k).value=HS[k];$('h'+k+'Val').textContent=HS[k]+'%';}
-  $('handNote').textContent='Hands: '+[...'slwt'].map(k=>HN[k]+' '+HS[k]+'%').join(', ');try{localStorage.setItem('manny-hands',JSON.stringify(HS));}catch(e){}}
+  $('handNote').textContent='Hands: '+[...'slwt'].map(k=>HN[k]+' '+HS[k]+'%').join(', ');try{localStorage.setItem('manny-hands2',JSON.stringify(HS));}catch(e){}}
 for(const k of 'slwt')$('h'+k).oninput=e=>{HS[k]=+e.target.value;handUI();};
 $('handReset').onclick=()=>{HS.s=HS.l=HS.w=HS.t=100;handUI();};
 $('handCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('handNote').textContent);$('handCopy').textContent='Copied';setTimeout(()=>$('handCopy').textContent='Copy',1200);}catch(e){}};
