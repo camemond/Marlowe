@@ -1031,7 +1031,7 @@ let EQ=INIT.equip||{};
 /* the 7 approved cuts and 5 facial hair styles (12 Dec 2026); looks with no 3D cut of their own show the nearest one */
 const HAIR3D={buzz:'Hair_buzz',crop:'Hair_crop',fade:'Hair_fade',slick:'Hair_slick',spiky:'Hair_spiked',mohawk:'Hair_fade',afro:'Hair_afro',curly:'Hair_afro',dreads:'Hair_afro',cornrows:'Hair_buzz',bun:'Hair_slick',long:'Hair_sidepart'};
 const BEARD3D={stubble:'Beard_stubble',mustache:'Beard_mustache',goatee:'Beard_goatee',chin:'Beard_full',full:'Beard_full',longb:'Beard_full'};
-const HIDE_HAIR=new Set(['moto','mh_tin','mh_alu','mh_steel','mh_brass','mask']),HIDE_BEARD=new Set([...HIDE_HAIR,'gaiter']);
+const HIDE_HAIR=new Set(['moto','mh_tin','mh_alu','mh_steel','mh_brass','mask']),HIDE_BEARD=new Set([...HIDE_HAIR]) /* 14 Dec 2026: the new gaiter fits over every beard, so the beard stays */;
 /* thrift hats (13 Dec 2026, Cam approved the Snapback and the Beanie): your look's hat picks the mesh; hats not modelled yet show none.
    Anything worn on the head hides the hat, except the neck gaiter. While a hat shows, every Hair_* turns on its shape key of the
    same name (only the hair poking through the hat is pulled in) and Scalp_<hat>_<cut> shows: the head where hair was removed, in the hair colour. */
@@ -1067,7 +1067,7 @@ function applyLook(root,L,eq){if(!L)return;const head=eq&&eq.head;
   const fk=cover?'':topN.replace('Top_','Fit_');
   /* the worn leather vest (14 Dec 2026, Cam picked B at 200 tris) has the same Fit_<top> keys */
   /* the body (in Head; three.js makes Head a group of one mesh per material) has the same Fit_<top> keys, fitted to each shirt; under a jacket that hides the top (or no top) it wears its basis */
-  root.traverse(o=>{if(o.morphTargetInfluences&&o.morphTargetDictionary&&(o.name.includes('_plate_carrier')||o.name==='Head'||(o.parent&&(o.parent.name==='Head'||o.parent.name==='Vest_worn'))||o.name==='Vest_worn')){o.morphTargetInfluences.fill(0);const i=o.morphTargetDictionary[fk];if(i!==undefined)o.morphTargetInfluences[i]=1;}});
+  root.traverse(o=>{if(o.morphTargetInfluences&&o.morphTargetDictionary&&(o.name.includes('_plate_carrier')||o.name==='Head'||(o.parent&&(o.parent.name==='Head'||o.parent.name==='Vest_worn'||o.parent.name==='Neck_gaiter'))||o.name==='Vest_worn'||o.name==='Neck_gaiter')){o.morphTargetInfluences.fill(0);const i=o.morphTargetDictionary[fk];if(i!==undefined)o.morphTargetInfluences[i]=1;}});
   /* heavy body (13 Dec 2026, Manny): what he wears carries a shape key Heavy; on for looks with heavy:1, off otherwise */
   root.traverse(o=>{if(o.morphTargetInfluences&&o.morphTargetDictionary&&o.morphTargetDictionary.Heavy!==undefined)o.morphTargetInfluences[o.morphTargetDictionary.Heavy]=L.heavy?1:0;});legVis(root,L,eq);}
 function applyEquip(root,eq){const show=new Set(),hide=new Set();for(const id of Object.values(eq||{})){if(!id)continue;(EQ3D[id]||[]).forEach(n=>show.add(n));(EQ_REPL[id]||[]).forEach(n=>hide.add(n));}

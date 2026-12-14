@@ -146,7 +146,9 @@ SRC = {
     # 14 Dec 2026, Cam picked the field cargo (design A) at the lower triangle count: Marksmanship Cargo pants on the new base
     "Marlowe player marksman cargo.blend": ["Pants_cargo"],
     "Marlowe player canvas jacket.blend": ["Top_canvas_jacket"],
-    "Marlowe player gaiter and gloves.blend": ["Neck_gaiter", "Gloves_marksman"],
+    "Marlowe player gaiter and gloves.blend": ["Gloves_marksman"],
+    # 14 Dec 2026, Cam picked design B (rag wrap) at 192 tris: the neck gaiter on the new head/body, with a Fit_<top> key per thrift top
+    "Marlowe player neck gaiter.blend": ["Neck_gaiter"],
     "Marlowe player vests.blend": ["Vest_leather"],
     # 14 Dec 2026, Cam picked design B at 200 tris: the worn leather vest on the base vest, with a Fit_<top> key per thrift top
     "Marlowe player worn leather vest.blend": ["Vest_worn"],
