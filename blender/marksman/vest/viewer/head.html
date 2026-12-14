@@ -1,6 +1,6 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Marlowe base vest</title>
-<meta name="claude:search" content="A 3D viewer for a low-poly game character wearing a plain base vest over a choice of shirts and jackets. Pick the shirt and one of three detail levels, switch the vest on, off or see-through, and play standing, walking or jogging in slow motion from front, three-quarter, side, back or close views. Drag to turn and pinch to zoom.">
+<meta name="claude:search" content="A 3D viewer for a low-poly game character wearing a plain base vest over a choice of shirts and jackets. Pick the shirt, compare the vest before and after a fit fix, switch the vest on, off or see-through, and play standing, walking or jogging in slow motion from front, three-quarter, side, back or close views. Drag to turn and pinch to zoom.">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#2a2d33;font:14px/1.2 system-ui,-apple-system,sans-serif;color:#e8e4dc;touch-action:none}
 #v{position:fixed;inset:0}
@@ -15,7 +15,7 @@ button.on{background:#c9a23a;color:#1a1a1a;border-color:#c9a23a;font-weight:600}
 <div id="hint">Drag to turn · pinch or scroll to zoom</div>
 <div id="bar">
  <div class="row"><button id="prev" aria-label="Previous shirt">◀</button><select id="top" aria-label="Shirt"></select><button id="next" aria-label="Next shirt">▶</button></div>
- <div class="row"><button data-lv="hi">500 tris</button><button data-lv="mid">324 tris</button><button data-lv="lo">200 tris</button></div>
+ <div class="row"><button data-lv="lo">200: fixed back</button><button data-lv="lo_old">200: before</button></div>
  <div class="row"><button data-vm="on">Vest on</button><button data-vm="see">See-through</button><button data-vm="off">Vest off</button></div>
  <div class="row"><button data-m="Relaxed">Stand</button><button data-m="Walk">Walk</button><button data-m="Jog">Jog</button><button id="slow">Slow</button></div>
  <div class="row"><button data-v="front">Front</button><button data-v="three">¾</button><button data-v="side">Side</button><button data-v="back">Back</button><button data-v="close">Close</button></div>

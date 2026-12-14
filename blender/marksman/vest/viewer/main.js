@@ -19,7 +19,7 @@ const COL={skin:'#c99a76',eye_black:'#141414',brow:'#3a2a1e',lip:'#8a5a48',hair:
   denim:'#4b6286',denim_trim:'#3e5272',denim_stitch:'#b89a5a',denim_button:'#8a7a5a',vest:'#6a563c',vest_trim:'#3b2f22'};
 const ARMSET={ang:1,width:.01};
 const _q=new THREE.Quaternion(),_qp=new THREE.Quaternion(),_rq=new THREE.Quaternion(),_v=new THREE.Vector3(),_af=new THREE.Vector3(),_ax=new THREE.Vector3(),_m=new THREE.Matrix3();
-let LV='hi',arm=[],root,mx,act,clips={},mode='Relaxed',top='longsleeve',vestMode='on',slow=false,GOFF=0,VK='three';const SPEED={Relaxed:0,Walk:1.45,Jog:2.6};
+let LV='lo',arm=[],root,mx,act,clips={},mode='Relaxed',top='leather',vestMode='on',slow=false,GOFF=0,VK='three';const SPEED={Relaxed:0,Walk:1.45,Jog:2.6};
 function armPre(){for(const b of arm)if(b.base){b.s.position.copy(b.base.sp);b.u.quaternion.copy(b.base.uq);}}
 function armPost(){root.updateWorldMatrix(true,false);root.getWorldQuaternion(_rq);_af.set(0,0,1).applyQuaternion(_rq);_ax.set(1,0,0).applyQuaternion(_rq);
   for(const b of arm){b.base={sp:b.s.position.clone(),uq:b.u.quaternion.clone()};
@@ -45,7 +45,7 @@ document.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{LV=b.dataset.lv
 document.getElementById('slow').onclick=()=>{slow=!slow;ui();};
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>view(b.dataset.v));
 function size(){const w=innerWidth,h=innerHeight;r.setSize(w,h);cam.aspect=w/h;cam.fov=w<h?44:30;cam.updateProjectionMatrix();}
-addEventListener('resize',()=>{size();});size();view('three');
+addEventListener('resize',()=>{size();});size();view('back');
 const buf=Uint8Array.from(atob(GLB),c=>c.charCodeAt(0)).buffer;
 new GLTFLoader().parse(buf,'',g=>{for(const a of g.animations)clips[a.name]=a;root=g.scene;sc.add(root);
   root.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.metalness=0;o.material.roughness=1;o.material.side=THREE.DoubleSide;const c=COL[o.material.name.split('.')[0]];if(c)o.material.color.set(c);o.frustumCulled=false;}});

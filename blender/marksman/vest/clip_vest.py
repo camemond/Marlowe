@@ -42,8 +42,12 @@ def setkeys(t):
 rest(); R = segs(); ASG = {}
 for t in TOPS:
     o = bpy.data.objects['Top_' + t]; rv = [o.matrix_world @ v.co for v in o.data.vertices]; A = []
+    gname = {g.index: g.name for g in o.vertex_groups}
     for i, p in enumerate(rv):
-        if not (.99 < p.z < 1.47 and abs(p.x) < .30): continue  # above 1.47 is the collar standing up beside the neck, the vest doesn't reach it
+        if not (.99 < p.z < 1.47 and abs(p.x) < .30): continue
+        # sleeve cloth (mostly on the arm bones) swings over the armhole edge, as a real sleeve does: not a poke
+        vg = o.data.vertices[i].groups; tot = sum(g.weight for g in vg) or 1
+        if sum(g.weight for g in vg if gname[g.group].startswith(('upper_arm', 'forearm', 'hand'))) / tot > .5: continue  # above 1.47 is the collar standing up beside the neck, the vest doesn't reach it
         best = None
         for k, (a, b) in enumerate(R):
             tt, c = near(p, a, b)
@@ -73,7 +77,10 @@ for act, frames in [('Relaxed', [1]), ('Walk', range(1, 28, 3)), ('Jog', range(1
                 if over > 0:
                     n += 1; mx = max(mx, over)
                     if os.environ.get('DBG') and over > .008: DBGL.append((round(over*1000), t, act, f[0], k, tuple(round(x, 3) for x in bpy.data.objects['Top_' + t].data.vertices[i].co)))
-                    for vi in f: PUSH[(t, vi)] = max(PUSH.get((t, vi), 0), over)
+                    from mathutils.interpolate import poly_3d_calc
+                    w = poly_3d_calc([vv[vi] for vi in f], q); sw = sum(x * x for x in w) or 1
+                    for vi, wi in zip(f, w):
+                        if wi > 0: PUSH[(t, vi)] = max(PUSH.get((t, vi), 0), min(2 * over, over * wi / sw))
             if n and (t not in res or mx > res[t][1]): res[t] = (n, mx, act, f)
 setkeys(None)
 print('VEST CLIP', {k: (v[0], round(v[1] * 1000, 1), v[2], v[3]) for k, v in res.items()} or 'none')
@@ -92,8 +99,7 @@ if os.environ.get('FIX') and PUSH:
         kb = KB['Fit_' + t]; mv = {}
         for (tt, vi), o in PUSH.items():
             if tt != t: continue
-            mv[vi] = max(mv.get(vi, 0), o + .001)
-            for n2 in nb[vi]: mv[n2] = max(mv.get(n2, 0), .5 * (o + .001))
+            mv[vi] = max(mv.get(vi, 0), o + .0005)
         lipof = {}
         for e in me.edges:
             a, b = e.vertices
