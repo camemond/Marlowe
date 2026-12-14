@@ -3,6 +3,7 @@
 # python3 -I body_clip.py <models dir> <story parts blend with the body>   env FIX=<out blend>: push clipping points in and save
 import bpy,sys,math,os
 MARG=float(os.environ.get('MARG',1.5))/1000  # how close to the cloth counts as touching
+ARMX=float(os.environ.get('ARMX',.27))  # past this the arm is pushed ring by ring; inside it (armpit, shoulder root, deep in every sleeve) point by point
 from mathutils import Vector as V
 from mathutils.bvhtree import BVHTree
 MD,SP=sys.argv[-2:]
@@ -53,6 +54,14 @@ for p in rest:
 def ev(o):
     dg=bpy.context.evaluated_depsgraph_get();oe=o.evaluated_get(dg);me=oe.to_mesh()
     vs=[o.matrix_world@v.co for v in me.vertices];fs=[tuple(p.vertices) for p in me.polygons];oe.to_mesh_clear();return vs,fs
+# Cam's arm set (14 Dec, as ARMSET in 3d-test/template.html): upper arms ARMANG degrees out, shoulders ARMW m wider a side
+from mathutils import Matrix
+ARMANG=float(os.environ.get('ARMANG',1));ARMW=float(os.environ.get('ARMW',.01))
+def armset():
+    for sd,sg in (('L',1),('R',-1)):
+        ps=RIG.pose.bones['shoulder.'+sd];M=ps.matrix.copy();M.translation.x+=sg*ARMW;ps.matrix=M;bpy.context.view_layer.update()
+        pu=RIG.pose.bones['upper_arm.'+sd];M=pu.matrix.copy();h=M.translation.copy()
+        pu.matrix=Matrix.Translation(h)@Matrix.Rotation(math.radians(-sg*ARMANG),4,'Y')@Matrix.Translation(-h)@M;bpy.context.view_layer.update()
 res={};DEF={}  # DEF[(key name, point)] = how far in (fraction of its distance from the bone line)
 KB=head.data.shape_keys.key_blocks if head.data.shape_keys else None
 def keyfor(T):
@@ -66,7 +75,7 @@ for act,frames in [('Relaxed',[1]),('Walk',range(1,28,3)),('Jog',range(1,20,3))]
     try:RIG.animation_data.action_slot=a.slots[0]
     except Exception:pass
     for f in frames:
-        sc.frame_set(f);S=segs()
+        sc.frame_set(f);armset();S=segs()
         for T in tops:
             kn=keyfor(T);setkey(kn);hv,_=ev(head)
             v,fs=ev(T);b=BVHTree.FromPolygons(v,fs);n=0;mx=0
@@ -77,7 +86,7 @@ for act,frames in [('Relaxed',[1]),('Walk',range(1,28,3)),('Jog',range(1,20,3))]
                 if L<1e-6:continue
                 h=b.ray_cast(c,dv.normalized(),L+.05)
                 # a hit closer than half the way out is the sleeve folding over the bone line at a bent elbow, not the skin poking out
-                over=0;arm=k and abs(rest[j].x)>.2
+                over=0;arm=k and abs(rest[j].x)>ARMX
                 if arm and .40<abs(rest[j].x)<.54:continue  # the elbow: a bent sleeve folds into the crook there, it isn't skin showing
                 # arms: only a hit well out along the ray counts; the sleeve's own folds (armpit gusset with the arm down, inside
                 # of a bent elbow) cross the arm and used to dig grooves (Cam: the dent)
@@ -98,10 +107,11 @@ if os.environ.get('FIX') and DEF:
     for pb in RIG.pose.bones:pb.matrix_basis.identity()
     sc.frame_set(1);mi=head.matrix_world.inverted()
     # arms (past |x| .2): push the whole ring round the arm's line, at most ARMCAP a pass, so the arm stays round (Cam: the dent)
-    ARMCAP=float(os.environ.get('ARMCAP',.06));RING={}
+    ARMCAP=float(os.environ.get('ARMCAP',.06));RING={};ARMMIN=float(os.environ.get('ARMMIN',.92))
+    NATR=[a.value for a in head.data.attributes['arm_nat'].data] if 'arm_nat' in head.data.attributes else None
     for (kn,i),fr in list(DEF.items()):
         j=TI.index(i);k,t=ASG[j]
-        if k and abs((head.matrix_world@head.data.vertices[i].co).x)>.2:
+        if k and abs((head.matrix_world@head.data.vertices[i].co).x)>ARMX:
             p=head.matrix_world@head.data.vertices[i].co;key=(kn,p.x>0,int(abs(p.x)/.02))
             RING[key]=max(RING.get(key,0),min(fr,ARMCAP));del DEF[(kn,i)]
     for (kn,sd,b),fr in list(RING.items()):
@@ -110,8 +120,9 @@ if os.environ.get('FIX') and DEF:
         data=KB[kn].data if kn else KB[0].data
         for i in TI:
             p=head.matrix_world@data[i].co
-            if abs(p.x)<=.2 or (p.x>0)!=sd or int(abs(p.x)/.02)!=b:continue
-            ax=V((p.x,.01,1.41));data[i].co=mi@(ax+(p-ax)*(1-fr))
+            if abs(p.x)<=ARMX or (p.x>0)!=sd or int(abs(p.x)/.02)!=b:continue
+            ax=V((p.x,.01,1.41));r=(p-ax).length;nat=NATR[i] if NATR else 0
+            rn=max(r*(1-fr),nat*ARMMIN) if nat else r*(1-fr);data[i].co=mi@(ax+(p-ax)*(rn/max(r,1e-6)))
             if not kn:head.data.vertices[i].co=data[i].co
     for (kn,i),fr in DEF.items():
         j=TI.index(i);k,t=ASG[j];a_,b_=R[k];c=a_.lerp(b_,t)

@@ -25,10 +25,10 @@ const COL={skin:SK,torso_skin:SK,lip:mixc(SK,'#2e1814',.7),brow:shc(HAIR,.68),je
 const SHIRTS=[['tee','Graphic tee'],['plain','Plain tee'],['longsleeve','Long sleeve'],['collared','Collared shirt'],['flannel','Flannel'],['track','Track jacket'],['hooded','Hoodie'],
   ['bomber','Bomber'],['leather','Leather jacket'],['varsity','Varsity jacket'],['puffer','Puffer'],['denim','Denim jacket'],['hawaii','Hawaiian shirt']];
 $('shirtSel').innerHTML=SHIRTS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
-const ST={shirt:'hawaii',show:'solid',look:'normal',heavy:true,pose:'Relaxed',play:true,ang:0,dist:0};
+const ST={shirt:'hawaii',show:'solid',look:'normal',heavy:true,pose:'Relaxed',play:true,ang:1,dist:1};  /* the game's arm set (ARMSET in 3d-test/template.html), Cam 14 Dec */
 try{const a=JSON.parse(localStorage.getItem('manny-arms')||'{}');if(typeof a.ang==='number')ST.ang=a.ang;if(typeof a.dist==='number')ST.dist=a.dist;}catch(e){}
 $('shirtSel').value=ST.shirt;
-let model,mixer,ACT={},cur,torsoMats=[],all=[],body=[],TOPS={},ARM={};
+let model,mixer,ACT={},cur,torsoMats=[],all=[],body=[],TOPS={},ARM={},SHO={};
 function fit(){const w=view.clientWidth,h=view.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
 new ResizeObserver(fit).observe(view);fit();
 const bin=atob(GLB),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
@@ -39,7 +39,7 @@ new GLTFLoader().parse(buf.buffer,'',g=>{
     for(const m of [].concat(o.material)){m.roughness=1;m.metalness=0;const n=m.name.split('.')[0];if(COL[n])m.color.set(COL[n]);if(n==='torso_skin'){torsoMats.push(m);body.push(o);}}
     const t=o.name.match(/^Top_([a-z]+)/);if(t)(TOPS[t[1]]=TOPS[t[1]]||[]).push(o);if(o.name.startsWith('Skin_'))o.visible=false;});
   mixer=new THREE.AnimationMixer(model);for(const c of g.animations)ACT[c.name]=mixer.clipAction(c);
-  for(const sd of ['L','R'])ARM[sd]=model.getObjectByName('upper_arm'+sd)||model.getObjectByName('upper_arm.'+sd);
+  for(const sd of ['L','R']){ARM[sd]=model.getObjectByName('upper_arm'+sd)||model.getObjectByName('upper_arm.'+sd);SHO[sd]=model.getObjectByName('shoulder'+sd)||model.getObjectByName('shoulder.'+sd);}
   apply();setPose('Relaxed');$('load').remove();
 },e=>{$('load').textContent='Could not load the model: '+e;});
 function apply(){if(!model)return;
@@ -67,20 +67,25 @@ addEventListener('keydown',e=>{if(['INPUT','SELECT'].includes(e.target.tagName))
   if(k==='s'){ST.show=ST.show==='off'?'solid':'off';$('showSel').value=ST.show;apply();}if(k===' '){e.preventDefault();ST.play=!ST.play;apply();}});
 const clock=new THREE.Clock();
 /* arm angle and distance (14 Dec, Cam: "push the arms away from the body ... let me tweak the arm angle and the distance myself"):
-   laid over whatever pose is playing. Angle turns each upper arm out round the body's forward axis at the shoulder; distance
-   slides the whole arm straight out sideways. three's mixer only writes a bone when its animated value changes, so the
+   laid over whatever pose is playing. Angle turns each upper arm out round the body's forward axis at the shoulder. Shoulder
+   width (Cam: "When I say distance from body I mean more like shoulder width") slides each shoulder bone straight out, so the
+   shoulder, the top of the shirt and the arm all move out together. three's mixer only writes a bone when its animated value changes, so the
    tweak is undone (BASE) before each mixer update and laid on again after it; otherwise it would add up frame after frame. */
 const BASE={};
-function armUndo(){for(const [sd,b] of Object.entries(ARM)){const o=BASE[sd];if(b&&o){b.quaternion.copy(o.q);b.position.copy(o.p);}}}
-function armSave(){for(const [sd,b] of Object.entries(ARM))if(b)BASE[sd]={q:b.quaternion.clone(),p:b.position.clone()};}
+const BONES=()=>[...Object.entries(ARM).map(([k,b])=>['a'+k,b]),...Object.entries(SHO).map(([k,b])=>['s'+k,b])];
+function armUndo(){for(const [k,b] of BONES()){const o=BASE[k];if(b&&o){b.quaternion.copy(o.q);b.position.copy(o.p);}}}
+function armSave(){for(const [k,b] of BONES())if(b)BASE[k]={q:b.quaternion.clone(),p:b.position.clone()};}
 const _q=new THREE.Quaternion(),_qp=new THREE.Quaternion(),_r=new THREE.Quaternion(),_v=new THREE.Vector3(),FWD=new THREE.Vector3(0,0,1);
-function armTweak(){for(const [sd,b] of Object.entries(ARM)){if(!b)continue;const sg=sd==='L'?1:-1;b.parent.updateWorldMatrix(true,false);
+function armTweak(){
+  for(const [sd,b] of Object.entries(SHO)){if(!b||!ST.dist)continue;const sg=sd==='L'?1:-1;b.parent.updateWorldMatrix(true,false);
+    const m=new THREE.Matrix3().setFromMatrix4(b.parent.matrixWorld).invert();_v.set(sg*ST.dist/100,0,0).applyMatrix3(m);b.position.add(_v);}
+  for(const [sd,b] of Object.entries(ARM)){if(!b)continue;const sg=sd==='L'?1:-1;b.parent.updateWorldMatrix(true,false);
   b.parent.getWorldQuaternion(_qp);_q.copy(_qp).multiply(b.quaternion);_r.setFromAxisAngle(FWD,sg*ST.ang*Math.PI/180);_q.premultiply(_r);b.quaternion.copy(_qp.invert().multiply(_q));
-  if(ST.dist){const m=new THREE.Matrix3().setFromMatrix4(b.parent.matrixWorld).invert();_v.set(sg*ST.dist/100,0,0).applyMatrix3(m);b.position.add(_v);}}}
-function armUI(){$('angVal').textContent=(ST.ang>0?'+':'')+ST.ang+'°';$('distVal').textContent=ST.dist.toFixed(1)+' cm';$('ang').value=ST.ang;$('dist').value=ST.dist;
-  $('armNote').textContent=`Arm angle ${(ST.ang>0?'+':'')+ST.ang}°, distance ${ST.dist.toFixed(1)} cm`;try{localStorage.setItem('manny-arms',JSON.stringify({ang:ST.ang,dist:ST.dist}));}catch(e){}}
+}}
+function armUI(){$('angVal').textContent=(ST.ang>0?'+':'')+ST.ang+'°';$('distVal').textContent='+'+ST.dist.toFixed(1)+' cm a side';$('ang').value=ST.ang;$('dist').value=ST.dist;
+  $('armNote').textContent=`Arm angle ${(ST.ang>0?'+':'')+ST.ang}°, shoulder width +${ST.dist.toFixed(1)} cm a side`;try{localStorage.setItem('manny-arms',JSON.stringify({ang:ST.ang,dist:ST.dist}));}catch(e){}}
 $('ang').oninput=e=>{ST.ang=+e.target.value;armUI();};$('dist').oninput=e=>{ST.dist=+e.target.value;armUI();};
-$('armReset').onclick=()=>{ST.ang=0;ST.dist=0;armUI();};
+$('armReset').onclick=()=>{ST.ang=1;ST.dist=1;armUI();};  /* back to the game's values */
 $('armCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('armNote').textContent);$('armCopy').textContent='Copied';setTimeout(()=>$('armCopy').textContent='Copy',1200);}catch(e){}};
 armUI();
 R.setAnimationLoop(()=>{const dt=clock.getDelta();if(mixer){armUndo();mixer.update(ST.play?dt:0);armSave();armTweak();}ctl.update();R.render(scene,cam);});

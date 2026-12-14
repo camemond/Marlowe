@@ -41,7 +41,7 @@ def origin(p):
     a=abs(p.x)
     if a>.13 and abs(p.z-AZ)<.09 or a>.2:return V((math.copysign(min(max(a,.13),XW),p.x),AY,AZ))
     return V((0,.005,min(max(p.z,1.0),1.44)))
-EDGE=E('EDGE',45)/1000;X0=E('X0',.115);X1=E('X1',.31);Z0=E('Z0',1.40)
+EDGE=E('EDGE',45)/1000;X0=E('X0',.115);X1=E('X1',.33);Z0=E('Z0',1.39)
 KB=me.shape_keys.key_blocks if me.shape_keys else None
 cov={}
 for v in me.vertices:
@@ -61,11 +61,30 @@ for v in me.vertices:
         if not ok:break
     cov[v.index]=ok
 bm=bmesh.new();bm.from_mesh(me)
-dead=[f for f in bm.faces if all(cov.get(v.index,False) for v in f.verts)]
+# a face goes when all its points are covered, or (zone cut) when its centre lies in the zone: faces straddling the zone's edge
+# left skin poking out right at the edge of the hole (browser pick, 14 Dec)
+def _inzone(c):return X0<abs(c.x)<X1 and c.z>Z0
+dead=[f for f in bm.faces if all(cov.get(v.index,False) for v in f.verts) or (os.environ.get('ZONE','1')=='1' and _inzone(head.matrix_world@f.calc_center_median()) and all(ta.data[v.index].value for v in f.verts))]
 print('covered points',sum(cov.values()),'faces cut',len(dead))
 bmesh.ops.delete(bm,geom=dead,context='FACES_ONLY')
 loose=[v for v in bm.verts if not v.link_faces];bmesh.ops.delete(bm,geom=loose,context='VERTS')
 bm.to_mesh(me);bm.free()
+# tuck the hole's rim under (14 Dec): the long faces left round the hole stretch past the zone and their points poked through
+# the shirts in the browser. Rim points go RIM in toward their bone line, their neighbours half that, in the basis and every key.
+RIM=E('RIM',9)/1000
+ta=me.attributes['torso']  # the old handle points at freed memory after to_mesh (segfault)
+bm=bmesh.new();bm.from_mesh(me);bm.verts.ensure_lookup_table();tl=bm.verts.layers.bool.get('torso')
+rim={v.index for v in bm.verts if v.is_boundary and v[tl] and v.co.z<1.475 and abs(v.co.x)<.69 and X0-.04<abs(v.co.x)<X1+.05}
+nb={e.other_vert(v).index for i in rim for v in [bm.verts[i]] for e in v.link_edges}-rim
+bm.free()
+mw=head.matrix_world;mi=mw.inverted()
+blocks=list(me.shape_keys.key_blocks) if me.shape_keys else []
+for idx,amt in [(i,RIM) for i in rim]+[(i,RIM*.5) for i in nb if ta.data[i].value]:
+    for data in [kb.data for kb in blocks] or [me.vertices]:
+        p=mw@data[idx].co;o=origin(p);d=p-o;L=d.length
+        if L>amt+.005:data[idx].co=mi@(o+d*((L-amt)/L))
+    if blocks:me.vertices[idx].co=blocks[0].data[idx].co
+print('rim points tucked',len(rim),'neighbours',len(nb))
 TI=[i for i,a in enumerate(me.attributes['torso'].data) if a.value]
 print('BODY tris now',sum(len(p.vertices)-2 for p in me.polygons if all(me.attributes['torso'].data[i].value for i in p.vertices)))
 for o in ex:bpy.data.objects.remove(o)

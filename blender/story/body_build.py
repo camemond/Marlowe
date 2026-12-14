@@ -39,7 +39,7 @@ THW=[.21,.21,.22,.23,.23,.23,.22,.17]     # half width
 TF=[-.15,-.15,-.15,-.15,-.15,-.15,-.14,-.10]  # front (y)
 TBK=[.15,.15,.15,.15,.15,.15,.14,.11]   # back (y)
 AX=[.10,.16,.22,.28,.34,.38,.42,.47,.52,.57,.62,.66,.69,.72]
-AR=[.058,.054,.050,.047,.045,.043,.042,.040,.038,.035,.031,.027,.024,.023]  # v3 (14 Dec, Cam: "leave the upper arm normal"): a plain arm, tapering evenly
+AR=[.058,.056,.053,.050,.047,.045,.043,.041,.038,.035,.031,.027,.024,.023]  # v4 (14 Dec, Cam: "change the width of Manny's upper arm to remove the dent entirely"): fuller upper arm running straight on from the shoulder, tapering evenly
 def smin(a,b,k):h=np.clip(.5+.5*(b-a)/k,0,1);return b*(1-h)+a*h-k*h*(1-h)
 x=np.arange(-.74,.74+1e-9,RES);y=np.arange(-.17,.17+1e-9,RES);z=np.arange(.96,1.52+1e-9,RES)
 X,Y,Z=np.meshgrid(x,y,z,indexing='ij')
@@ -80,7 +80,7 @@ EG=[('w','c'),('c','n0'),('n0','n1')]
 SR={'w':(.15,.11),'b':(.15,.11),'c':(.17,.11),'n0':(.08,.06),'n1':(.05,.05)}
 for s_ in (1,-1):
     pre='L' if s_>0 else 'R'
-    for k,(xx,rr) in enumerate([(.12,.058),(.26,.047),(.38,.042),(.47,.040),(.76,.022)]):
+    for k,(xx,rr) in enumerate([(.12,.058),(.26,.051),(.38,.045),(.47,.041),(.76,.022)]):
         SK.append((pre+str(k),(s_*xx,AY,AZ)));SR[pre+str(k)]=(rr,rr)
         EG.append(('n0' if k==0 else pre+str(k-1),pre+str(k)))
 nm=[k for k,_ in SK];me=bpy.data.meshes.new('Body');me.from_pydata([p for _,p in SK],[(nm.index(a_),nm.index(b_)) for a_,b_ in EG],[]);me.update()
@@ -152,7 +152,7 @@ def fit_to(bvhs,gap=GAP,rounds=4):
     pull();return roundarms(P)
 # arms stay round (14 Dec, Cam: the dent): past the shoulder each ring of the arm is scaled as a whole round the arm's line,
 # by the smallest amount any of its points needed, never below ARMMIN of the plain arm; per-point pulls dug grooves.
-ARMMIN=E('ARMMIN',.82)
+ARMMIN=E('ARMMIN',.92)
 def armpt(i):
     p=P0[i];return abs(p.x)>.16 and not FIXED[i]
 def roundarms(P):
@@ -161,7 +161,9 @@ def roundarms(P):
         if not armpt(i):continue
         p0=P0[i];ax=V((p0.x,AY,AZ));r0=(p0-ax).length;r=(P[i]-ax).length
         if r0<1e-6:continue
-        k=(p0.x>0,int(abs(p0.x)/.02));bins[k]=min(bins.get(k,1.),r/r0)
+        k=(p0.x>0,int(abs(p0.x)/.02));bins.setdefault(k,[]).append(r/r0)
+    # a ring takes its 25th percentile, not its tightest point: one sleeve seam close to the arm used to shrink the whole ring
+    bins={k:sorted(v)[len(v)//4] for k,v in bins.items()}
     sm={}
     for (sd,b),v in bins.items():  # smooth along the arm so the taper stays even
         nb=[bins.get((sd,b+d)) for d in (-2,-1,1,2)];nb=[x for x in nb if x is not None]
@@ -171,7 +173,9 @@ def roundarms(P):
         if not armpt(i):continue
         p0=P0[i];k=(p0.x>0,int(abs(p0.x)/.02))
         if k not in sm:continue
-        ax=V((p0.x,AY,AZ));q=ax+(p0-ax)*sm[k];w=min(1,max(0,(abs(p0.x)-.16)/.06));w=w*w*(3-2*w)
+        ax=V((p0.x,AY,AZ));r0=(p0-ax).length;rr=r0*sm[k];rf=(P[i]-ax).length
+        rr=max(min(rr,rf),rr-.004)  # a point the ring still leaves outside its own cloth goes in at most 4 mm
+        q=ax+(p0-ax)*(rr/max(r0,1e-6));w=min(1,max(0,(abs(p0.x)-.16)/.06));w=w*w*(3-2*w)
         Q[i]=P[i].lerp(q,w)
     return Q
 TOPN=[o.name for o in tops]
@@ -222,6 +226,9 @@ for vi,v in enumerate(me.vertices):
 bo.modifiers.new('Armature','ARMATURE').object=rig
 for p in me.polygons:p.use_smooth=True
 skin=[m for m in head.data.materials if m and m.name.startswith('skin')][0];me.materials.append(skin)
+nr=me.attributes.new('arm_nat','FLOAT','POINT')  # plain arm radius (0 off the arm): body_clip.py never pushes an arm ring below ARMMIN of it
+for i in range(len(me.vertices)):
+    p0=P0[i];nr.data[i].value=(p0-V((p0.x,AY,AZ))).length if armpt(i) else 0.
 at=me.attributes.new('torso','BOOLEAN','POINT')
 for i in range(len(me.vertices)):at.data[i].value=True
 print('BODY tris',sum(len(p.vertices)-2 for p in me.polygons),'verts',len(me.vertices))

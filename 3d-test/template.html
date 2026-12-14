@@ -1134,6 +1134,23 @@ function enemyAct(i,a){const e=ENEMIES[i];if(!e)return false;
       e.pick={name:`${d.name} (level ${d.lv})`,ex:d.ex,enemy:i,t,x1:x,y1:y,x2:x,y2:y,box:new THREE.Box3()};PICK.push(e.pick);
       ENEMIES[i]=e;});}
 })();
+/* Arm set (14 Dec 2026, Cam, from the torso viewer's sliders: "arm angle to +1 degree and the arm distance from body to 1cm";
+   then "When I say distance from body I mean more like shoulder width"): laid over every pose of the player and the townsfolk
+   (same rig). Each upper arm turns ARMSET.ang degrees out round the character's forward axis; each shoulder bone slides
+   ARMSET.width metres straight out, so shoulders, shirt and arm widen together. three's mixer only writes a bone when its
+   animated value changes, so the tweak is undone before each mixer update (armPre) and laid on again after it (armPost). */
+const ARMSET={ang:1,width:.01};
+const _aq=new THREE.Quaternion(),_aqp=new THREE.Quaternion(),_ar=new THREE.Quaternion(),_av=new THREE.Vector3(),_af=new THREE.Vector3(),_ax=new THREE.Vector3(),_rq=new THREE.Quaternion(),_am=new THREE.Matrix3();
+function armBones(root){if(root.userData.armB)return root.userData.armB;const B=[];
+  for(const sd of ['L','R']){const s=root.getObjectByName('shoulder'+sd),u=root.getObjectByName('upper_arm'+sd);if(s&&u)B.push({sd,s,u,sg:sd==='L'?1:-1});}
+  return root.userData.armB=B;}
+function armPre(root){if(!root)return;for(const b of armBones(root))if(b.base){b.s.position.copy(b.base.sp);b.u.quaternion.copy(b.base.uq);}}
+function armPost(root){if(!root)return;const B=armBones(root);if(!B.length)return;root.updateWorldMatrix(true,false);root.getWorldQuaternion(_rq);
+  _af.set(0,0,1).applyQuaternion(_rq);_ax.set(1,0,0).applyQuaternion(_rq);
+  for(const b of B){b.base={sp:b.s.position.clone(),uq:b.u.quaternion.clone()};
+    if(ARMSET.width){b.s.parent.updateWorldMatrix(true,false);_am.setFromMatrix4(b.s.parent.matrixWorld).invert();_av.copy(_ax).multiplyScalar(b.sg*ARMSET.width).applyMatrix3(_am);b.s.position.add(_av);}
+    if(ARMSET.ang){b.u.parent.updateWorldMatrix(true,false);b.u.parent.getWorldQuaternion(_aqp);_aq.copy(_aqp).multiply(b.u.quaternion);
+      _ar.setFromAxisAngle(_af,b.sg*ARMSET.ang*Math.PI/180);_aq.premultiply(_ar);b.u.quaternion.copy(_aqp.invert().multiply(_aq));}}}
 function enemiesFrame(dt,now){for(const e of ENEMIES){if(!e)continue;e.mx.update(dt);
   if(!e.dead){const busy=e.cur===e.A.Attack||e.cur===e.A.Hit;
     if(e.to){const k=Math.min(1,(now-e.t0)/e.dur),b=ePos(e.to[0],e.to[1]);e.o.position.lerpVectors(e.from,b,k);if(k>=1){e.x=e.to[0];e.y=e.to[1];e.to=null;}}
@@ -1589,7 +1606,8 @@ function frame(){
       if(k>=1&&!player.path.length)player.moving=false;
     }
     let dr=player.face-model.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));model.rotation.y+=dr*Math.min(1,dt*14);
-    mixer.update(dt);for(const m of NPCMIX)m.update(dt);enemiesFrame(dt,now);skFrame(dt,now);heldFrame();ftFrame(dt,now);
+    armPre(model);for(const m of NPCMIX)armPre(m.getRoot());
+    mixer.update(dt);for(const m of NPCMIX)m.update(dt);armPost(model);for(const m of NPCMIX)armPost(m.getRoot());enemiesFrame(dt,now);skFrame(dt,now);heldFrame();ftFrame(dt,now);
     cam.yaw+=((hold.rr?1:0)-(hold.rl?1:0))*dt*1.9;cam.pitch=THREE.MathUtils.clamp(cam.pitch+((hold.tu?1:0)-(hold.td?1:0))*dt*1.1,.3,1.35);
     cam.dist=THREE.MathUtils.clamp(cam.dist*(1+((hold.zo?1:0)-(hold.zi?1:0))*dt*1.2),5,30);
     cam.ty.lerp(model.position.clone().add(new THREE.Vector3(0,1.0,0)),Math.min(1,dt*8));
