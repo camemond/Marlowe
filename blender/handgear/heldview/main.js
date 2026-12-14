@@ -45,7 +45,7 @@ let n=0;const load=(k,b64)=>new Promise(res=>{const buf=Uint8Array.from(atob(b64
   root.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.side=THREE.DoubleSide;o.frustumCulled=false;const c=COL[o.material.name.split('.')[0]];if(c)o.material.color.set(c);}});
   const arm=[];for(const sd of ['L','R']){const s=root.getObjectByName('shoulder'+sd),u=root.getObjectByName('upper_arm'+sd);if(s&&u)arm.push({s,u,sg:sd==='L'?1:-1});}
   M[k]={root,clips,arm,mx:new THREE.AnimationMixer(root)};res();});});
-Promise.all([load('new',GLB_NEW),load('old',GLB_OLD)]).then(()=>{apply();view('hand');document.getElementById('load').remove();window.ready=true;
+Promise.all([load('new',GLB_NEW),load('old',GLB_OLD)].concat(typeof GLB_ALT!=='undefined'?[load('alt',GLB_ALT)]:[])).then(()=>{apply();view('hand');document.getElementById('load').remove();window.ready=true;
   let last=performance.now();r.setAnimationLoop(t=>{let dt=Math.min(.05,(t-last)/1000);last=t;if(slow)dt*=.25;if(window.__freeze)dt=0;
     for(const k in M){const m=M[k];armPre(m);m.mx.update(dt);armPost(m);}
     if(VK==='hand'){const m=M[VER];const d=ITEMS.find(i=>i[0]===item);const b=m.root.getObjectByName(d[2]==='L'?'handL':'handR');b.getWorldPosition(HV);
