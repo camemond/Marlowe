@@ -77,11 +77,15 @@ for act,frames in [('Relaxed',[1]),('Walk',range(1,28,3)),('Jog',range(1,20,3))]
                 if L<1e-6:continue
                 h=b.ray_cast(c,dv.normalized(),L+.05)
                 # a hit closer than half the way out is the sleeve folding over the bone line at a bent elbow, not the skin poking out
-                over=0
-                if h[0] is not None and .5*L<h[3]<L+MARG:over=L+MARG-h[3]
+                over=0;arm=k and abs(rest[j].x)>.2
+                if arm and .40<abs(rest[j].x)<.54:continue  # the elbow: a bent sleeve folds into the crook there, it isn't skin showing
+                # arms: only a hit well out along the ray counts; the sleeve's own folds (armpit gusset with the arm down, inside
+                # of a bent elbow) cross the arm and used to dig grooves (Cam: the dent)
+                if h[0] is not None and (.6 if arm else .5)*L<h[3]<L+MARG:over=L+MARG-h[3]
                 # nearest cloth: outside it (or within MARG) is a poke even where the ray from the bone runs along the cloth
-                q,nn,_,dd=b.find_nearest(p,.02)
-                if q is not None and nn.dot(dv.normalized())>.2 and (p-q).dot(nn)>-MARG:
+                q,nn,_,dd=b.find_nearest(p,.02) if not arm else (None,None,None,None)
+                # (q-c) under half the way out is again a sleeve folding over the bone line at a bent elbow
+                if q is not None and nn.dot(dv.normalized())>.2 and (q-c).length>.5*L and (p-q).dot(nn)>-MARG:
                     cs=max(.3,abs(dv.normalized().dot(nn)));over=max(over,((p-q).dot(nn)+MARG)/cs)
                 if over>0:
                     n+=1;mx=max(mx,over);DEF[(kn,i)]=max(DEF.get((kn,i),0),over/L)
@@ -93,6 +97,22 @@ if os.environ.get('FIX') and DEF:
     RIG.animation_data.action=None
     for pb in RIG.pose.bones:pb.matrix_basis.identity()
     sc.frame_set(1);mi=head.matrix_world.inverted()
+    # arms (past |x| .2): push the whole ring round the arm's line, at most ARMCAP a pass, so the arm stays round (Cam: the dent)
+    ARMCAP=float(os.environ.get('ARMCAP',.06));RING={}
+    for (kn,i),fr in list(DEF.items()):
+        j=TI.index(i);k,t=ASG[j]
+        if k and abs((head.matrix_world@head.data.vertices[i].co).x)>.2:
+            p=head.matrix_world@head.data.vertices[i].co;key=(kn,p.x>0,int(abs(p.x)/.02))
+            RING[key]=max(RING.get(key,0),min(fr,ARMCAP));del DEF[(kn,i)]
+    for (kn,sd,b),fr in list(RING.items()):
+        for d in (-1,1):RING[(kn,sd,b+d)]=max(RING.get((kn,sd,b+d),0),fr*.5)
+    for (kn,sd,b),fr in RING.items():
+        data=KB[kn].data if kn else KB[0].data
+        for i in TI:
+            p=head.matrix_world@data[i].co
+            if abs(p.x)<=.2 or (p.x>0)!=sd or int(abs(p.x)/.02)!=b:continue
+            ax=V((p.x,.01,1.41));data[i].co=mi@(ax+(p-ax)*(1-fr))
+            if not kn:head.data.vertices[i].co=data[i].co
     for (kn,i),fr in DEF.items():
         j=TI.index(i);k,t=ASG[j];a_,b_=R[k];c=a_.lerp(b_,t)
         data=KB[kn].data if kn else (KB[0].data if KB else head.data.vertices)

@@ -39,7 +39,7 @@ THW=[.21,.21,.22,.23,.23,.23,.22,.17]     # half width
 TF=[-.15,-.15,-.15,-.15,-.15,-.15,-.14,-.10]  # front (y)
 TBK=[.15,.15,.15,.15,.15,.15,.14,.11]   # back (y)
 AX=[.10,.16,.22,.28,.34,.38,.42,.47,.52,.57,.62,.66,.69,.72]
-AR=[.08,.078,.076,.075,.073,.052,.044,.039,.038,.036,.031,.027,.024,.023]
+AR=[.058,.054,.050,.047,.045,.043,.042,.040,.038,.035,.031,.027,.024,.023]  # v3 (14 Dec, Cam: "leave the upper arm normal"): a plain arm, tapering evenly
 def smin(a,b,k):h=np.clip(.5+.5*(b-a)/k,0,1);return b*(1-h)+a*h-k*h*(1-h)
 x=np.arange(-.74,.74+1e-9,RES);y=np.arange(-.17,.17+1e-9,RES);z=np.arange(.96,1.52+1e-9,RES)
 X,Y,Z=np.meshgrid(x,y,z,indexing='ij')
@@ -80,7 +80,7 @@ EG=[('w','c'),('c','n0'),('n0','n1')]
 SR={'w':(.15,.11),'b':(.15,.11),'c':(.17,.11),'n0':(.08,.06),'n1':(.05,.05)}
 for s_ in (1,-1):
     pre='L' if s_>0 else 'R'
-    for k,(xx,rr) in enumerate([(.12,.06),(.26,.054),(.47,.04),(.76,.022)]):
+    for k,(xx,rr) in enumerate([(.12,.058),(.26,.047),(.38,.042),(.47,.040),(.76,.022)]):
         SK.append((pre+str(k),(s_*xx,AY,AZ)));SR[pre+str(k)]=(rr,rr)
         EG.append(('n0' if k==0 else pre+str(k-1),pre+str(k)))
 nm=[k for k,_ in SK];me=bpy.data.meshes.new('Body');me.from_pydata([p for _,p in SK],[(nm.index(a_),nm.index(b_)) for a_,b_ in EG],[]);me.update()
@@ -149,7 +149,31 @@ def fit_to(bvhs,gap=GAP,rounds=4):
             if FIXED[i] or not NB[i]:continue
             c=sum((P[j] for j in NB[i]),V())/len(NB[i]);Q[i]=P[i].lerp(c,.35)
         P=Q
-    pull();return P
+    pull();return roundarms(P)
+# arms stay round (14 Dec, Cam: the dent): past the shoulder each ring of the arm is scaled as a whole round the arm's line,
+# by the smallest amount any of its points needed, never below ARMMIN of the plain arm; per-point pulls dug grooves.
+ARMMIN=E('ARMMIN',.82)
+def armpt(i):
+    p=P0[i];return abs(p.x)>.16 and not FIXED[i]
+def roundarms(P):
+    bins={}
+    for i in range(len(P)):
+        if not armpt(i):continue
+        p0=P0[i];ax=V((p0.x,AY,AZ));r0=(p0-ax).length;r=(P[i]-ax).length
+        if r0<1e-6:continue
+        k=(p0.x>0,int(abs(p0.x)/.02));bins[k]=min(bins.get(k,1.),r/r0)
+    sm={}
+    for (sd,b),v in bins.items():  # smooth along the arm so the taper stays even
+        nb=[bins.get((sd,b+d)) for d in (-2,-1,1,2)];nb=[x for x in nb if x is not None]
+        sm[(sd,b)]=max(ARMMIN,min(v,(v*2+sum(nb))/(2+len(nb))))
+    Q=list(P)
+    for i in range(len(P)):
+        if not armpt(i):continue
+        p0=P0[i];k=(p0.x>0,int(abs(p0.x)/.02))
+        if k not in sm:continue
+        ax=V((p0.x,AY,AZ));q=ax+(p0-ax)*sm[k];w=min(1,max(0,(abs(p0.x)-.16)/.06));w=w*w*(3-2*w)
+        Q[i]=P[i].lerp(q,w)
+    return Q
 TOPN=[o.name for o in tops]
 BASE=fit_to(TB)
 for v,p in zip(me.vertices,BASE):v.co=p
