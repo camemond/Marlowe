@@ -142,7 +142,9 @@ SRC = {
     "Marlowe player moto helmet.blend": ["Motorcycle_helmet"],
     "Marlowe player armor tiers.blend": [f"{t}_{p}" for t in ("Cardboard", "Tin", "Aluminium", "Steel")
                                          for p in ("plate_carrier", "leg_guards", "plated_helmet") if not (t == "Cardboard" and p == "plated_helmet")],
-    "Marlowe player pants.blend": ["Pants_cargo", "Pants_ripstop", "Pants_dk", "Pants_padded"],
+    "Marlowe player pants.blend": ["Pants_ripstop", "Pants_dk", "Pants_padded"],
+    # 14 Dec 2026, Cam picked the field cargo (design A) at the lower triangle count: Marksmanship Cargo pants on the new base
+    "Marlowe player marksman cargo.blend": ["Pants_cargo"],
     "Marlowe player canvas jacket.blend": ["Top_canvas_jacket"],
     "Marlowe player gaiter and gloves.blend": ["Neck_gaiter", "Gloves_marksman"],
     "Marlowe player vests.blend": ["Vest_leather"],
