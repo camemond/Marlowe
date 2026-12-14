@@ -87,7 +87,15 @@ with bpy.data.libraries.load(MD + '/Marlowe player story parts.blend', link=Fals
 Hd = d.objects[0]; sc.collection.objects.link(Hd)
 TA = Hd.data.attributes['torso']
 tor = {i for i, a in enumerate(TA.data) if a.value}
-wh = copy_part(H, lambda f: abs(f.calc_center_median().x) < XK, 'Held_wraps')
+wh = copy_part(H, lambda f: abs(f.calc_center_median().x) < XK + .03, 'Held_wraps')
+# clean straight edge at the knuckles: cut the hand copy at |x| = XK (bisect keeps the weights) instead of dropping whole faces,
+# which left a zigzag edge with skin showing in the notches (Cam: "Hand wraps are clipping")
+_b2 = bmesh.new(); _b2.from_mesh(wh.data)
+for sg in (1, -1):
+    g = [e for e in _b2.verts[:] + _b2.edges[:] + _b2.faces[:]]
+    bmesh.ops.bisect_plane(_b2, geom=g, plane_co=(sg * XK, 0, 0), plane_no=(sg, 0, 0), clear_outer=True)
+bmesh.ops.delete(_b2, geom=[v for v in _b2.verts if not v.link_faces], context='VERTS')
+_b2.to_mesh(wh.data); _b2.free()
 ww = copy_part(Hd, lambda f: all(v.index in tor for v in f.verts) and .655 < abs(f.calc_center_median().x) < .703, 'wrist')
 bpy.data.objects.remove(Hd)
 for o in (wh, ww):
@@ -97,7 +105,15 @@ for o in (wh, ww):
 bpy.ops.object.select_all(action='DESELECT'); wh.select_set(True); ww.select_set(True); bpy.context.view_layer.objects.active = wh; bpy.ops.object.join()
 W = wh; me = W.data
 bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.0015); bm.normal_update()
+# turned-in edge: every open edge gets a lip folding back down to the skin, so no gap shows between the wrap and the hand
+bd = [e for e in bm.edges if e.is_boundary]
+base = {v: v.co.copy() for e in bd for v in e.verts}
 for v in bm.verts: v.co += v.normal * OFF
+dl = bm.verts.layers.deform.verify(); nv = {}
+for v, c in base.items():
+    w = bm.verts.new(c - v.normal * .0004); w[dl] = v[dl]; nv[v] = w  # just under the skin
+for e in bd:
+    a, b = e.verts; f = bm.faces.new([a, b, nv[b], nv[a]])
 bm.to_mesh(me); bm.free()
 for a in list(me.attributes):
     if a.name not in ('position', 'sharp_face', 'material_index', '.edge_verts', '.corner_vert', '.corner_edge', '.select_vert', '.select_edge', '.select_poly') and not a.name.startswith('.') and a.domain != 'CORNER':
