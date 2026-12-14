@@ -142,7 +142,9 @@ SRC = {
     "Marlowe player moto helmet.blend": ["Motorcycle_helmet"],
     "Marlowe player armor tiers.blend": [f"{t}_{p}" for t in ("Cardboard", "Tin", "Aluminium", "Steel")
                                          for p in ("plate_carrier", "leg_guards", "plated_helmet") if not (t == "Cardboard" and p == "plated_helmet")],
-    "Marlowe player pants.blend": ["Pants_ripstop", "Pants_dk", "Pants_padded"],
+    "Marlowe player pants.blend": ["Pants_dk", "Pants_padded"],
+    # 14 Dec 2026, Cam approved: Ripstop utility pants = the base jeans unchanged with a grey ripstop texture and painted cargo pockets
+    "Marlowe player ripstop pants.blend": ["Pants_ripstop"],
     # 14 Dec 2026, Cam picked the field cargo (design A) at the lower triangle count: Marksmanship Cargo pants on the new base
     "Marlowe player marksman cargo.blend": ["Pants_cargo"],
     "Marlowe player canvas jacket.blend": ["Top_canvas_jacket"],
