@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Manny torso viewer</title>
-<meta name="claude:search" content="A 3D viewer of a low-poly game character in a Hawaiian shirt and jeans, for checking the skin torso under the shirt. Toggle the shirt on, off or see-through, tint the torso, show wireframe, switch between heavy and regular body, and play the stand, walk and jog animations. Orbit, zoom and jump to front, side, back and close-up views.">
+<meta name="claude:search" content="A 3D viewer of a low-poly game character, for checking the skin body under the clothes. Pick any of thirteen shirts, show it solid, see-through or hidden, switch between heavy and normal body, tint the body or show wireframe, and play the stand, walk and jog animations. Orbit, zoom and jump to front, side, back and close-up views.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#1c1d20;--panel:#232428;--ink:#ecebe6;--mute:#a3a39d;--acc:#2f9aad;--on:#e0703c}
@@ -15,8 +15,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Figtree,syste
 #hud{position:absolute;left:14px;top:12px;pointer-events:none}#hud h1{margin:0;font-size:22px;font-weight:800;line-height:1.1}#hud p{margin:2px 0 0;color:var(--mute);font-size:13px}</style>
 <main id="view"><div id="load">Loading Manny…</div><div id="hud"><h1>Manny: torso under the shirt</h1><p id="stats"></p></div></main>
 <style>aside{background:var(--panel);padding:16px;overflow:auto;display:flex;flex-direction:column;gap:16px;border-left:1px solid #34353a}
-@media (max-width:760px){aside{border-left:0;border-top:1px solid #34353a;max-height:44dvh;padding:12px;gap:10px}}
-h2{margin:0 0 6px;font-size:13px;color:var(--mute);font-weight:700}
+@media (max-width:760px){aside{border-left:0;border-top:1px solid #34353a;max-height:46dvh;padding:12px;gap:8px;display:grid;grid-template-columns:1fr 1fr}aside .tip{grid-column:1/-1}}
+label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mute);font-weight:700}
+select{font:inherit;font-size:16px;font-weight:700;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid #45464c;background:#2c2d32;color:var(--ink)}select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row select{flex:1 1 auto}.row button{flex:0 0 auto}
 .row{display:flex;flex-wrap:wrap;gap:6px}
 button{font:inherit;font-weight:700;font-size:14px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #45464c;background:#2c2d32;color:var(--ink);cursor:pointer;flex:1 1 auto}
 button:hover{background:#34353b}button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -25,9 +27,11 @@ button:disabled{opacity:.4;cursor:default}
 .big{font-size:16px;min-height:52px}
 .tip{color:var(--mute);font-size:13px;margin:0}</style>
 <aside>
-<section><h2>Shirt</h2><div class="row"><button class="big" data-k="shirt">Shirt</button><button id="ghost" data-k="ghost">See-through</button></div></section>
-<section><h2>Torso</h2><div class="row"><button data-k="tint">Tint torso</button><button data-k="wire">Wireframe</button><button data-k="heavy">Heavy body</button></div></section>
-<section><h2>Pose</h2><div class="row"><button data-pose="Relaxed">Stand</button><button data-pose="Walk">Walk</button><button data-pose="Jog">Jog</button><button id="play">Pause</button></div></section>
-<section><h2>View</h2><div class="row"><button data-view="front">Front</button><button data-view="three">3/4</button><button data-view="side">Side</button><button data-view="back">Back</button><button data-view="close">Close-up</button></div></section>
-<p class="tip">Drag to turn, scroll or pinch to zoom, right-drag to pan. Keys: S toggles the shirt, Space pauses. "Heavy body" off shows the regular player body; the torso itself doesn't change between the two, as in the game.</p>
+<label>Shirt<select id="shirtSel"></select></label>
+<label>Shirt display<select id="showSel"><option value="solid">Solid</option><option value="ghost">See-through</option><option value="off">Hidden</option></select></label>
+<label>Body type<select id="bodySel"><option value="heavy">Heavy (Manny)</option><option value="normal">Normal</option></select></label>
+<label>Body display<select id="lookSel"><option value="normal">Skin</option><option value="tint">Tint body</option><option value="wire">Wireframe</option><option value="both">Tint and wireframe</option></select></label>
+<label>Pose<span class="row"><select id="poseSel"><option value="Relaxed">Stand</option><option value="Walk">Walk</option><option value="Jog">Jog</option></select><button id="play">Pause</button></span></label>
+<label>View<select id="viewSel"><option value="three">3/4</option><option value="front">Front</option><option value="side">Side</option><option value="back">Back</option><option value="close">Close-up</option></select></label>
+<p class="tip">Drag to turn, scroll or pinch to zoom, right-drag to pan. S hides or shows the shirt, Space pauses. The body fits each shirt on its own: change the shirt and the body changes with it, as it will in the game.</p>
 </aside>

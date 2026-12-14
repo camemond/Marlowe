@@ -2,10 +2,15 @@
 # all shirts. Then let's start with 1" = upper arms; "keep the body low on triangles 200-600ish ... players will always wear clothes").
 # One closed-up skin piece: neck stub (inside the head's neck), shoulders, torso to the waist (inside the jeans) and both arms
 # to the wrists (inside the hands), replacing the old torso shell (torso_add.py) and the Head's flat neck flare.
-# Built as a signed distance field (torso rings + tapered arms + neck + shoulder bridges, smooth-unioned), marching cubes,
-# decimated to TRIS, cut open at the neck and wrists, then every point is pulled inside every top (rays from the skeleton) and
-# smoothed. Weights from the plain long sleeve (arms and torso) and the Head (neck).
-# python3 -I body_build.py <models dir> <out story parts blend>   env TRIS (decimate target) 540, GAP mm 7, RES mm 4
+# Built as a signed distance field (torso rings + tapered arms + neck + shoulder bridges, smooth-unioned), a skin-modifier
+# template projected onto it, decimated to TRIS and cut open at the neck and wrists. Weights from the plain long sleeve (arms and
+# torso) and the Head (neck).
+# v2 (13 Dec, Cam: "make the upper arms as big as possible without poking through. Also the torso should fit as close to the shirt
+# as possible because right now shirts look like they're floating above the torso"): the natural shape is now as big as the tee
+# (upper arms up to 55 mm), and the body is fitted per shirt: shape key Fit_<top> pulls every point to GAP inside that top only
+# (like the plate carriers' Fit_ keys; the page turns on the worn top's key). The basis fits inside every top and both jackets
+# (worn under the jackets and with no shirt). Shape key Heavy is Manny's belly field (the same one his shirt and jeans get).
+# python3 -I body_build.py <models dir> <out story parts blend>   env TRIS (decimate target) 540, GAP mm 4, RES mm 4
 import bpy,bmesh,sys,os,math,numpy as np
 from mathutils import Vector as V
 from mathutils.bvhtree import BVHTree
@@ -23,18 +28,18 @@ def grab(f,names):
 extra=grab(MD+'/Marlowe player canvas jacket.blend',['Top_canvas_jacket'])+grab(MD+'/Marlowe player padded jacket.blend',['Top_padded_jacket'])+grab(MD+'/Marlowe player hawaiian.blend',['Top_hawaii'])
 tops=[o for o in sc.objects if o.type=='MESH' and o.name.startswith('Top_')]
 TB=[BVHTree.FromPolygons([o.matrix_world@v.co for v in o.data.vertices],[tuple(p.vertices) for p in o.data.polygons]) for o in tops]
-GAP=E('GAP',7)/1000;RES=E('RES',4)/1000
+GAP=E('GAP',4)/1000;RES=E('RES',4)/1000
 AY,AZ=.01,1.41            # arm axis (T pose, along x)
 ZB,ZT=1.0,1.43           # torso bottom (inside the jeans) and top of the torso rings
 NZ_TOP=1.50              # neck stub top (cut later inside the head's neck)
 XW=.703                  # wrists (cut inside the hands)
 # ---- natural shape
 TZ=[ZB,1.06,1.12,1.20,1.28,1.34,1.40,ZT+.02]
-THW=[.142,.143,.144,.149,.153,.155,.152,.13]     # half width
-TF=[-.098,-.097,-.096,-.099,-.103,-.103,-.098,-.08]  # front (y)
-TBK=[.101,.101,.100,.101,.103,.103,.100,.085]   # back (y)
+THW=[.21,.21,.22,.23,.23,.23,.22,.17]     # half width
+TF=[-.15,-.15,-.15,-.15,-.15,-.15,-.14,-.10]  # front (y)
+TBK=[.15,.15,.15,.15,.15,.15,.14,.11]   # back (y)
 AX=[.10,.16,.22,.28,.34,.38,.42,.47,.52,.57,.62,.66,.69,.72]
-AR=[.044,.042,.038,.036,.036,.038,.039,.037,.037,.036,.031,.027,.024,.023]
+AR=[.08,.078,.076,.075,.073,.052,.044,.039,.038,.036,.031,.027,.024,.023]
 def smin(a,b,k):h=np.clip(.5+.5*(b-a)/k,0,1);return b*(1-h)+a*h-k*h*(1-h)
 x=np.arange(-.74,.74+1e-9,RES);y=np.arange(-.17,.17+1e-9,RES);z=np.arange(.96,1.52+1e-9,RES)
 X,Y,Z=np.meshgrid(x,y,z,indexing='ij')
@@ -56,7 +61,7 @@ def cap(p0,p1,rad):
     p0=np.array(p0);p1=np.array(p1);d=p1-p0;L2=d@d
     t=np.clip(((X-p0[0])*d[0]+(Y-p0[1])*d[1]+(Z-p0[2])*d[2])/L2,0,1)
     return np.sqrt((X-p0[0]-t*d[0])**2+(Y-p0[1]-t*d[1])**2+(Z-p0[2]-t*d[2])**2)-rad
-ds=np.minimum(cap((.03,.012,1.418),(.17,.012,1.414),.036),cap((-.03,.012,1.418),(-.17,.012,1.414),.036))
+ds=np.minimum(cap((.03,.012,1.418),(.17,.012,1.414),.05),cap((-.03,.012,1.418),(-.17,.012,1.414),.05))
 D=smin(dt,ds,.03);D=smin(D,da,.035);D=smin(D,dn,.02)
 D=np.maximum(D,np.abs(X)-XW-.02)
 # ---- clean low-poly topology: a skin-modifier template (spine, neck, shoulders, arms) with one subdivision, then every point is
@@ -72,10 +77,10 @@ def project(P,it=12):
     return P
 SK=[('w',(0,.01,.985)),('c',(0,.0,1.24)),('n0',(0,.008,1.425)),('n1',(0,.008,1.50))]
 EG=[('w','c'),('c','n0'),('n0','n1')]
-SR={'w':(.13,.09),'b':(.13,.09),'c':(.14,.09),'n0':(.07,.05),'n1':(.05,.05)}
+SR={'w':(.15,.11),'b':(.15,.11),'c':(.17,.11),'n0':(.08,.06),'n1':(.05,.05)}
 for s_ in (1,-1):
     pre='L' if s_>0 else 'R'
-    for k,(xx,rr) in enumerate([(.12,.05),(.26,.04),(.47,.038),(.76,.022)]):
+    for k,(xx,rr) in enumerate([(.12,.06),(.26,.054),(.47,.04),(.76,.022)]):
         SK.append((pre+str(k),(s_*xx,AY,AZ)));SR[pre+str(k)]=(rr,rr)
         EG.append(('n0' if k==0 else pre+str(k-1),pre+str(k)))
 nm=[k for k,_ in SK];me=bpy.data.meshes.new('Body');me.from_pydata([p for _,p in SK],[(nm.index(a_),nm.index(b_)) for a_,b_ in EG],[]);me.update()
@@ -107,30 +112,63 @@ if nt>E('TRIS',540):  # the shoulder hub of the skin template is dense: collapse
         bm=bmesh.new();bm.from_mesh(me);bv=[v.is_boundary for v in bm.verts];bm.free()
         P=np.array([v.co[:] for v in me.vertices]);Q=project(P)
         for v,p,q,isb in zip(me.vertices,P,Q,bv):v.co=p if isb else q
-# ---- fit inside every top: ray from the skeleton (torso axis, or the arm axis) out through each point
+# ---- fit inside the tops: ray from the skeleton (torso axis, or the arm axis) out through each point. The neck stub (inside the
+# head's neck) and the cut wrist and neck rings stay where they are.
 def origin(p):
     a=abs(p.x)
-    if a>.13 and abs(p.z-AZ)<.09 or a>.2:return V((math.copysign(min(max(a,.13),XW),p.x),AY,AZ)),'arm'
-    zz=min(max(p.z,ZB),1.44);return V((0,float(np.interp(zz,TZ,[(f+b)/2 for f,b in zip(TF,TBK)])),zz)),'torso'
-def fit(gap):
-    n=0
-    for v in me.vertices:
-        p=v.co.copy();o,_=origin(p);d=p-o;L=d.length
-        if L<1e-6:continue
-        d.normalize();best=L
-        for b in TB:
-            h=b.ray_cast(o,d,L+gap+.01)
-            if h[0] is not None and h[3]-gap<best:best=h[3]-gap
-        if best<L:v.co=o+d*max(best,.01);n+=1
-    return n
-def smooth(it=1,f=.5):
-    bm=bmesh.new();bm.from_mesh(me)
-    bnd=[v for v in bm.verts if v.is_boundary]
-    for _ in range(it):bmesh.ops.smooth_vert(bm,verts=[v for v in bm.verts if not v.is_boundary],factor=f,use_axis_x=True,use_axis_y=True,use_axis_z=True)
-    bm.to_mesh(me);bm.free()
-for k in range(4):
-    n=fit(GAP);smooth(1,.35);print('fit pass',k,'moved',n)
-print('final fit moved',fit(GAP))
+    if a>.13 and abs(p.z-AZ)<.09 or a>.2:return V((math.copysign(min(max(a,.13),XW),p.x),AY,AZ))
+    zz=min(max(p.z,ZB),1.44);return V((0,float(np.interp(zz,TZ,[(f+b)/2 for f,b in zip(TF,TBK)])),zz))
+bm=bmesh.new();bm.from_mesh(me);bm.verts.ensure_lookup_table()
+NB=[[e.other_vert(v).index for e in v.link_edges] for v in bm.verts]
+FIXED=[v.is_boundary or (v.co.z>1.45 and abs(v.co.x)<.1) for v in bm.verts];bm.free()
+P0=[v.co.copy() for v in me.vertices]
+def fit_to(bvhs,gap=GAP,rounds=4):
+    P=[p.copy() for p in P0]
+    def pull():
+        n=0
+        for i,p in enumerate(P):
+            if FIXED[i]:continue
+            o=origin(p);d=p-o;L=d.length
+            if L<1e-6:continue
+            d.normalize();best=L
+            for b in bvhs:
+                h=b.ray_cast(o,d,L+gap+.01)
+                if h[0] is not None and h[3]-gap<best:best=h[3]-gap
+            if best<L:P[i]=o+d*max(best,.01);n+=1;p=P[i]
+            # and the nearest cloth: a point on the outside of it (or closer than gap) goes to gap inside it. Rays from the
+            # skeleton run along the shoulder tops and missed points poking up through them.
+            for b in bvhs:
+                q,nn,_,dd=b.find_nearest(p,.02)
+                # only cloth facing away from the bone line (the shell round this point), not a sleeve's underside next to the torso
+                if q is not None and nn.dot(d)>.2 and (p-q).dot(nn)>-gap:p=q-nn*gap;P[i]=p;n+=1
+        return n
+    for _ in range(rounds):
+        pull()
+        Q=[p.copy() for p in P]
+        for i in range(len(P)):
+            if FIXED[i] or not NB[i]:continue
+            c=sum((P[j] for j in NB[i]),V())/len(NB[i]);Q[i]=P[i].lerp(c,.35)
+        P=Q
+    pull();return P
+TOPN=[o.name for o in tops]
+BASE=fit_to(TB)
+for v,p in zip(me.vertices,BASE):v.co=p
+bo.shape_key_add(name='Basis')
+for n,b in zip(TOPN,TB):
+    if n in ('Top_canvas_jacket','Top_padded_jacket'):continue  # jackets hide the shirt: the body under them is the basis
+    k=bo.shape_key_add(name=n.replace('Top_','Fit_'),from_mix=False);F=fit_to([b])
+    for d,p in zip(k.data,F):d.co=p
+    print('key',k.name,'mean out from basis mm',round(1000*sum((p-q).length for p,q in zip(F,BASE))/len(F),1))
+# Heavy (Manny): the belly field from fatten.py / export3d.py, on the basis
+def _g(d2,s_):return math.exp(-d2/(2*s_*s_))
+def _cl(x_,a=0,b=1):return max(a,min(b,x_))
+def _sm(x_):x_=_cl(x_);return x_*x_*(3-2*x_)
+def heavy(co):
+    x_,y_,z_=co;k=_g(x_*x_*.5+(z_-1.08)**2,.14)*(1-_sm((abs(x_)-.26)/.06))
+    if y_<.03:y_-=.1*k*_cl((.03-y_)/.12)
+    x_*=1+.16*k;y_*=1+.06*k;return V((x_,y_,z_))
+k=bo.shape_key_add(name='Heavy',from_mix=False)
+for d,p in zip(k.data,BASE):d.co=heavy(p)
 # ---- weights: plain long sleeve (it covers torso and arms), the Head for the neck
 def kdof(o,flt=None):
     PP=[(i,o.matrix_world@v.co) for i,v in enumerate(o.data.vertices) if not flt or flt(o.matrix_world@v.co)]
@@ -153,6 +191,7 @@ for vi,v in enumerate(me.vertices):
     t=min(1,max(0,(q.z-1.41)/.04))*(1 if abs(q.x)<.09 else 0)
     if t>0:
         wh=wts(head,KH,q);w={k:w.get(k,0)*(1-t)+wh.get(k,0)*t for k in set(w)|set(wh)}
+    w=dict(sorted(w.items(),key=lambda kv:-kv[1])[:4])  # glTF keeps 4 bones a point: keep the same 4 here so checks match the game
     s=sum(w.values())
     for k,x_ in w.items():
         if x_/s>1e-4:(bo.vertex_groups.get(k) or bo.vertex_groups.new(name=k)).add([vi],x_/s,'REPLACE')
@@ -171,5 +210,8 @@ if 'torso' in head.data.attributes:head.data.attributes.remove(head.data.attribu
 print('head tris',sum(len(p.vertices)-2 for p in head.data.polygons))
 for o in extra:bpy.data.objects.remove(o)
 for o in sc.objects:o.select_set(False)
+head.shape_key_add(name='Basis')
+for kb in bo.data.shape_keys.key_blocks[1:]:head.shape_key_add(name=kb.name,from_mix=False)
 bo.select_set(True);head.select_set(True);bpy.context.view_layer.objects.active=head;bpy.ops.object.join()
+print('keys',[kb.name for kb in head.data.shape_keys.key_blocks])
 bpy.ops.wm.save_as_mainfile(filepath=OUT)

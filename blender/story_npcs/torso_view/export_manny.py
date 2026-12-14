@@ -4,7 +4,9 @@ Runs ../export_view.py with only Manny's parts (Hawaiian shirt, its skin patch, 
 Head's torso faces (point attribute 'torso' from blender/story/torso_add.py) their own material 'torso_skin' so the viewer
 can tint them. Usage: python3 -I export_manny.py <models dir> <out.glb>"""
 import os, sys, bpy
-os.environ['KEEP'] = 'Top_hawaii,Skin_hawaii,Bottom_jeans'
+# every shirt (13 Dec, Cam: "Include a normal body type and shirt changer drop down")
+os.environ['KEEP'] = ','.join(['Top_' + k for k in ('tee', 'plain', 'longsleeve', 'collared', 'flannel', 'track', 'hooded', 'bomber',
+                                                   'leather', 'varsity', 'puffer', 'denim', 'hawaii')] + ['Bottom_jeans'])
 src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'export_view.py')).read()
 hook = """
 _h = bpy.data.objects['Head']; _me = _h.data; _ta = _me.attributes.get('torso')

@@ -2,6 +2,7 @@
 # Each point is checked along a ray from its own bone line (torso: spine->neck; arms: upper arm and forearm), posed.
 # python3 -I body_clip.py <models dir> <story parts blend with the body>   env FIX=<out blend>: push clipping points in and save
 import bpy,sys,math,os
+MARG=float(os.environ.get('MARG',1.5))/1000  # how close to the cloth counts as touching
 from mathutils import Vector as V
 from mathutils.bvhtree import BVHTree
 MD,SP=sys.argv[-2:]
@@ -16,6 +17,16 @@ def grab(f,names):
 ex=grab(MD+'/Marlowe player canvas jacket.blend',['Top_canvas_jacket'])+grab(MD+'/Marlowe player padded jacket.blend',['Top_padded_jacket'])+grab(MD+'/Marlowe player hawaiian.blend',['Top_hawaii'])
 with bpy.data.libraries.load(MD+'/Marlowe player animations.blend',link=False) as (s,d2):
     d2.actions=[a for a in ('Walk','Jog','Relaxed') if a not in bpy.data.actions]
+def limit4(o):
+    # glTF (the game) keeps the 4 biggest bone weights a point and normalizes them; do the same so this check sees what the game shows
+    gi={g.index:g for g in o.vertex_groups}
+    for v in o.data.vertices:
+        gs=sorted(v.groups,key=lambda g:-g.weight)
+        for g in gs[4:]:gi[g.group].remove([v.index])
+        t=sum(g.weight for g in gs[:4])
+        if t>0:
+            for g in gs[:4]:gi[g.group].add([v.index],g.weight/t,'REPLACE')
+for o in [o for o in sc.objects if o.type=='MESH' and (o.name.startswith('Top_') or o.name=='Head')]:limit4(o)
 head=bpy.data.objects['Head'];TI=[i for i,a in enumerate(head.data.attributes['torso'].data) if a.value]
 tops=[o for o in sc.objects if o.type=='MESH' and o.name.startswith('Top_')]
 SEG=[('spine','head','neck','head')]+[(b,'head',b,'tail') for s in 'LR' for b in ('upper_arm.'+s,'forearm.'+s)]
@@ -42,14 +53,22 @@ for p in rest:
 def ev(o):
     dg=bpy.context.evaluated_depsgraph_get();oe=o.evaluated_get(dg);me=oe.to_mesh()
     vs=[o.matrix_world@v.co for v in me.vertices];fs=[tuple(p.vertices) for p in me.polygons];oe.to_mesh_clear();return vs,fs
-res={};DEF={}
+res={};DEF={}  # DEF[(key name, point)] = how far in (fraction of its distance from the bone line)
+KB=head.data.shape_keys.key_blocks if head.data.shape_keys else None
+def keyfor(T):
+    k=T.name.replace('Top_','Fit_')
+    return k if KB and k in KB else None
+def setkey(k):
+    if not KB:return
+    for kb in KB[1:]:kb.value=1. if kb.name==k else 0.
 for act,frames in [('Relaxed',[1]),('Walk',range(1,28,3)),('Jog',range(1,20,3))]:
     a=bpy.data.actions[act];RIG.animation_data.action=a
     try:RIG.animation_data.action_slot=a.slots[0]
     except Exception:pass
     for f in frames:
-        sc.frame_set(f);hv,_=ev(head);S=segs()
+        sc.frame_set(f);S=segs()
         for T in tops:
+            kn=keyfor(T);setkey(kn);hv,_=ev(head)
             v,fs=ev(T);b=BVHTree.FromPolygons(v,fs);n=0;mx=0
             for j,i in enumerate(TI):
                 p=hv[i];k,t=ASG[j];a_,b_=S[k];c=a_.lerp(b_,t)
@@ -58,19 +77,39 @@ for act,frames in [('Relaxed',[1]),('Walk',range(1,28,3)),('Jog',range(1,20,3))]
                 if L<1e-6:continue
                 h=b.ray_cast(c,dv.normalized(),L+.05)
                 # a hit closer than half the way out is the sleeve folding over the bone line at a bent elbow, not the skin poking out
-                if h[0] is not None and .5*L<h[3]<L+.002:
-                    n+=1;over=L+.002-h[3];mx=max(mx,over);DEF[i]=max(DEF.get(i,0),over/L)
-                    if os.environ.get('WHO') and over>.01:print('deep',T.name,act,f,i,'seg',k,'rest',tuple(round(c_,3) for c_ in rest[j]),'over',round(over*1000,1))
+                over=0
+                if h[0] is not None and .5*L<h[3]<L+MARG:over=L+MARG-h[3]
+                # nearest cloth: outside it (or within MARG) is a poke even where the ray from the bone runs along the cloth
+                q,nn,_,dd=b.find_nearest(p,.02)
+                if q is not None and nn.dot(dv.normalized())>.2 and (p-q).dot(nn)>-MARG:
+                    cs=max(.3,abs(dv.normalized().dot(nn)));over=max(over,((p-q).dot(nn)+MARG)/cs)
+                if over>0:
+                    n+=1;mx=max(mx,over);DEF[(kn,i)]=max(DEF.get((kn,i),0),over/L)
             if n and (T.name not in res or mx>res[T.name][1]):res[T.name]=(n,mx,act,f)
+setkey(None)
 print('BODY CLIP',{k:(v[0],round(v[1]*1000,1),v[2],v[3]) for k,v in res.items()} or 'none')
-print('points',len(DEF),'of',len(TI))
+print('points',len(DEF))
 if os.environ.get('FIX') and DEF:
     RIG.animation_data.action=None
     for pb in RIG.pose.bones:pb.matrix_basis.identity()
-    for j,i in enumerate(TI):
-        if i not in DEF:continue
-        k,t=ASG[j];a_,b_=R[k];c=a_.lerp(b_,t);v=head.data.vertices[i];p=head.matrix_world@v.co
+    sc.frame_set(1);mi=head.matrix_world.inverted()
+    for (kn,i),fr in DEF.items():
+        j=TI.index(i);k,t=ASG[j];a_,b_=R[k];c=a_.lerp(b_,t)
+        data=KB[kn].data if kn else (KB[0].data if KB else head.data.vertices)
+        p=head.matrix_world@data[i].co
         if k==0:c=V((c.x,c.y,p.z))
-        p=c+(p-c)*(1-DEF[i]-.004);v.co=head.matrix_world.inverted()@p
+        L=(p-c).length;data[i].co=mi@(c+(p-c)*max(.3,(L*(1-fr)-.0025)/L))
+        if not kn and KB:head.data.vertices[i].co=KB[0].data[i].co
+    # Heavy is Manny's belly field on the basis: rebuild it from the basis as it is now
+    if KB and 'Heavy' in KB:
+        def _g(d2,s_):return math.exp(-d2/(2*s_*s_))
+        def _cl(x_,a=0,b=1):return max(a,min(b,x_))
+        def _sm(x_):x_=_cl(x_);return x_*x_*(3-2*x_)
+        def heavy(co):
+            x_,y_,z_=co;k=_g(x_*x_*.5+(z_-1.08)**2,.14)*(1-_sm((abs(x_)-.26)/.06))
+            if y_<.03:y_-=.1*k*_cl((.03-y_)/.12)
+            x_*=1+.16*k;y_*=1+.06*k;return V((x_,y_,z_))
+        mw=head.matrix_world
+        for i in TI:KB['Heavy'].data[i].co=mw.inverted()@heavy(mw@KB[0].data[i].co)
     for o in ex:bpy.data.objects.remove(o)
     bpy.ops.wm.save_as_mainfile(filepath=os.environ['FIX']);print('pushed in and saved')
