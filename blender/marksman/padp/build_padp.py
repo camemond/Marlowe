@@ -16,10 +16,11 @@ def jeans():
 ob = jeans(); ob.name = 'Pants_padded'; ob.data.name = 'Pants_padded'; ob.parent = RIG; ob.matrix_parent_inverse.identity()
 for m in ob.modifiers:
     if m.type == 'ARMATURE': m.object = RIG
-# relaxed straight leg (Cam: "Give the pants a straight leg relaxed fit"): each leg ring is scaled about its own centre, REL wider
-# through the leg, and every ring below the knee is set to the knee ring's width and depth (straight from the knee to the hem);
+# relaxed straight leg (Cam: "Give the pants a straight leg relaxed fit", then "even looser and more straight. They kinda taper at
+# the knee"): each leg ring is scaled about its own centre, REL (18%) wider, and every ring below ZS (upper thigh, z .65) takes that
+# ring's width and depth, so the leg runs straight from the thigh to the hem;
 # fades back to the jeans' own shape between z .70 and .84 so the seat and waist (under every top) don't change
-REL = float(os.environ.get('REL', 1.12))
+REL = float(os.environ.get('REL', 1.18)); ZS = float(os.environ.get('ZS', .65))  # rings below ZS all take the ZS ring's size
 if REL != 1:
     import statistics as _st
     vs = ob.data.vertices
@@ -37,12 +38,12 @@ if REL != 1:
             for a, b in zip(ks, ks[1:]):
                 if a <= z <= b:
                     t = (z - a) / (b - a); return tuple(p * (1 - t) + q * t for p, q in zip(K[a], K[b]))
-        kn = K[.50]
+        kn = K[ZS]
         for v in vs:
             if v.co.x * sg <= .002 or v.co.z > .84: continue
             cx, cy, wx, wy = at(v.co.z)
             fx = fy = REL
-            if v.co.z < .50: fx, fy = REL * kn[2] / wx, REL * kn[3] / wy
+            if v.co.z < ZS: fx, fy = REL * kn[2] / wx, REL * kn[3] / wy
             f = 1. if v.co.z <= .70 else 1 - (v.co.z - .70) / .14
             fx, fy = 1 + (fx - 1) * f, 1 + (fy - 1) * f
             v.co.x = cx + (v.co.x - cx) * fx; v.co.y = cy + (v.co.y - cy) * fy
