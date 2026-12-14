@@ -5,10 +5,13 @@ So: the approved story Top_collared exactly as it is (no geometry change); the 5
 zipper (material cj_zip, silver) and a small pull tab hangs from its top (cj_pull); body cj_canvas (tan), collar cj_collar (brown).
 Same shape as the collared shirt, so the body under it uses Fit_collared.
 The zipper has a texture (tex_zip.py: silver teeth on tan tape; UVs only on the placket, u across, v down).
-Usage: python3 -I build_cjacket.py <models dir> <zip.png> <out.blend>   env TAN, BROWN, SILVER (hex) to try other colours"""
+Chest pocket (Cam: "add a chest pocket ... same color as the body. You can just paint it on"): cj_canvas has a texture from tex_pocket.py
+(flat tan with the pocket on his left chest); front body faces are mapped flat (u = (x+.2)/.4, v = (z-1)/.5), all other faces sit on a
+plain tan corner of the image, so the pocket only shows on the front.
+Usage: python3 -I build_cjacket.py <models dir> <zip.png> <body.png> <out.blend>   env TAN, BROWN, SILVER (hex) to try other colours"""
 import bpy, bmesh, sys, os
 from mathutils import Vector
-MD, ZIP, OUT = sys.argv[-3:]
+MD, ZIP, BODY, OUT = sys.argv[-4:]
 TAN = os.environ.get('TAN', '#b08d5c'); BROWN = os.environ.get('BROWN', '#5a3c26'); SILVER = os.environ.get('SILVER', '#b8bcc2')
 bpy.ops.wm.open_mainfile(filepath=MD + '/Marlowe player rigged.blend')
 RIG = bpy.data.objects['Marlowe_rig']
@@ -41,7 +44,11 @@ buttons = [p for p in rest if len(p) < 10]  # the 5 six-triangle buttons
 others = [p for p in rest if p not in buttons]
 collar = max(others, key=lambda p: min(v.co.z for f in p for v in f.verts))
 placket = [p for p in others if p is not collar][0]
-for f in body: f.material_index = 0
+for f in body:
+    f.material_index = 0
+    fr = f.normal.y < -.2 and abs(f.calc_center_median().x) < .2
+    for lo in f.loops:
+        lo[uvl].uv = (((lo.vert.co.x + .2) / .4, (lo.vert.co.z - 1.0) / .5) if fr else (.99, .99))
 for f in collar: f.material_index = 1
 for f in placket: f.material_index = 2
 PX = [v.co.x for f in placket for v in f.verts]; x0, x1 = min(PX), max(PX)
@@ -73,7 +80,7 @@ def mat(name, hexc, rough=.9, metal=0, img=None):
     h = hexc.lstrip('#'); lin = [((int(h[i:i + 2], 16) / 255) ** 2.2) for i in (0, 2, 4)]
     bs.inputs['Base Color'].default_value = (*lin, 1); bs.inputs['Roughness'].default_value = rough; bs.inputs['Metallic'].default_value = metal
     m.diffuse_color = (*lin, 1); m.use_backface_culling = False; return m
-for i, m in enumerate((mat('cj_canvas', TAN), mat('cj_collar', BROWN), mat('cj_zip', SILVER, .5, 0, ZIP), mat('cj_pull', SILVER, .3, .85))):
+for i, m in enumerate((mat('cj_canvas', TAN, .9, 0, BODY), mat('cj_collar', BROWN), mat('cj_zip', SILVER, .5, 0, ZIP), mat('cj_pull', SILVER, .3, .85))):
     old = me.materials[i]; me.materials[i] = m; bpy.data.materials.remove(old); m.name = m.name.split('.')[0]
 print('CJ tris', sum(len(p.vertices) - 2 for p in me.polygons),
       'by mat', [sum(len(p.vertices) - 2 for p in me.polygons if p.material_index == i) for i in range(4)])
