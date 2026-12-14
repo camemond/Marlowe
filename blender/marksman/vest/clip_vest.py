@@ -14,6 +14,7 @@ for n in ('Walk', 'Jog', 'Relaxed'):
 with bpy.data.libraries.load(RB, link=False) as (s, d): d.actions = ['Relaxed', 'Walk', 'Jog']
 vest = bpy.data.objects['Vest_base']; KB = vest.data.shape_keys.key_blocks
 TOPS = [kb.name[4:] for kb in KB if kb.name.startswith('Fit_')]
+if os.environ.get('ONLY'): TOPS = os.environ['ONLY'].split(',')
 head = bpy.data.objects['Head']; HK = head.data.shape_keys.key_blocks
 LIPV = {i for i, a in enumerate(vest.data.attributes['lip'].data) if a.value}
 BODYF = [p.index for p in vest.data.polygons if not (set(p.vertices) & LIPV)]
@@ -43,6 +44,15 @@ def setkeys(t):
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hood_faces.py')).read())
 HOODF = {t: hood_faces(bpy.data.objects['Top_' + t]) for t in TOPS}
 HOODV = {t: {i for p in bpy.data.objects['Top_' + t].data.polygons if p.index in HOODF[t] for i in p.vertices} for t in TOPS}
+# cloth right round the hood (within HOODNEAR of it) is left to the hood: the vest is cut clear of the hood there
+HNEAR = float(os.environ.get('HOODNEAR', 15)) / 1000
+for t in TOPS:
+    if not HOODF[t]: continue
+    o_ = bpy.data.objects['Top_' + t]; rv_ = [o_.matrix_world @ v.co for v in o_.data.vertices]
+    hb_ = BVHTree.FromPolygons(rv_, [tuple(p.vertices) for p in o_.data.polygons if p.index in HOODF[t]])
+    near_ = {i for i, p in enumerate(rv_) if hb_.find_nearest(p, HNEAR)[0] is not None}
+    HOODF[t] = set(HOODF[t]) | {p.index for p in o_.data.polygons if set(p.vertices) & near_}
+    HOODV[t] = HOODV[t] | near_
 rest(); R = segs(); ASG = {}; RCOV = {}
 for t in TOPS:
     setkeys(t); vv, vf = ev(vest); RCOV[t] = BVHTree.FromPolygons(vv, [vf[i] for i in BODYF])

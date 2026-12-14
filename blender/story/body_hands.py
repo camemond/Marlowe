@@ -64,6 +64,7 @@ for sg in (1,-1):
         try:new.append(bm.faces.new(f))
         except ValueError:pass
     for f in new:
+        f.normal_update()  # new faces have no normal yet (the right wrist came out inside-out without this)
         f.smooth=True;c=f.calc_center_median();out=V((0,c.y-rc.y,c.z-rc.z))
         if f.normal.dot(out)<0:f.normal_flip()
     print(sd,'cut ring',na,'wrist ring',nb,'join faces',len(new),'wrist r mm',round(rr*1000,1))

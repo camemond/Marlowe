@@ -51,6 +51,7 @@ def bvh_collar(o):
 BN_ = {t: bvh_nosleeve(bpy.data.objects['Top_' + t]) for t in TOPS}
 B = {t: bvh_full_nocollar(bpy.data.objects['Top_' + t]) for t in TOPS}
 BC = {t: bvh_collar(bpy.data.objects['Top_' + t]) for t in TOPS}
+HOODB = BC.get('hooded')
 YC = .003
 # ---------- topology (left half, +x side; front is -y) ----------
 # three detail levels (Cam: "show me a couple options with lower triangles too"); K = points across each upper panel and strap
@@ -134,7 +135,7 @@ def fit(t):
         D = {k: max(raw[k], .5 * D[k] + .5 * sum(D[n] for n in NB[k]) / len(NB[k])) for k in KEYS}
     return {k: O[k] + (G[k] - O[k]).normalized() * D[k] for k in KEYS}
 P = {t: fit(t) for t in TOPS}
-CLR = float(os.environ.get('CLR', .012))
+CLR = CLR0 = float(os.environ.get('CLR', .012))
 def rows_inner():
     # (inner edge key, row of keys from the inner edge to the outer edge)
     R = []
@@ -146,12 +147,18 @@ def rows_inner():
     return R
 def blocked(bc, p, o):
     if bc is None: return False
+    if bc is HOODB:
+        # the hood lies over this point (a ray from the skeleton out through it meets the hood), or comes within CLR of it
+        d = p - o; L = d.length; d.normalize(); h = bc.ray_cast(o, d, L + .06)
+        if h[0] is not None and h[3] > L - .03: return True
     q = bc.find_nearest(p, CLR)
     if q[0] is not None: return True
     d = (p - o); L = d.length; d.normalize()
     h = bc.ray_cast(p, d, .03)                       # collar lying just outside this point
     return h[0] is not None
 def cut(t):
+    global CLR
+    CLR = float(os.environ.get('CLRH', CLR0)) if t == 'hooded' else CLR0
     Q = P[t]; bc = BC[t]
     if bc is None: return 0
     n = 0
@@ -166,7 +173,7 @@ def cut(t):
                 if d <= L or i == len(seg) - 1: return pts[i].lerp(pts[i + 1], min(1, d / L if L else 0))
                 d -= L
         f = 0
-        while f < .6 and blocked(bc, at(f), o0): f += .04
+        while f < float(os.environ.get('FMAX', .6)) and blocked(bc, at(f), o0): f += .04
         for i, k in enumerate(row):
             Q[k] = at(f + (1 - f) * i / (len(row) - 1)); n += 1
     # back centre seam under a hood or tall collar: drop it down the seam
