@@ -29,9 +29,28 @@ def bvh_nosleeve(o):
         tot = sum(g.weight for g in v.groups) or 1
         return sum(g.weight for g in v.groups if gname[g.group].startswith(('upper_arm', 'forearm', 'hand'))) / tot
     AW = [armw(v) for v in o.data.vertices]; vs = [o.matrix_world @ v.co for v in o.data.vertices]
-    fs = [tuple(p.vertices) for p in o.data.polygons if not (sum(AW[i] for i in p.vertices) / len(p.vertices) > .5 and abs(sum(vs[i].x for i in p.vertices) / len(p.vertices)) > .19)]
+    fs = [tuple(p.vertices) for p in o.data.polygons if not (sum(AW[i] for i in p.vertices) / len(p.vertices) > .5 and abs(sum(vs[i].x for i in p.vertices) / len(p.vertices)) > .19) and not is_collar(o, p)]
     return BVHTree.FromPolygons(vs, fs)
+def neckw(o):
+    gn = {g.index: g.name for g in o.vertex_groups}
+    return [sum(g.weight for g in v.groups if gn[g.group] == 'neck') for v in o.data.vertices]
+NW = {}
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hood_faces.py')).read())
+HF = {}
+def is_collar(o, p):
+    # collars and lapels are the cloth on the neck bone, plus the hoodie's hood lying on the upper back
+    # (Cam: cut the vest where it meets the collar or the hoodie collar)
+    if o.name not in NW: NW[o.name] = neckw(o); HF[o.name] = hood_faces(o)
+    return max(NW[o.name][i] for i in p.vertices) > .1 or p.index in HF[o.name]
+def bvh_full_nocollar(o):
+    vs = [o.matrix_world @ v.co for v in o.data.vertices]
+    return BVHTree.FromPolygons(vs, [tuple(p.vertices) for p in o.data.polygons if not is_collar(o, p)])
+def bvh_collar(o):
+    vs = [o.matrix_world @ v.co for v in o.data.vertices]; fs = [tuple(p.vertices) for p in o.data.polygons if is_collar(o, p)]
+    return BVHTree.FromPolygons(vs, fs) if fs else None
 BN_ = {t: bvh_nosleeve(bpy.data.objects['Top_' + t]) for t in TOPS}
+B = {t: bvh_full_nocollar(bpy.data.objects['Top_' + t]) for t in TOPS}
+BC = {t: bvh_collar(bpy.data.objects['Top_' + t]) for t in TOPS}
 YC = .003
 # ---------- topology (left half, +x side; front is -y) ----------
 # three detail levels (Cam: "show me a couple options with lower triangles too"); K = points across each upper panel and strap
@@ -41,9 +60,10 @@ if LEVEL == 'hi':
     ZF = [1.285, 1.34, 1.39]; FN = [8, 16, 24]; FA = [62, 57, 54]
     ZB = [1.285, 1.34, 1.39, 1.42]; BA = [118, 123, 126, 128]; BN = [180, 180, 180, 158]; SR = [.25, .5, .75]
 elif LEVEL == 'mid':
+    # armhole tops pulled in so the straps end before the shoulder point (Cam: wide shoulders on the leather/denim vest)
     PHI = [0, 24, 48, 70, 90, 110, 132, 156, 180]; ZT = [.985, 1.065, 1.145, 1.225]; K = 4
-    ZF = [1.285, 1.34, 1.39]; FN = [8, 16, 24]; FA = [62, 57, 54]
-    ZB = [1.285, 1.34, 1.39, 1.42]; BA = [118, 123, 126, 128]; BN = [180, 180, 180, 158]; SR = [.33, .67]
+    ZF = [1.285, 1.34, 1.39]; FN = [8, 16, 24]; FA = [62, 54, 47]
+    ZB = [1.285, 1.34, 1.39, 1.42]; BA = [118, 126, 132, 136]; BN = [180, 180, 180, 158]; SR = [.33, .67]
 else:
     PHI = [0, 35, 70, 90, 110, 145, 180]; ZT = [.985, 1.105, 1.225]; K = 3
     ZF = [1.31, 1.39]; FN = [12, 24]; FA = [60, 54]
@@ -106,13 +126,60 @@ def fit(t):
     D = {}
     for k in KEYS:
         o = O[k]; d = (G[k] - o); L = d.length; d.normalize()
-        h = outer(B[t], o, d, L * 1.35 + .02) if k[0] == 's' else outer_near(BN_[t], o, d, L * 1.35 + .02)
+        h = outer_near(BN_[t], o, d, L * 1.35 + .02)
+        if h is None and k[0] == 's': h = outer_near(B[t], o, d, L * 1.35 + .02)
         D[k] = (h if h is not None else L) + GAP
     raw = dict(D)
     for _ in range(SMOOTH):   # even out lumps (zips, pockets, seams) but never sink below the cloth
         D = {k: max(raw[k], .5 * D[k] + .5 * sum(D[n] for n in NB[k]) / len(NB[k])) for k in KEYS}
     return {k: O[k] + (G[k] - O[k]).normalized() * D[k] for k in KEYS}
 P = {t: fit(t) for t in TOPS}
+CLR = float(os.environ.get('CLR', .012))
+def rows_inner():
+    # (inner edge key, row of keys from the inner edge to the outer edge)
+    R = []
+    for r in range(1, NF + 1): R.append([fkey(r, k) for k in range(K)])
+    for m in range(1, NS): R.append([skey(m, k) for k in range(K)])
+    for r in range(1, NB_ + 1):
+        row = [bkey(r, k) for k in range(K)][::-1]
+        if abs(G[row[0]].x) > 1e-4: R.append(row)          # back neck edge (not the centre seam)
+    return R
+def blocked(bc, p, o):
+    if bc is None: return False
+    q = bc.find_nearest(p, CLR)
+    if q[0] is not None: return True
+    d = (p - o); L = d.length; d.normalize()
+    h = bc.ray_cast(p, d, .03)                       # collar lying just outside this point
+    return h[0] is not None
+def cut(t):
+    Q = P[t]; bc = BC[t]
+    if bc is None: return 0
+    n = 0
+    for row in rows_inner():
+        pts = [Q[k].copy() for k in row]; o0 = O[row[0]]
+        if not blocked(bc, pts[0], o0): continue
+        # slide the inner edge out along the row (polyline through the row's fitted points), the rest spread evenly behind it
+        seg = [(pts[i + 1] - pts[i]).length for i in range(len(pts) - 1)]; tot = sum(seg)
+        def at(f):
+            d = f * tot
+            for i, L in enumerate(seg):
+                if d <= L or i == len(seg) - 1: return pts[i].lerp(pts[i + 1], min(1, d / L if L else 0))
+                d -= L
+        f = 0
+        while f < .6 and blocked(bc, at(f), o0): f += .04
+        for i, k in enumerate(row):
+            Q[k] = at(f + (1 - f) * i / (len(row) - 1)); n += 1
+    # back centre seam under a hood or tall collar: drop it down the seam
+    col = [bkey(r, KK) for r in range(NB_, -1, -1)]
+    if abs(G[col[0]].x) < 1e-4:
+        for j in range(len(col) - 1):
+            k = col[j]
+            if not blocked(bc, Q[k], O[k]): break
+            a_, b_ = Q[k].copy(), Q[col[j + 1]]; f = 0
+            while f < .9 and blocked(bc, a_.lerp(b_, f), O[k]): f += .05
+            Q[k] = a_.lerp(b_, f); n += 1
+    return n
+print('collar cut', {t: cut(t) for t in TOPS})
 # ---------- mesh: mirror at x=0, binding lip on every open edge ----------
 def mirror(keys_pos):
     pass

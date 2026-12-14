@@ -5,7 +5,9 @@ LV, OUT = sys.argv[1], sys.argv[2]
 TOPS = sys.argv[3].split(',')
 f=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',16)
 # (name, mode, time s, camera, target)
-SH=[('front-side','Relaxed',0,[.75,1.45,-.95],[0.05,1.25,0]),('side','Relaxed',0,[1.3,1.4,0],[0,1.25,0]),('back-side','Relaxed',0,[.75,1.45,.95],[0.05,1.25,0]),
+import os
+SH=[('back strap','Relaxed',0,[.35,1.62,-.75],[0.08,1.38,0]),('front strap','Relaxed',0,[.35,1.62,.75],[0.08,1.38,0]),('back','Relaxed',0,[0,1.5,-1.1],[0,1.25,0]),
+    ('walk back strap','Walk',.25,[.35,1.62,-.75],[0.08,1.38,0]),('jog front strap','Jog',.2,[.35,1.62,.75],[0.08,1.38,0])] if os.environ.get('STRAPS') else [('front-side','Relaxed',0,[.75,1.45,-.95],[0.05,1.25,0]),('side','Relaxed',0,[1.3,1.4,0],[0,1.25,0]),('back-side','Relaxed',0,[.75,1.45,.95],[0.05,1.25,0]),
     ('jog side','Jog',.2,[1.3,1.4,0],[0,1.2,0]),('jog back','Jog',.2,[.6,1.5,1.2],[0,1.2,0])]
 with sync_playwright() as pw:
     b=pw.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
