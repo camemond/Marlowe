@@ -15,7 +15,8 @@ def grab(blend, names):
             if m.type == 'ARMATURE': m.object = RIG
 grab(MD + '/Marlowe player story parts.blend', ['Head', 'Face', 'Hair_crop'] + ['Top_' + t for t in TOPS])
 grab(MD + '/Marlowe player thrift pants.blend', ['Bottom_jeans'])
-for L in ('lo', 'lo_old'):
+import os
+for L in os.environ.get('LVS', 'lo,lo_old').split(','):
     grab(VB + '/vest_%s.blend' % L, ['Vest_base'])
     bpy.data.objects['Vest_base'].name = 'Vest_' + L
 for o in list(bpy.data.objects):

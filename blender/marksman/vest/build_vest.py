@@ -21,6 +21,17 @@ def bvh(o):
     return BVHTree.FromPolygons(vs, fs)
 # keep shape keys at 0 (Top_hawaii's Heavy etc.)
 B = {t: bvh(bpy.data.objects['Top_' + t]) for t in TOPS}
+# the same tops without their sleeves (faces mostly on the arm bones, out past the torso): the body of the vest fits to these,
+# so a ray from the spine can't land on a puffy sleeve hanging by the armpit (Cam: the wings); the straps fit to the whole top
+def bvh_nosleeve(o):
+    gname = {g.index: g.name for g in o.vertex_groups}
+    def armw(v):
+        tot = sum(g.weight for g in v.groups) or 1
+        return sum(g.weight for g in v.groups if gname[g.group].startswith(('upper_arm', 'forearm', 'hand'))) / tot
+    AW = [armw(v) for v in o.data.vertices]; vs = [o.matrix_world @ v.co for v in o.data.vertices]
+    fs = [tuple(p.vertices) for p in o.data.polygons if not (sum(AW[i] for i in p.vertices) / len(p.vertices) > .5 and abs(sum(vs[i].x for i in p.vertices) / len(p.vertices)) > .19)]
+    return BVHTree.FromPolygons(vs, fs)
+BN_ = {t: bvh_nosleeve(bpy.data.objects['Top_' + t]) for t in TOPS}
 YC = .003
 # ---------- topology (left half, +x side; front is -y) ----------
 # three detail levels (Cam: "show me a couple options with lower triangles too"); K = points across each upper panel and strap
@@ -79,6 +90,15 @@ def outer(bv, o, d, lim):
         if h[0] is None: break
         t = t + 1e-4 + h[3]; last = t
     return last
+def outer_near(bv, o, d, lim, step=.025):
+    # the torso's own outer surface: the first cloth hit, then only layers lying right on it (jacket over undershirt,
+    # quilting), never a sleeve hanging further out by the armpit (Cam: the wings)
+    t = 0; last = None
+    for _ in range(12):
+        h = bv.ray_cast(o + d * (t + 1e-4), d, (lim - t) if last is None else min(lim - t, step))
+        if h[0] is None: break
+        t = t + 1e-4 + h[3]; last = t
+    return last
 NB = {k: set() for k in KEYS}
 for q in QUADS:
     for a in range(4): NB[q[a]].add(q[(a+1) % 4]); NB[q[a]].add(q[(a-1) % 4])
@@ -86,7 +106,7 @@ def fit(t):
     D = {}
     for k in KEYS:
         o = O[k]; d = (G[k] - o); L = d.length; d.normalize()
-        h = outer(B[t], o, d, L * 1.35 + .02)
+        h = outer(B[t], o, d, L * 1.35 + .02) if k[0] == 's' else outer_near(BN_[t], o, d, L * 1.35 + .02)
         D[k] = (h if h is not None else L) + GAP
     raw = dict(D)
     for _ in range(SMOOTH):   # even out lumps (zips, pockets, seams) but never sink below the cloth
@@ -146,15 +166,41 @@ ob.shape_key_add(name='Basis')
 for t in TOPS:
     kb = ob.shape_key_add(name='Fit_' + t, from_mix=False)
     for d, p in zip(kb.data, allpos(t)): d.co = p
-# weights from the fitted long sleeve (nearest face, interpolated), capped at 4 bones like glTF
+# weights from the fitted long sleeve. The vest's sides must move exactly like the shirt's sides (which follow the arm and
+# shoulder 30-50% down to z 1.18, Cam: clipping / wings): transfer from a copy of the shirt with its sleeves cut off, so the
+# armhole corners can't pick up a sleeve's full arm weight; the straps over the shoulders take theirs from the whole shirt.
 src = bpy.data.objects['Top_longsleeve']
 ob.parent = RIG
 for g in src.vertex_groups: ob.vertex_groups.new(name=g.name)
-dt = ob.modifiers.new('dt', 'DATA_TRANSFER'); dt.object = src; dt.use_vert_data = True
-dt.data_types_verts = {'VGROUP_WEIGHTS'}; dt.vert_mapping = 'POLYINTERP_NEAREST'
-dt.layers_vgroup_select_src = 'ALL'; dt.layers_vgroup_select_dst = 'NAME'
-bpy.context.view_layer.objects.active = ob; ob.select_set(True)
-bpy.ops.object.modifier_apply(modifier='dt')
+def transfer(source):
+    dt = ob.modifiers.new('dt', 'DATA_TRANSFER'); dt.object = source; dt.use_vert_data = True
+    dt.data_types_verts = {'VGROUP_WEIGHTS'}; dt.vert_mapping = 'POLYINTERP_NEAREST'
+    dt.layers_vgroup_select_src = 'ALL'; dt.layers_vgroup_select_dst = 'NAME'
+    bpy.context.view_layer.objects.active = ob; ob.select_set(True)
+    bpy.ops.object.modifier_apply(modifier='dt')
+    return {v.index: {ob.vertex_groups[g.group].name: g.weight for g in v.groups} for v in me.vertices}
+WFULL = transfer(src)
+tor = src.copy(); tor.data = src.data.copy(); sc.collection.objects.link(tor)
+import bmesh
+gname = {g.index: g.name for g in tor.vertex_groups}
+def armw(v):
+    tot = sum(g.weight for g in v.groups) or 1
+    return sum(g.weight for g in v.groups if gname[g.group].startswith(('upper_arm', 'forearm', 'hand'))) / tot
+AW = [armw(v) for v in tor.data.vertices]
+bm = bmesh.new(); bm.from_mesh(tor.data); bm.faces.ensure_lookup_table()
+dead = [f for f in bm.faces if sum(AW[v.index] for v in f.verts) / len(f.verts) > .5 and abs(f.calc_center_median().x) > .19]
+bmesh.ops.delete(bm, geom=dead, context='FACES'); bm.to_mesh(tor.data); bm.free()
+for v in me.vertices:
+    for g in list(v.groups): ob.vertex_groups[g.group].remove([v.index])
+WTOR = transfer(tor)
+bpy.data.objects.remove(tor)
+src_of = {NV + n: v for n, v in enumerate(bverts)}   # a lip point takes its edge point's weights
+def base(i): return src_of.get(i, i)
+for v in me.vertices:
+    for g in list(v.groups): ob.vertex_groups[g.group].remove([v.index])
+    i = base(v.index); W = WFULL[i] if verts[i][0] == 's' else WTOR[i]
+    for n, w in W.items():
+        if w > 0: ob.vertex_groups[n].add([v.index], w, 'REPLACE')
 gi = {g.index: g for g in ob.vertex_groups}
 for v in me.vertices:
     gs = sorted(v.groups, key=lambda g: -g.weight)

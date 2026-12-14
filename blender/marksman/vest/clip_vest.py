@@ -6,7 +6,7 @@ import bpy, sys, math, os
 from mathutils import Vector as V, Matrix
 from mathutils.bvhtree import BVHTree
 VB, RB = sys.argv[-2:]
-MARG = float(os.environ.get('MARG', 2)) / 1000
+MARG = float(os.environ.get("MARG", 3.5)) / 1000
 bpy.ops.wm.open_mainfile(filepath=VB); sc = bpy.context.scene; RIG = bpy.data.objects['Marlowe_rig']
 for n in ('Walk', 'Jog', 'Relaxed'):
     if n in bpy.data.actions: bpy.data.actions[n].name = n + '_story'
@@ -39,15 +39,21 @@ def armset():
 def setkeys(t):
     for kb in KB[1:]: kb.value = 1. if t and kb.name == 'Fit_' + t else 0.
     for kb in HK[1:]: kb.value = 1. if t and kb.name == 'Fit_' + t else 0.
-rest(); R = segs(); ASG = {}
+rest(); R = segs(); ASG = {}; RCOV = {}
+for t in TOPS:
+    setkeys(t); vv, vf = ev(vest); RCOV[t] = BVHTree.FromPolygons(vv, [vf[i] for i in BODYF])
 for t in TOPS:
     o = bpy.data.objects['Top_' + t]; rv = [o.matrix_world @ v.co for v in o.data.vertices]; A = []
     gname = {g.index: g.name for g in o.vertex_groups}
     for i, p in enumerate(rv):
-        if not (.99 < p.z < 1.47 and abs(p.x) < .30): continue
-        # sleeve cloth (mostly on the arm bones) swings over the armhole edge, as a real sleeve does: not a poke
-        vg = o.data.vertices[i].groups; tot = sum(g.weight for g in vg) or 1
-        if sum(g.weight for g in vg if gname[g.group].startswith(('upper_arm', 'forearm', 'hand'))) / tot > .5: continue  # above 1.47 is the collar standing up beside the neck, the vest doesn't reach it
+        if not (.99 < p.z < 1.56 and abs(p.x) < .30): continue  # the rest-pose cover test below drops what the vest does not reach (collars, sleeves)
+        # only cloth the vest covers in the rest pose (sleeves out of the armholes swing over the edge, as real sleeves do;
+        # shoulder caps under the straps stay in)
+        org = V((0, .003, p.z)) if p.z < 1.40 or abs(p.x) < .03 else V((p.x, .01, 1.33))
+        dv = p - org; L = dv.length
+        if L < 1e-6: continue
+        h = RCOV[t].ray_cast(org, dv.normalized(), L + .08)
+        if h[0] is None or h[3] < L - .012: continue
         best = None
         for k, (a, b) in enumerate(R):
             tt, c = near(p, a, b)
