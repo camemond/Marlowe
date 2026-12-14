@@ -51,6 +51,12 @@ for p in rest:
         L=(p-c).length
         if best is None or L<best[0]:best=(L,k,t)
     ASG.append(best[1:])
+# the points body_pitsplit.py put in the armpit's long edges sit on the torso side of the fold: test them from the spine
+# (from the arm's line the ray crosses the sleeve first and reads as a poke)
+if 'pit' in head.data.attributes:
+    PA=head.data.attributes['pit'].data
+    for j,i in enumerate(TI):
+        if PA[i].value:t,c=near(rest[j],*R[0]);ASG[j]=(0,t)
 def ev(o):
     dg=bpy.context.evaluated_depsgraph_get();oe=o.evaluated_get(dg);me=oe.to_mesh()
     vs=[o.matrix_world@v.co for v in me.vertices];fs=[tuple(p.vertices) for p in me.polygons];oe.to_mesh_clear();return vs,fs
