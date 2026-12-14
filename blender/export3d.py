@@ -142,7 +142,9 @@ SRC = {
     "Marlowe player moto helmet.blend": ["Motorcycle_helmet"],
     "Marlowe player armor tiers.blend": [f"{t}_{p}" for t in ("Cardboard", "Tin", "Aluminium", "Steel")
                                          for p in ("plate_carrier", "leg_guards", "plated_helmet") if not (t == "Cardboard" and p == "plated_helmet")],
-    "Marlowe player pants.blend": ["Pants_dk", "Pants_padded"],
+    "Marlowe player pants.blend": ["Pants_padded"],
+    # 14 Dec 2026, Cam approved the level-20 pieces: double-knee work pants = the base jeans with a tan canvas double-knee texture
+    "Marlowe player double-knee pants.blend": ["Pants_dk"],
     # 14 Dec 2026, Cam approved: Ripstop utility pants = the base jeans unchanged with a grey ripstop texture and painted cargo pockets
     "Marlowe player ripstop pants.blend": ["Pants_ripstop"],
     # 14 Dec 2026, Cam picked the field cargo (design A) at the lower triangle count: Marksmanship Cargo pants on the new base
@@ -152,11 +154,13 @@ SRC = {
     "Marlowe player marksman gloves.blend": ["Gloves_marksman"],
     # 14 Dec 2026, Cam picked design B (rag wrap) at 192 tris: the neck gaiter on the new head/body, with a Fit_<top> key per thrift top
     "Marlowe player neck gaiter.blend": ["Neck_gaiter"],
-    "Marlowe player vests.blend": ["Vest_leather"],
+    # leather vest = the approved base vest (324 tris) with the stitched leather texture, Fit_<top> keys
+    "Marlowe player leather vest.blend": ["Vest_leather"],
     # 14 Dec 2026, Cam picked design B at 200 tris: the worn leather vest on the base vest, with a Fit_<top> key per thrift top
     "Marlowe player worn leather vest.blend": ["Vest_worn"],
     "Marlowe player padded jacket.blend": ["Top_padded_jacket"],
-    "Marlowe player ski mask 252.blend": ["Ski_mask"],
+    # ski mask = new knit balaclava on the bare head (252 tris), Fit_<top> keys; hair and beards are hidden while worn
+    "Marlowe player ski mask knit.blend": ["Ski_mask"],
 }
 items = []
 for f, names in SRC.items():

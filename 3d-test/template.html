@@ -1069,7 +1069,7 @@ function applyLook(root,L,eq){if(!L)return;const head=eq&&eq.head;
   const fk=jk||(cover?'':topN.replace('Top_','Fit_'));
   /* the worn leather vest (14 Dec 2026, Cam picked B at 200 tris) has the same Fit_<top> keys */
   /* the body (in Head; three.js makes Head a group of one mesh per material) has the same Fit_<top> keys, fitted to each shirt; under a jacket that hides the top (or no top) it wears its basis */
-  root.traverse(o=>{if(o.morphTargetInfluences&&o.morphTargetDictionary&&(o.name.includes('_plate_carrier')||o.name==='Head'||(o.parent&&(o.parent.name==='Head'||o.parent.name==='Vest_worn'||o.parent.name==='Neck_gaiter'))||o.name==='Vest_worn'||o.name==='Neck_gaiter')){o.morphTargetInfluences.fill(0);const i=o.morphTargetDictionary[fk];if(i!==undefined)o.morphTargetInfluences[i]=1;}});
+  root.traverse(o=>{if(o.morphTargetInfluences&&o.morphTargetDictionary&&(o.name.includes('_plate_carrier')||o.name==='Head'||(o.parent&&['Head','Vest_worn','Neck_gaiter','Vest_leather','Ski_mask'].includes(o.parent.name))||['Vest_worn','Neck_gaiter','Vest_leather','Ski_mask'].includes(o.name))){o.morphTargetInfluences.fill(0);const i=o.morphTargetDictionary[fk];if(i!==undefined)o.morphTargetInfluences[i]=1;}});
   /* heavy body (13 Dec 2026, Manny): what he wears carries a shape key Heavy; on for looks with heavy:1, off otherwise */
   root.traverse(o=>{if(o.morphTargetInfluences&&o.morphTargetDictionary&&o.morphTargetDictionary.Heavy!==undefined)o.morphTargetInfluences[o.morphTargetDictionary.Heavy]=L.heavy?1:0;});legVis(root,L,eq);}
 function applyEquip(root,eq){const show=new Set(),hide=new Set();for(const id of Object.values(eq||{})){if(!id)continue;(EQ3D[id]||[]).forEach(n=>show.add(n));(EQ_REPL[id]||[]).forEach(n=>hide.add(n));}
