@@ -142,7 +142,7 @@ SRC = {
     "Marlowe player moto helmet.blend": ["Motorcycle_helmet"],
     "Marlowe player armor tiers.blend": [f"{t}_{p}" for t in ("Cardboard", "Tin", "Aluminium", "Steel")
                                          for p in ("plate_carrier", "leg_guards", "plated_helmet") if not (t == "Cardboard" and p == "plated_helmet")],
-    "Marlowe player pants.blend": ["Pants_padded"],
+    "Marlowe player padded pants.blend": ["Pants_padded"],  # 14 Dec 2026: the loose straight-leg padded pants (382 tris) on the base jeans
     # 14 Dec 2026, Cam approved the level-20 pieces: double-knee work pants = the base jeans with a tan canvas double-knee texture
     "Marlowe player double-knee pants.blend": ["Pants_dk"],
     # 14 Dec 2026, Cam approved: Ripstop utility pants = the base jeans unchanged with a grey ripstop texture and painted cargo pockets
