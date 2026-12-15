@@ -14,7 +14,9 @@ RIG = bpy.data.objects['Marlowe_rig']
 for o in list(bpy.data.objects):
     if o.type == 'MESH' or o.type in ('LIGHT', 'CAMERA'): bpy.data.objects.remove(o)
 NA = 12 if LO else 16          # points round each ring
-RINGS = [0, .3, .62, 1] if LO else [0, .18, .36, .55, .74, 1]
+# rings: welt, top of the toe cap, middle of the vamp, front of the ankle, middle of the shaft, collar (lo drops the two middles)
+RI = [0, 1, 3, 5] if LO else [0, 1, 2, 3, 4, 5]
+RINGS = [[0, .16, .38, .58, .78, 1][i] for i in RI]   # texture v for each ring
 X0, YT, YH, HW = .105, -.172, .088, .056   # foot centre line x, toe y, heel y, half width at the ball
 def foot_outline(t):  # t: angle 0 = toe tip, pi = heel; outline of the welt (egg: wider at the ball, round toe, narrower heel)
     c = (YT + YH) / 2; hl = (YH - YT) / 2
@@ -28,20 +30,18 @@ def collar(t):
     s, k = math.sin(t), math.cos(t)
     return V((SX * s, ANK.y - SY * k))
 ZW, ZC = .03, .165
-def ring_pt(t, f):  # point on the upper at angle t, fraction f from welt to collar
-    A = foot_outline(t); B = collar(t)
-    k = math.cos(t)
-    if k > 0:   # front half: toe box rises first, then sweeps back along the instep
-        # cubic: straight up round the toe cap, back along a low vamp, then up the instep to the collar
-        C1 = (A, .072); C2 = (A.lerp(B, .62), .092)
-        a0, a1, a2, a3 = (1 - f) ** 3, 3 * (1 - f) ** 2 * f, 3 * (1 - f) * f * f, f ** 3
-        xy = A * a0 + C1[0] * a1 + C2[0] * a2 + B * a3; z = ZW * a0 + C1[1] * a1 + C2[1] * a2 + ZC * a3
-        w = k ** 1.2
-        # blend toward a straight wall at the sides
-        xy2 = A.lerp(B, f ** 1.3); z2 = ZW + (ZC - ZW) * f
-        return V((xy.x * w + xy2.x * (1 - w), xy.y * w + xy2.y * (1 - w), z * w + z2 * (1 - w)))
-    xy = A.lerp(B, f ** 1.3); z = ZW + (ZC - ZW) * f
-    return V((xy.x, xy.y, z))
+VAMP = .078   # height of the flat top over the foot (Cam, 15 Dec: "The top should stay flat until it hits the front of the ankle")
+def ring_pt(t, r):  # point on the upper at angle t, ring r (0 welt .. 5 collar)
+    A = foot_outline(t); B = collar(t); k = math.cos(t)
+    # side/back wall: straight from the welt outline to the collar
+    g = [0, .12, .4, .7, .85, 1][r]; zs = [ZW, .06, .085, .11, .14, ZC][r]
+    S = A.lerp(B, g); side = V((S.x, S.y, zs))
+    if k <= 0: return side
+    # front: up the toe cap, flat back over the foot to the front of the ankle, then straight up the shaft
+    inw = (B - A); inw = inw.normalized() * min(.008, inw.length * .3) if inw.length > 1e-6 else V((0, 0))
+    F = [(A, ZW), (A + inw, VAMP - .006), (A.lerp(B, .5), VAMP), (B, VAMP + .004), (B, .12), (B, ZC)][r]
+    front = V((F[0].x, F[0].y, F[1])); w = min(1, k * 1.6)
+    return front * w + side * (1 - w)
 mat_b = bpy.data.materials.new('boot'); mat_s = bpy.data.materials.new('boot_sole')
 for m, png, r in ((mat_b, 'boots.png', .7), (mat_s, 'boot_sole.png', .9)):
     m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']
@@ -52,7 +52,7 @@ def build(side):
     T = [2 * math.pi * i / NA for i in range(NA)]
     def P(p, out=0.0, z=None):
         q = V((X0 * side + p.x * side, p.y, p.z if z is None else z)); return q
-    rings = [[bm.verts.new(P(ring_pt(t, f))) for t in T] for f in RINGS]
+    rings = [[bm.verts.new(P(ring_pt(t, r))) for t in T] for r in RI]
     faces = []
     def quad(a, b, c, d, uv, m):
         f = bm.faces.new((a, b, c, d)); f.material_index = m
