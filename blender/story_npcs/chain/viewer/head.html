@@ -1,0 +1,9 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Manny's gold chain</title>
+<style>html,body{margin:0;height:100%;background:#2b2d31;color:#e8e4dc;font:14px system-ui,sans-serif;overflow:hidden}
+#view{position:absolute;inset:0}#ui{position:absolute;left:10px;top:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;pointer-events:none}
+#ui>*{pointer-events:auto}select,button{background:#3a3d44;color:#e8e4dc;border:1px solid #555a62;border-radius:6px;padding:6px 9px;font:inherit}
+button.on{background:#c9a24a;color:#1a1a1a;border-color:#c9a24a}#stats{position:absolute;left:10px;bottom:10px;opacity:.8}
+#load{position:absolute;inset:0;display:grid;place-items:center}</style></head><body><div id="view"></div>
+<div id="ui"><select id="chain"></select><select id="pose"><option>Relaxed</option><option>Walk</option><option>Jog</option></select>
+<button id="play">Pause</button><select id="vw"><option value="close">Close</option><option value="front">Front</option><option value="three">3/4</option><option value="side">Side</option><option value="back">Back</option><option value="full">Whole body</option></select></div>
+<div id="stats"></div><div id="load">Loading…</div>
