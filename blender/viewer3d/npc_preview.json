@@ -1,1 +1,18 @@
-{}
+{
+ "keeper": {
+  "top": "denim",
+  "topC": "#4a5038",
+  "under": "#3a4030",
+  "legs": "cargo",
+  "legC": "#3a3226",
+  "hair": "buzz",
+  "hairC": "#c8c4bc",
+  "beard": "stubble",
+  "beardC": "#c8c4bc",
+  "hat": "snap",
+  "hatC": "#4a4238",
+  "skin": "#c99a76",
+  "shoes": "boots",
+  "shoeC": "#2a1e16"
+ }
+}
