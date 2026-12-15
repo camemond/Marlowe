@@ -14,7 +14,7 @@ const fig=new THREE.Group();{const m=new THREE.MeshStandardMaterial({color:'#8a8
 let K='chapel',L='hi',cur=null,VK='aisle',showFig=true;const S=1.15;
 function show(){if(cur)sc.remove(cur.group);cur=buildSet(THREE,K,SCN[K],L);sc.add(cur.group);if(typeof place==='function')place();if(!fig.parent)sc.add(fig);fig.position.set(20*S,0,21.5*S);fig.visible=showFig;
   sun.target.position.set(20*S,0,18*S);let n=0;cur.group.traverse(o=>{if(o.isMesh&&o.geometry)n+=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3;});
-  document.getElementById('info').textContent=(K==='chapel'?'St Agnes':'St Columba\'s')+': about '+Math.round(n)+' triangles';view(VK);ui();}
+  document.getElementById('info').textContent=({chapel:'St Agnes',church:'St Columba\'s',forge:'Mr. Wen\'s forge'}[K])+': about '+Math.round(n)+' triangles';view(VK);ui();}
 function view(k){VK=k;const c=[20*S,1.6,18*S];const P={aisle:[[20*S,1.7,24.2*S],[20*S,1.6,12*S]],pew:[[18.2*S,1.1,15.6*S],[20*S,2.5,12*S]],high:[[26.5*S,13,27*S],c],side:[[8*S,9,18*S],c],altar:[[20*S,3,12.5*S],[20*S,1.2,22*S]],pewside:[[20.6*S,1.5,13.6*S],[17.9*S,.8,15.4*S]]}[k];
   cam.position.set(...P[0]);ctl.target.set(...P[1]);ctl.update();ui();}
 function ui(){document.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('on',b.dataset.k===K));document.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===L));

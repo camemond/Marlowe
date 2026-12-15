@@ -1122,11 +1122,14 @@ function chStart(d){if(!model)return;if(CH.on)chEnd();CH.on=true;CH.sc=d.sc;
   CH.bg=scene.background;CH.fog=scene.fog;scene.background=col('#17140f');scene.fog=null;
   player.path=[];player.moving=false;player.target=null;marker.visible=false;doing=null;CH.sit=0;
   model.position.copy(chRoot(d));model.rotation.y=Math.PI;CH.ty.copy(model.position).y+=1;CH.pitch=d.cam?d.cam.p:.7;CH.dist=CHD/((d.cam&&d.cam.z)||1.15);play('Relaxed');
-  if(CH.ruth)CH.ruth.visible=false;
+  if(CH.ruth)CH.ruth.visible=false;for(const n of Object.values(CH.npc||{}))n.visible=false;
+  if(GLTF0)for(const [k,x,y,f] of d.npcs||[]){if(!LOOKS[k])continue;CH.npc=CH.npc||{};let n=CH.npc[k];if(!n){const c0=SkeletonUtils.clone(GLTF0.scene);delete c0.userData.armB;n=CH.npc[k]=npcDress(c0,LOOKS[k]);scene.add(n);
+      const mx=new THREE.AnimationMixer(n),c=GLTF0.animations.find(c=>c.name==='Relaxed');if(c)mx.clipAction(c).play();NPCMIX.push(mx);}
+    n.position.set((x+.5)*S,0,(y+.5)*S).add(CHOFF);n.rotation.y={N:Math.PI,S:0,E:Math.PI/2,W:-Math.PI/2}[f]||0;n.visible=true;}
   if(d.ruth&&GLTF0){if(!CH.ruth){const n=npcDress(SkeletonUtils.clone(GLTF0.scene),LOOKS.ruth);scene.add(n);CH.ruth=n;CH.rmix=new THREE.AnimationMixer(n);
       const c=GLTF0.animations.find(c=>c.name==='SitLoop')||GLTF0.animations.find(c=>c.name==='Relaxed');const a=CH.rmix.clipAction(c);a.time=1.7;a.play();}
     CH.ruth.position.copy(chSeat({x:16.55,y:15.5}));CH.ruth.rotation.y=Math.PI;CH.ruth.visible=true;}}
-function chEnd(){if(!CH.on)return;CH.on=false;for(const k in CH.sets)CH.sets[k].group.visible=false;if(CH.ruth)CH.ruth.visible=false;
+function chEnd(){if(!CH.on)return;CH.on=false;for(const k in CH.sets)CH.sets[k].group.visible=false;if(CH.ruth)CH.ruth.visible=false;for(const n of Object.values(CH.npc||{}))n.visible=false;
   scene.background=CH.bg;scene.fog=CH.fog;doing=null;CH.sit=0;placePlayer();play(idleClip());cam.ty.copy(model.position);}
 function chFrame(dt,now){const d=CH.d;if(!d||!model)return;const st=CH.sets[CH.sc];
   if(d.sit){if(!CH.sit){CH.sit=1;doAct('sit');}const g=chSeat(d);model.position.lerp(g,Math.min(1,dt*6));

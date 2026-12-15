@@ -75,6 +75,7 @@ function buildSet(THREE, name, data, lod = 'hi', opt = {}) {   // opt.cut: south
   const add = (geo, m, x, y, z, ry = 0, rx = 0, rz = 0) => { const o = new THREE.Mesh(geo, typeof m === 'string' ? mat(m) : m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = o.receiveShadow = true; G.add(o); return o; };
   const box = (x, y, z, w, h, d, m, ry = 0) => add(new THREE.BoxGeometry(w, h, d), m, x, y + h / 2, z, ry);
   const T = data.tiles, X0 = data.X0, Y0 = data.Y0;
+  if (name === 'forge') return forge();
   const church = name === 'church';
   const WALL = church ? '#6a665e' : '#6f6558', PANEL = '#4a3626', WOOD = '#6a4630', WOOD2 = '#4e3322';
   const H = 150 * U, APEX = 236 * U;               // wall height 6.45 m, gable apex 10.1 m
@@ -271,6 +272,68 @@ function buildSet(THREE, name, data, lod = 'hi', opt = {}) {   // opt.cut: south
   }
   function fade(W, op) { const face = op < 1; {
       W.traverse(m => { if (m.isMesh) { if (!m.material.userData.own) { m.material = m.material.clone(); m.material.userData.own = 1; m.material.transparent = true; } m.material.opacity = Math.min(op, m.material.userData.op0 ?? 1); m.material.depthWrite = !face; } }); } }
+  // ---------------------------------------------------------------- Mr. Wen's forge (the basement under the Golden Lantern
+  // kitchen; 2D: SC.forge, the forge/anvil/peg/ladder/pickroll drawings). Room x 17-22, y 16-21; sooty brick back walls
+  // 3.9 m (2D h 90) on the north and west, low walls on the south and east (the 2D cutaway).
+  function forge() {
+    const BR = '#4a3a30', WH = 90 * U;
+    for (let j = 0; j < T.length; j++) for (let i = 0; i < T[j].length; i++) { if (T[j][i] === 11) continue;
+      const v = rnd(i, j, 7); box((X0 + i + .5) * S, 0, (Y0 + j + .5) * S, S - .02, .02, S - .02, ['#4a4440', '#433d39', '#504943'][Math.floor(v * 3)]); }
+    // brick walls with mortar courses (thin dark strips) and soot toward the forge
+    const wallBox = (x0, z0, x1, z1, h) => { box((x0 + x1) / 2 * S, 0, (z0 + z1) / 2 * S, (x1 - x0) * S, h, (z1 - z0) * S, BR);
+      if (h > 1) for (let y = .3; y < h; y += .3) { const N = x1 - x0 > z1 - z0; box((x0 + x1) / 2 * S + (N ? 0 : .01), y, (z0 + z1) / 2 * S + (N ? .01 : 0), (x1 - x0) * S + .005, .025, (z1 - z0) * S + .005, '#2e2420'); } };
+    wallBox(16, 15, 24, 16, WH); wallBox(16, 16, 17, 23, WH); wallBox(17, 22, 24, 23, 10 * U); wallBox(23, 16, 24, 22, 10 * U);
+    // soot on the back wall above the forge
+    const soot = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: .45, depthWrite: false }));
+    soot.position.set(18 * S, 2.2, 16 * S + .02); G.add(soot);
+    // the forge: brick hearth (2D #6a3a2e), glowing coals, a hood and flue up the wall
+    const fx = 18 * S, fz = 16.5 * S;
+    box(fx, 0, fz, 2 * S - .1, 30 * U, S * .8, '#6a3a2e');
+    box(fx, 30 * U, fz - S * .3, 2 * S - .1, .12, S * .2, '#5a3024');
+    const coalM = new THREE.MeshStandardMaterial({ color: '#2a1408', emissive: '#ff6a1a', emissiveIntensity: 1.2, flatShading: true });
+    for (let k = 0; k < 18; k++) { const c = new THREE.Mesh(new THREE.DodecahedronGeometry(.06 + rnd(k, 1) * .05, 0), coalM); c.position.set(fx - .6 + rnd(k, 2) * 1.2, 30 * U + .03, fz - .2 + rnd(k, 3) * .4); G.add(c); }
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(1.3, .45), new THREE.MeshBasicMaterial({ color: '#ff9a3a', transparent: true, opacity: .8 }));
+    glow.rotation.x = -Math.PI / 2; glow.position.set(fx, 30 * U + .015, fz); G.add(glow);
+    // hood: a sloped brick canopy over the hearth to a flue in the wall
+    const hood = new THREE.Mesh(new THREE.CylinderGeometry(.35, 1.05, .9, 4, 1, true), mat('#5a3024', { side: THREE.DoubleSide }));
+    hood.rotation.y = Math.PI / 4; hood.scale.set(1.25, 1, .6); hood.position.set(fx, 30 * U + 1.25, fz - .1); G.add(hood);
+    box(fx, 30 * U + 1.7, 16 * S + .3, .55, WH - 30 * U - 1.7, .5, '#4a281e');
+    const L = new THREE.PointLight('#ff8a3a', 3, 7, 1.6); L.position.set(fx, 30 * U + .5, fz + .3); G.add(L); lights.push(L);
+    // sparks rising from the coals
+    const SP = []; for (let k = 0; k < 10; k++) { const s = new THREE.Mesh(new THREE.SphereGeometry(.018, 4, 3), new THREE.MeshBasicMaterial({ color: '#ffd070', transparent: true })); G.add(s); SP.push(s); }
+    ticks.push(t => { L.intensity = 3 * (.85 + .15 * Math.sin(t * 9) * Math.sin(t * 5.3)); coalM.emissiveIntensity = 1.1 + .25 * Math.sin(t * 3.1);
+      SP.forEach((s, k) => { const ph = (t * .9 + k * .137) % 1; s.position.set(fx + (rnd(k, 3, 9) - .5) * .9 + Math.sin(t * 5 + k) * .05, 30 * U + .1 + ph * 1.6, fz + (rnd(k, 4) - .5) * .3); s.material.opacity = 1 - ph; }); });
+    // the anvil on a stump at (20,17), worn bright on top; sparks when he strikes it
+    const ax = 20.5 * S, az = 17.5 * S;
+    add(new THREE.CylinderGeometry(.24, .27, .45, 9), '#4a3424', ax, .225, az);
+    box(ax, .45, az, .22, .28, .22, '#2e3034'); box(ax, .73, az, .62, .14, .26, '#4a4e54');
+    box(ax, .87, az, .6, .01, .24, mat('#8a8e94', { metalness: .6, roughness: .35 }));
+    const horn = add(new THREE.ConeGeometry(.1, .3, 8), '#4a4e54', ax + .45, .8, az); horn.rotation.z = -Math.PI / 2;
+    const AS = []; for (let k = 0; k < 8; k++) { const s = new THREE.Mesh(new THREE.SphereGeometry(.015, 4, 3), new THREE.MeshBasicMaterial({ color: '#ffd070', transparent: true })); s.visible = false; G.add(s); AS.push(s); }
+    ticks.push(t => { const ph = t % 1.2; AS.forEach((s, k) => { s.visible = ph < .25; if (!s.visible) return; const a = rnd(k, Math.floor(t / 1.2), 5) * 6.28, r = ph * 1.6;
+      s.position.set(ax + Math.cos(a) * r * .5, .9 + ph * 1.2 - ph * ph * 3, az + Math.sin(a) * r * .5); s.material.opacity = 1 - ph * 4; }); });
+    // tool board on the north wall (x 20-22): tongs, hammers, files and punches on pegs
+    const tb = (20 + 1.5) * S, tz = 16 * S + .04;
+    box(tb, 1.0, tz, 3 * S - .1, .9, .04, '#7a6a52'); box(tb, 1.9, tz + .02, 3 * S - .1, .08, .06, '#a08a6a');
+    for (let k = 0; k < 9; k++) { if (rnd(k, 1, 2) < .25) continue; const px = 20 * S + .3 + k * (3 * S - .6) / 8, c = ['#5a5e62', '#7a3a2a', '#3a3e42', '#8a6a3a'][k % 4], ln = .3 + rnd(k, 3) * .25;
+      box(px, 1.75 - ln, tz + .05, .035, ln, .03, c); if (k % 3 === 0) box(px, 1.72 - .06, tz + .05, .14, .07, .05, c); else if (k % 3 === 1) { box(px - .03, 1.75 - ln, tz + .05, .02, ln, .02, c); } }
+    // the ladder up to the kitchen trap door at (19,16): two rails, rungs, light from the open hatch above
+    const lx = 19.5 * S, lz = 16 * S + .35, LH = 88 * U;
+    for (const f of [-.25, .25]) { const r = add(new THREE.BoxGeometry(.07, LH + .3, .07), '#7a5838', lx + f, LH / 2, lz); r.rotation.x = -.18; }
+    for (let y = .35; y < LH; y += .45) { const r = add(new THREE.BoxGeometry(.5, .05, .05), '#8a6848', lx, y, lz - Math.sin(.18) * (y - LH / 2)); }
+    const hatch = new THREE.Mesh(new THREE.PlaneGeometry(.9, .9), new THREE.MeshBasicMaterial({ color: '#ffecbe', transparent: true, opacity: .55 })); hatch.rotation.x = Math.PI / 2; hatch.position.set(lx, WH - .02, lz - .3); G.add(hatch);
+    const HL = new THREE.SpotLight('#ffe6b8', 4, 6, .6, .6, 1.5); HL.position.set(lx, WH, lz - .3); HL.target.position.set(lx, 0, lz + .4); G.add(HL); G.add(HL.target); lights.push(HL);
+    // workbench at (22,18) with the leather roll of picks laid open
+    const wx = 22.5 * S, wz = 18.5 * S;
+    box(wx, 0, wz, S * .8, 16 * U, S * .6, '#4a3a2a'); box(wx, 16 * U, wz, S * .84, .05, S * .64, '#5a4a3a');
+    box(wx, 16 * U + .05, wz, S * .55, .012, S * .34, '#7a4e2a');
+    for (let k = 0; k < 6; k++) { const u = wx - S * .25 + k * S * .1; box(u, 16 * U + .062, wz - .02, .012, .006, S * .24, mat(k ? '#a9adb2' : '#c8ccd0', { metalness: .7, roughness: .3 })); box(u, 16 * U + .062, wz + S * .14, .022, .012, .03, '#2a2a2a'); }
+    // a sack of coal and a quench bucket by the hearth
+    add(new THREE.DodecahedronGeometry(.28, 0), '#3a3a34', 17.4 * S, .22, 17.6 * S).scale.set(1, .8, 1);
+    add(new THREE.CylinderGeometry(.2, .17, .36, 10), '#5a5a5a', 19.2 * S, .18, 17.3 * S);
+    const amb = new THREE.HemisphereLight('#c8b8a8', '#2a201a', .55); G.add(amb); lights.push(amb);
+    return { group: G, lights, walls: [], tick: (t) => { for (const f of ticks) f(t); } };
+  }
   return { group: G, lights, tick, walls };
 }
 
@@ -1337,11 +1400,14 @@ function chStart(d){if(!model)return;if(CH.on)chEnd();CH.on=true;CH.sc=d.sc;
   CH.bg=scene.background;CH.fog=scene.fog;scene.background=col('#17140f');scene.fog=null;
   player.path=[];player.moving=false;player.target=null;marker.visible=false;doing=null;CH.sit=0;
   model.position.copy(chRoot(d));model.rotation.y=Math.PI;CH.ty.copy(model.position).y+=1;CH.pitch=d.cam?d.cam.p:.7;CH.dist=CHD/((d.cam&&d.cam.z)||1.15);play('Relaxed');
-  if(CH.ruth)CH.ruth.visible=false;
+  if(CH.ruth)CH.ruth.visible=false;for(const n of Object.values(CH.npc||{}))n.visible=false;
+  if(GLTF0)for(const [k,x,y,f] of d.npcs||[]){if(!LOOKS[k])continue;CH.npc=CH.npc||{};let n=CH.npc[k];if(!n){const c0=SkeletonUtils.clone(GLTF0.scene);delete c0.userData.armB;n=CH.npc[k]=npcDress(c0,LOOKS[k]);scene.add(n);
+      const mx=new THREE.AnimationMixer(n),c=GLTF0.animations.find(c=>c.name==='Relaxed');if(c)mx.clipAction(c).play();NPCMIX.push(mx);}
+    n.position.set((x+.5)*S,0,(y+.5)*S).add(CHOFF);n.rotation.y={N:Math.PI,S:0,E:Math.PI/2,W:-Math.PI/2}[f]||0;n.visible=true;}
   if(d.ruth&&GLTF0){if(!CH.ruth){const n=npcDress(SkeletonUtils.clone(GLTF0.scene),LOOKS.ruth);scene.add(n);CH.ruth=n;CH.rmix=new THREE.AnimationMixer(n);
       const c=GLTF0.animations.find(c=>c.name==='SitLoop')||GLTF0.animations.find(c=>c.name==='Relaxed');const a=CH.rmix.clipAction(c);a.time=1.7;a.play();}
     CH.ruth.position.copy(chSeat({x:16.55,y:15.5}));CH.ruth.rotation.y=Math.PI;CH.ruth.visible=true;}}
-function chEnd(){if(!CH.on)return;CH.on=false;for(const k in CH.sets)CH.sets[k].group.visible=false;if(CH.ruth)CH.ruth.visible=false;
+function chEnd(){if(!CH.on)return;CH.on=false;for(const k in CH.sets)CH.sets[k].group.visible=false;if(CH.ruth)CH.ruth.visible=false;for(const n of Object.values(CH.npc||{}))n.visible=false;
   scene.background=CH.bg;scene.fog=CH.fog;doing=null;CH.sit=0;placePlayer();play(idleClip());cam.ty.copy(model.position);}
 function chFrame(dt,now){const d=CH.d;if(!d||!model)return;const st=CH.sets[CH.sc];
   if(d.sit){if(!CH.sit){CH.sit=1;doAct('sit');}const g=chSeat(d);model.position.lerp(g,Math.min(1,dt*6));
