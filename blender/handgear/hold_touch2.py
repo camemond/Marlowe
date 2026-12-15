@@ -2,7 +2,7 @@
 the palm and its arm brace is clipping into the sleeve"; round 7: "rotate slingshot to the right from the players pov 7 degrees",
 "wrist rocket is now not on the players arm at all"; round 8: "flip the welding torch 180 degrees", "wrist rocket bring the horseshoe
 portion of the arm brace 1 inch closer to the players arm", "rotate slingshot 4 degrees in the same direction" (SLTIP 11); round 9: "rotate the welder another 45 degrees in the same\ndirection, then move it forward away from the player 4 inches" (TORCHROT 225, TORCHFWD 4 in, world forward); round 10: "rotate the welder 15 degrees the same direction" (TORCHROT 240); round 11: "move the welder 1 inch towards the players palm. rotate the low end of the welder 15 degrees to the\nright from the models pov" (TORCHPALM 1 in toward the middle of the palm, square to the torch; TORCHLOW 15 round world Y through the\npoint of the torch nearest the middle of the hand); round 12: "move the torch the other direction 3 inches" (TORCHPALM -2: 3 in back
-from the 1 in toward the palm)).
+from the 1 in toward the palm); round 13: "move it back 1/2 inch" (TORCHPALM -1.5)).
 Torch: turned 180 degrees round the palm's normal (made square to the torch) through the point of its length nearest the middle of the hand (ends swap, it stays
 against the palm). Rocket cuff: after resting it on the sleeve, the turn/tilt is changed (smallest change) until the cuff's middle is
 CUFFIN nearer the forearm's line.
@@ -144,7 +144,7 @@ band = [v for v in hv if .015 < v.y < .075]; zs = sorted(v.z for v in band); low
 pc = sum(low, Vector()) / len(low)
 M0 = NEW['torch']; ax2 = (M0.to_3x3() @ tax).normalized(); c2 = M0 @ c
 q2 = c2 + ax2 * (pc - c2).dot(ax2); dpm = pc - q2; dpm -= ax2 * dpm.dot(ax2); dpm.normalize()
-TPALM = float(os.environ.get('TORCHPALM', -2)) * IN; M1 = Matrix.Translation(dpm * TPALM) @ M0
+TPALM = float(os.environ.get('TORCHPALM', -1.5)) * IN; M1 = Matrix.Translation(dpm * TPALM) @ M0
 c3 = M1 @ c; piv2 = c3 + ax2 * (hc - c3).dot(ax2)
 TLOW = math.radians(float(os.environ.get('TORCHLOW', 15)))  # + round world +Y swings the lower end toward world -X, the player's right
 wy = (P.inverted().to_3x3() @ Vector((0, 1, 0))).normalized()
