@@ -57,6 +57,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 const INIT=window.MARLOWE_INIT||{};          // passed by the game when opened from Settings
 const MAP = __MAP__;
 const GLB_B64 = "__GLB__";
+const CRAG_GLB = "__CRAG_GLB__";
 const S = 1.15;                     // metres per tile (player is 1.8 m: OSRS proportions)
 const U = .043;                     // metres per game height unit (Kwik Stop walls 76 -> 3.3 m)
 const TICK = 600;                   // ms, same game tick as Marlowe
@@ -505,6 +506,10 @@ const PROPS={
   lamp, tree:p=>{const cx=cx_(p)+(rnd(p.x1,p.y1)-.5)*.3,cz=cz_(p)+(rnd(p.y1,p.x1)-.5)*.3,b=base(p);const s=.85+rnd(p.x1,p.y1,2)*.4;
     cyl(cx,b,cz,.16*s,.11*s,1.6*s,6,'#4e3d2c');const g=['#3f5a2e','#4a6634','#36502a'][Math.floor(rnd(p.x1,p.y1,4)*3)];
     blob(cx,b+2.1*s,cz,1.0*s,g);blob(cx+.45*s,b+1.75*s,cz+.2*s,.7*s,shade(g,1.08));blob(cx-.35*s,b+2.5*s,cz-.25*s,.65*s,shade(g,.92));},
+  /* rock outcrop with the cave mouth (15 Dec 2026, blender/npcs/park/build_crag.py, Cam picked the 327-triangle one):
+     model origin at the prop's north-west tile corner, x = tile x, z = tile y */
+  crag:p=>{new GLTFLoader().parse(b64buf(CRAG_GLB),'',g=>{const o=g.scene;o.position.set(p.x1*S,base(p),p.y1*S);o.scale.setScalar(S/1.15);
+    o.traverse(m=>{if(m.isMesh){m.material.metalness=0;m.material.flatShading=true;m.material.needsUpdate=true;m.castShadow=true;m.receiveShadow=true;}});scene.add(o);},e=>console.warn('crag',e));},
   bush:p=>{const cx=cx_(p),cz=cz_(p),b=base(p);blob(cx,b+.35,cz,.5,'#4d6236',null,.75);blob(cx+.25,b+.3,cz+.2,.35,'#56703c',null,.8);},
   bare:p=>{const cx=cx_(p),cz=cz_(p),b=base(p);cyl(cx,b,cz,.16,.1,2.4,6,'#4b3d31');cyl(cx,b+1.6,cz,.06,.03,1.2,4,'#4b3d31',null,.7,.3);cyl(cx,b+2.0,cz,.05,.02,1.0,4,'#4b3d31',null,-.6,-.4);cyl(cx,b+2.3,cz,.04,.02,.8,4,'#4b3d31',null,.2,.9);},
   fence:p=>{for(const [a,bq,c,d] of (p.segs||[])){const x1=a*S,z1=bq*S,x2=c*S,z2=d*S;const len=Math.hypot(x2-x1,z2-z1);if(len<.01)continue;const ang=Math.atan2(x2-x1,z2-z1);
@@ -757,7 +762,7 @@ for(const p of MAP.props){
   const f=PROPS[p.t];if(f)f(p);
   else if(LOOKS[p.t])NPCS.push(p);
   else if(p.t!=='rail'){const w=(p.x2-p.x1+1)*S*.8,d=(p.y2-p.y1+1)*S*.8;boxM(cx_(p),base(p),cz_(p),w,Math.max(.2,(p.h||20)*U),d,'#8a8478');}   // not modelled yet
-  if(p.ex&&p.t!=='pipes'){const h=p.t==='lamp'?4.2:p.t==='tree'?3.2:LOOKS[p.t]?1.85:Math.max(.6,(p.h||30)*U);
+  if(p.ex&&p.t!=='pipes'){const h=p.t==='crag'?3.2:p.t==='lamp'?4.2:p.t==='tree'?3.2:LOOKS[p.t]?1.85:Math.max(.6,(p.h||30)*U);
     pickable(p.name||p.t,p.ex,Math.floor(p.x1),Math.floor(p.y1),Math.floor(p.x2??p.x1),Math.floor(p.y2??p.y1),h,{say:LOOKS[p.t]&&p.talk?`${p.name}: ${p.talk[0]}`:null,npc:!!LOOKS[p.t],t:p.t,lk:p.lk});}
 }
 for(const r of MAP.rails){const [a,b,c,d]=r.seg;CUR='solid';railing(a*S,b*S,c*S,d*S,r.style==='bridge'?'#8a3b2a':'#2f3430',r.style==='bridge');}
@@ -1121,11 +1126,18 @@ const EDEF={rat:{name:'Rat',lv:1,ex:'A filthy alley rat.',sp:1.1,wts:2,h:.25},sr
   scrap:{name:'Scrapper',lv:20,ex:'A scrapper working the rail yard. He does not like company.',sp:1.45,wts:1,h:1.85},
   vet:{name:'Yard boss',lv:30,ex:'He runs the scrappers. The scars say he has been doing it a while.',sp:1.5,wts:1,h:2.05},
   cscrap:{name:'Scrapper',lv:45,ex:'One of the scrappers who live at the end of the road. He has been out here a long time.',sp:1.45,wts:1,h:1.85},
-  cbrute:{name:'Scrapper in a gas mask',lv:'??',ex:'Red coveralls, a black gas mask and a crowbar. The others get out of his way.',sp:1.45,wts:1,h:2.4}};   // camp scrappers and the brute: fights only (no wander spawn)
-const EAREA={hall:[13,29,0,2],lot:[22,30,33,38],south:[35,39,26,30],yard:[35,39,0,17]};   // x1,x2,y1,y2
+  cbrute:{name:'Scrapper in a gas mask',lv:'??',ex:'Red coveralls, a black gas mask and a crowbar. The others get out of his way.',sp:1.45,wts:1,h:2.4},
+  /* Marlowe Park (15 Dec 2026, Cam picked the fewest-triangle models) */
+  goose:{name:'Goose',lv:6,ex:'A Canada goose. It hisses at everything, including you.',sp:.9,wts:1.1,h:.75},
+  sdog:{name:'Stray dog',lv:10,ex:'A stray with a chewed ear and no collar. It has been on its own a while.',sp:1.3,wts:1.1,h:.75},
+  coyote:{name:'Coyote',lv:15,ex:'A coyote, thin and quick. Bolder than it should be this close to town.',sp:1.4,wts:1.1,h:.8}};   // camp scrappers and the brute: fights only (no wander spawn)
+const EAREA={hall:[13,29,0,2],lot:[22,30,33,38],south:[35,39,26,30],yard:[35,39,0,17],pgeese:[24,38,45,60],pdogs:[2,14,55,71],pcoy:[2,38,76,88]};   // x1,x2,y1,y2
 const ESPAWN=[['rat',17,1,'hall'],['rat',20,0,'hall'],['rat',22,2,'hall'],['rat',25,1,'hall'],['srat',18,2,'hall'],['srat',27,1,'hall'],
   ['coon',25,33,'lot'],['coon',27,37,'lot'],['coon',24,38,'lot'],['punk',35,28,'south'],['punk',38,28,'south'],['punk',36,30,'south'],
-  ['scrap',36,3,'yard'],['scrap',38,10,'yard'],['scrap',37,15,'yard'],['vet',38,6,'yard']];
+  ['scrap',36,3,'yard'],['scrap',38,10,'yard'],['scrap',37,15,'yard'],['vet',38,6,'yard'],
+  ['goose',26,50,'pgeese'],['goose',38,51,'pgeese'],['goose',30,59,'pgeese'],['goose',37,46,'pgeese'],['goose',27,56,'pgeese'],
+  ['sdog',3,58,'pdogs'],['sdog',10,62,'pdogs'],['sdog',13,57,'pdogs'],['sdog',8,68,'pdogs'],
+  ['coyote',5,80,'pcoy'],['coyote',10,86,'pcoy'],['coyote',32,80,'pcoy'],['coyote',35,86,'pcoy']];   // same order as the game's npcs
 const ENEMIES=[];
 const eIn=(e,x,y)=>x>=e.ar[0]&&x<=e.ar[1]&&y>=e.ar[2]&&y<=e.ar[3];
 const ePos=(x,y)=>new THREE.Vector3((x+.5)*S,posH(x,y,0),(y+.5)*S);

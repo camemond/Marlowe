@@ -31,10 +31,10 @@ const scene={add(){}},PICK=[];const model={position:new THREE.Vector3(37*S,0,29*
 const fails=[];const check=(n,ok,i='')=>{console.log((ok?'PASS ':'FAIL ')+n+(i!==''?' '+JSON.stringify(i):''));if(!ok)fails.push(n);};
 await new Promise(r=>setTimeout(r,1500));
 check('camp scrapper model loads (fights only, no wander spawn)',!!ENEMY_GLB.cscrap&&!ENEMIES.some(e=>e&&e.t==='cscrap'));
-check('all 16 enemies spawned',ENEMIES.filter(Boolean).length===16,ENEMIES.filter(Boolean).length);
+check('all 29 enemies spawned (16 town + 13 park, 15 Dec 2026)',ENEMIES.filter(Boolean).length===29,ENEMIES.filter(Boolean).length);
 check('every enemy has Idle/Walk/Attack/Hit/Die',ENEMIES.every(e=>['Idle','Walk','Attack','Hit','Die'].every(n=>e.A[n])));
 check('every spawn tile is open',ENEMIES.every(e=>!isBlk(e.sx,e.sy)),ENEMIES.filter(e=>isBlk(e.sx,e.sy)).map(e=>[e.t,e.sx,e.sy]));
-check('they are pickable (Examine) with the game names',PICK.length===16&&PICK[15].name==='Yard boss (level 30)',PICK.map(p=>p.name).slice(-1));
+check('they are pickable (Examine) with the game names',PICK.length===29&&PICK[15].name==='Yard boss (level 30)'&&PICK[28].name==='Coyote (level 15)',PICK.map(p=>p.name).slice(-1));
 let now=0;const moved=new Set(),out=[],blk=[],walked=new Set();const dt=.05;
 for(let k=0;k<3600;k++){now+=dt*1000;enemiesFrame(dt,now);
   for(const e of ENEMIES){if(e.x!==e.sx||e.y!==e.sy)moved.add(e.i);if(!eIn(e,e.x,e.y))out.push([e.t,e.x,e.y]);if(isBlk(e.x,e.y))blk.push([e.t,e.x,e.y]);if(e.cur===e.A.Walk)walked.add(e.i);}}

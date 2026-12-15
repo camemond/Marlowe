@@ -39,8 +39,8 @@ def inside_walkin(x, y):
 walls, doors, props, rails = [], [], [], []
 SKIP = {'gwall', 'widoor', 'wiwall', 'gslab', 'stair2', 'dgrave', 'lennyg', 'mess', 'augie', 'augiew'}   # augie*: story-only
 
-def in_park(x, y):          # Marlowe Park (south of town, east of x 0) is left out for now
-    return 0 <= x < 40 and y >= 49
+def in_park(x, y):          # Marlowe Park is in 3D since 15 Dec 2026 (was left out)
+    return False
 for o in objs:
     if o['kind'] == 'r':
         rails.append({'seg': o['seg'], 'style': o.get('style', 'canal')})
