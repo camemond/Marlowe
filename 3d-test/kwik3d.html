@@ -1477,6 +1477,31 @@ function cnCam(dt){const d=CN.d,k=Math.min(1,dt*(d.slow?.45:3)),tgt=d.pt?new THR
   cam.ty.lerp(tgt,k);let dy=Math.PI/4+(+d.ang||0)-cam.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));cam.yaw+=dy*k;cam.pitch+=((+d.p||.75)-cam.pitch)*k;cam.dist+=(16.6/(+d.z||1.28)-cam.dist)*k;   /* the page's normal 13 m view is the 2D zoom 1.28 */
   const a=.55+.45*Math.sin(performance.now()/260);for(const m of CN.marks)m.material.opacity=a;}
 addEventListener('message',e=>{const d=e.data||{};if('marlowe3dCine' in d)cnMsg(d.marlowe3dCine);});
+/* ------------------------------------------------------------------ story people and things (15 Dec 2026, p22)
+   marlowe3dStory {hid, act, td}: NPCs the story hides, Ray walking with you on the old road, the kitchen trap door. */
+const NPCMAP={},STY={d:null,act:{},td:null};
+function styHide(){const H=new Set(STY.d.hid||[]);for(const k in NPCMAP)NPCMAP[k].visible=!H.has(k.split(',')[0]);}
+function styTd(){const p=MAP.props.find(q=>q.t==='trapdoor');if(!p)return null;const g=new THREE.Group(),b=base(p),cx=(p.x1+.5)*S,cz=(p.y1+.5)*S;g.position.set(cx,b,cz);scene.add(g);
+  const M=c=>new THREE.MeshStandardMaterial({color:c,roughness:.95,flatShading:true});
+  const mat=new THREE.Mesh(new THREE.BoxGeometry(1.02,.012,1.06),M('#26282a'));mat.position.y=.045;g.add(mat);
+  const roll=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1.0,8),M('#26282a'));roll.rotation.z=Math.PI/2;roll.position.set(0,.06,S*.45);g.add(roll);
+  const hole=new THREE.Mesh(new THREE.PlaneGeometry(.86,.86),new THREE.MeshBasicMaterial({color:'#0c0a08'}));hole.rotation.x=-Math.PI/2;hole.position.y=.034;g.add(hole);
+  const lid=new THREE.Group();lid.position.set(0,.03,-.43);g.add(lid);const lb=new THREE.Mesh(new THREE.BoxGeometry(.8,.03,.8),M('#6a4a2e'));lb.position.set(0,.015,.4);lid.add(lb);lid.rotation.x=-1.75;
+  const lad=new THREE.Group();g.add(lad);for(const x of[-.2,.2]){const r=new THREE.Mesh(new THREE.BoxGeometry(.05,.5,.05),M('#6a4a2e'));r.position.set(x,.1,-.3);lad.add(r);}
+  return {g,mat,roll,hole,lid,lad};}
+function styMsg(d){STY.d=d;styHide();
+  if(d.td){if(!STY.td)STY.td=styTd();const T=STY.td;if(T){const [op,m]=d.td;T.hole.visible=T.lid.visible=T.lad.visible=!!op;T.roll.visible=!!op&&!!m;
+    T.mat.visible=!op&&!!m;T.mat.position.z=m===2?S*.55:0;}}}
+function styFrame(dt){const d=STY.d;if(!d||!GLTF0)return;const on=new Set();
+  for(const [k,x,y,mv,al] of d.act||[]){on.add(k);let A=STY.act[k];
+    if(!A){const c0=SkeletonUtils.clone(GLTF0.scene);delete c0.userData.armB;const n=npcDress(c0,LOOKS[k]);scene.add(n);const mx=new THREE.AnimationMixer(n),acts={};
+      for(const c of GLTF0.animations)acts[c.name]=mx.clipAction(c);A=STY.act[k]={n,mx,acts,cur:null};n.position.set(x*S,tileH(Math.floor(x),Math.floor(y)),y*S);}
+    const g=new THREE.Vector3(x*S,tileH(Math.floor(x),Math.floor(y)),y*S),v=g.clone().sub(A.n.position);v.y=0;
+    if(v.length()>.02){A.n.position.add(v.multiplyScalar(Math.min(1,dt*10)));const want=Math.atan2(g.x-A.n.position.x,g.z-A.n.position.z);let r=want-A.n.rotation.y;r=Math.atan2(Math.sin(r),Math.cos(r));A.n.rotation.y+=r*Math.min(1,dt*8);}
+    A.n.position.y=g.y;const nm=mv?'Walk':'Relaxed',a=A.acts[nm];if(a&&A.cur!==a){a.reset().play();if(A.cur)a.crossFadeFrom(A.cur,.2,false);A.cur=a;}
+    A.n.visible=al>.25;A.mx.update(dt);}
+  for(const k in STY.act)if(!on.has(k))STY.act[k].n.visible=false;}
+addEventListener('message',e=>{const d=e.data||{};if('marlowe3dStory' in d)styMsg(d.marlowe3dStory);});
 const CV={inno:null,mx:null,acts:{},cur:null,atk:0,punch:0,bar:null,fx:[],dead:0};
 const caveSend=m=>{try{parent.postMessage({marlowe3dCave:m},'*');}catch(e){}};
 function chTap(cx,cy){if(!CH.d||!CH.d.walk)return;mouse.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(mouse,camera);
@@ -1508,7 +1533,7 @@ new GLTFLoader().parse(b64buf(GLB_B64),'',gltf=>{
   applyEquip(model,EQ);applyLook(model,LOOK,EQ);
   scene.add(model);mixer=new THREE.AnimationMixer(model);for(const c of gltf.animations)ACT[c.name]=mixer.clipAction(c);mixer.addEventListener('finished',e=>{if(doing&&e.action===cur)nextAct();});play(idleClip());
   const relaxed=gltf.animations.find(c=>c.name==='Relaxed');
-  GLTF0=gltf;for(const p of NPCS){const L=LOOKS[p.t];const n=npcDress(SkeletonUtils.clone(gltf.scene),L);
+  GLTF0=gltf;for(const p of NPCS){const L=LOOKS[p.t];const n=npcDress(SkeletonUtils.clone(gltf.scene),L);NPCMAP[p.t+','+p.x1+','+p.y1]=n;if(STY.d)styHide();
     n.position.set((p.x1+.5)*S,p.fl?F2:base(p),(p.y1+.5)*S);if(p.fl)F2OBJ.push(n);n.rotation.y={N:Math.PI,S:0,E:Math.PI/2,W:-Math.PI/2}[L.face];scene.add(n);
     const mx=new THREE.AnimationMixer(n);if(relaxed){const a=mx.clipAction(relaxed);a.time=rnd(p.x1,p.y1)*1;a.play();}NPCMIX.push(mx);}
   heldSetup();document.getElementById('load').remove();placePlayer();
@@ -2126,7 +2151,7 @@ function frame(){
   for(const m of flames){const s=.8+Math.sin(now*.017)*.15+Math.sin(now*.031)*.1;m.scale.set(1,s,1);}
   fireLight.intensity=2+Math.sin(now*.02)*.5;
   if(model&&FIRE.length){let bf=null,bd=1e9;for(const f of FIRE){const d=(f.x-model.position.x)**2+(f.z-model.position.z)**2;if(d<bd){bd=d;bf=f;}}fireLight.position.set(bf.x,bf.y+.6,bf.z);}
-  if(CH.on)chFrame(dt,now);renderer.render(scene,camera);
+  if(CH.on)chFrame(dt,now);else styFrame(dt);renderer.render(scene,camera);
   fpsN++;fpsT+=dt;if(fpsT>1){fpsEl.textContent='· '+Math.round(fpsN/fpsT)+' fps';fpsN=0;fpsT=0;}
   requestAnimationFrame(frame);
 }
