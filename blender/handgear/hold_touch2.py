@@ -1,8 +1,9 @@
 """Round 6 (14 Dec 2026, Cam: "slingshot move up 3 inches and move inch closer to hand, wrist rocket needs to shift 1 inch closer to
-the palm and its arm brace is clipping into the sleeve").
-Slingshot: 3 in straight up (world), then 1 in toward the hand (square to its handle).
+the palm and its arm brace is clipping into the sleeve"; round 7: "rotate slingshot to the right from the players pov 7 degrees",
+"wrist rocket is now not on the players arm at all").
+Slingshot: 3 in straight up (world), then 1 in toward the hand (square to its handle), then tipped SLTIP degrees to the player's right\n(round world Y, the front-back line) about the point of it nearest the hand.
 Wrist-rocket: 1 in toward the middle of the palm (square to its handle), then turned round its own handle (smallest turn either way,
-1 degree steps) until no point of its brace/cuff is within CLR of the long sleeve in Hold_rocket.
+1 degree steps) to where its cuff rests on the sleeve: no brace/cuff point inside the sleeve and the cuff within REST of it.
 Usage: python3 -I hold_touch2.py <rigged blend> <story parts blend> <animations blend> <held items blend> <held out>"""
 import bpy, sys, os, math
 from mathutils import Matrix, Vector
@@ -44,6 +45,9 @@ best = min(((p, hb.find_nearest(p)) for p in pts), key=lambda t: t[1][3]); p0, (
 ax = (G.to_3x3() @ Vector((0, 0, 1))).normalized()
 d = loc - p0; d -= ax * d.dot(ax); d.normalize()
 NEW['slingshot'] = Matrix.Translation(d * IN) @ M
+TIP = math.radians(-float(os.environ.get('SLTIP', 7)))  # minus: the top goes toward world -X, the player's right
+fy = P.inverted().to_3x3() @ Vector((0, 1, 0)); piv = loc
+NEW['slingshot'] = Matrix.Translation(piv) @ Matrix.Rotation(TIP, 4, fy.normalized()) @ Matrix.Translation(-piv) @ NEW['slingshot']
 g1 = min(hb.find_nearest(p + d * IN)[3] for p in pts)
 print('slingshot up 3 in (now %.1f mm from the hand), then 1 in toward the hand %s, now %.1f mm off' % (dist * 1000, [round(x, 2) for x in d], g1 * 1000))
 b, G, lv, mi, pf = IT['rocket']; P, ((hv, hf), (tv, tf)) = setup('rocket', [H, TOP])
@@ -52,19 +56,54 @@ hcen = G @ Vector((0, 0, -.0175)); hax = (G.to_3x3() @ Vector((0, 0, 1))).normal
 d = pc - hcen; d -= hax * d.dot(hax); d.normalize(); T = Matrix.Translation(d * IN)
 sl = BVHTree.FromPolygons(tv, tf)
 brace = sorted({v for p, m in zip(pf, mi) if m in (1, 2) for v in p})
-def gap(ang):
+cuff = sorted({v for p, m in zip(pf, mi) if m == 2 for v in p}); REST = float(os.environ.get('REST', .003))
+def fit(ang):
     R = Matrix.Translation(hcen) @ Matrix.Rotation(ang, 4, hax) @ Matrix.Translation(-hcen)
-    return min(sl.find_nearest(T @ R @ G @ lv[i])[3] for i in brace), R
+    ins = 0
+    for i in brace:
+        loc, n, _, dd = sl.find_nearest(T @ R @ G @ lv[i])
+        if (T @ R @ G @ lv[i] - loc).dot(n) < 0 and dd < .03: ins += 1
+    cd = min(sl.find_nearest(T @ R @ G @ lv[i])[3] for i in cuff)
+    return ins, cd, R
+# the brace (rocket's own +Y, handle to cuff) should run back along the forearm: aim it at the forearm's middle, then find the
+# nearest turn round the handle where the cuff rests on the sleeve
+fb = RIG.pose.bones['forearm.L']; Pi = P.inverted()
+fmid = Pi @ (RIG.matrix_world @ ((fb.head + fb.tail) / 2)); fdir = (Pi.to_3x3() @ (RIG.matrix_world.to_3x3() @ (fb.head - fb.tail))).normalized()
+def ydir(ang):
+    R = Matrix.Translation(hcen) @ Matrix.Rotation(ang, 4, hax) @ Matrix.Translation(-hcen)
+    return (R.to_3x3() @ G.to_3x3() @ Vector((0, 1, 0))).normalized()
+tgt = (fmid - (T @ hcen)).normalized()
+a0 = max((math.radians(k) for k in range(-180, 180)), key=lambda a: ydir(a).dot(tgt))
+print('brace aimed at the forearm at %.0f deg (lines up %.2f with the forearm, %.2f with the line to its middle)' % (math.degrees(a0), ydir(a0).dot(-fdir), ydir(a0).dot(tgt)))
+if os.environ.get('SCAN'):
+    for k in range(-180, 180, 10):
+        ins, cd, R = fit(a0 + math.radians(k)); cc = T @ R @ G @ Vector((0, .17, -.0025)); fh = Pi @ (RIG.matrix_world @ fb.head); ft = Pi @ (RIG.matrix_world @ fb.tail)
+        u = (fh - ft).normalized(); w = cc - ft; dl = (w - u * w.dot(u)).length
+        print('  %+d deg: %d brace points inside the sleeve, cuff %.1f mm, cuff centre %.0f mm from the forearm bone' % (k, ins, cd * 1000, dl * 1000))
+# two turns about the middle of the handle: round the handle (al) and tilting the handle in the fist (be, round the axis square to
+# the handle and the brace); smallest total turn from the aimed pose where nothing of the brace is inside the sleeve and the cuff rests
+# on it
+kax = hax.cross(ydir(a0)).normalized()
+def fit2(al, be):
+    R = (Matrix.Translation(hcen) @ Matrix.Rotation(be, 4, kax) @ Matrix.Rotation(a0 + al, 4, hax) @ Matrix.Translation(-hcen))
+    ins = 0; cd = 9
+    for i in brace:
+        q = T @ R @ G @ lv[i]; loc, n, _, dd = sl.find_nearest(q)
+        if (q - loc).dot(n) < 0 and dd < .03: ins += 1
+        if i in cuffs: cd = min(cd, dd)
+    return ins, cd, R
+cuffs = set(cuff); cand = []
+for al in range(-40, 41, 2):
+    for be in range(-30, 31, 2):
+        if abs(al) + abs(be) > 45: continue
+        cand.append((abs(al) + abs(be), al, be))
 best = None
-for k in range(0, 181):
-    for sgn in (1, -1):
-        g, R = gap(math.radians(k * sgn))
-        if g >= CLR: best = (k * sgn, g, R); break
-    if best: break
-g0, _ = gap(0)
-print('rocket 1 in toward the palm', [round(x, 2) for x in d], 'brace gap before turn %.1f mm' % (g0 * 1000))
-if best: print('turned %d deg round the handle, brace now %.1f mm off the sleeve' % (best[0], best[1] * 1000)); NEW['rocket'] = T @ best[2] @ G @ G.inverted()
-else: print('no clear turn found'); NEW['rocket'] = T
+for tot, al, be in sorted(cand):
+    ins, cd, R = fit2(math.radians(al), math.radians(be))
+    if ins == 0 and cd <= REST: best = (al, be, cd, R); break
+print('rocket 1 in toward the palm', [round(x, 2) for x in d])
+if best: print('brace along the forearm, then turned %d deg round the handle and the handle tilted %d deg: cuff %.1f mm off the sleeve, nothing inside it' % (best[0], best[1], best[2] * 1000)); NEW['rocket'] = T @ best[3]
+else: print('none found'); NEW['rocket'] = T
 bpy.ops.wm.open_mainfile(filepath=HB)
 def get(o): g = list(o['grip']); return Matrix([g[0:4], g[4:8], g[8:12], g[12:16]])
 for o in bpy.data.objects:
