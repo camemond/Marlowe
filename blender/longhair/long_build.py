@@ -250,6 +250,14 @@ def build(cs, cst=None, css=None):
                 p = V(b.P[i]); d = (p - C); r = d.length; d /= r; h = HEAD.ray_cast(C + d * .4, -d, .6)
                 if h[0] and r < (h[0] - C).length + .004: b.P[i] = tuple(C + d * ((h[0] - C).length + .004))
     if STY == 'dreads':
+        # crown cap (Cam, 15 Dec: "there's a hole in the top of his hair ... just put a flat circle over it"): a disc over the crown at the
+        # height of the locs' roots, reaching out under the first ring of every loc, so no scalp shows between them
+        NC = [16, 12, 10][LV]; rl0 = [.0165, .018, .020][LV]; off0 = BASE + .004 + rl0 * 1.08 + rl0 * .55
+        l0, n0, d0 = hit(0, 0); ctr = b.v(l0 + d0 * off0, 'cap', 0.); rim = []
+        for k in range(NC):
+            a = 360 * k / NC; pb = polar_for_z(a, float(np.interp(fold(a), [0, 30, 60, 130, 180], [HAIRLINE(0) + .004, HAIRLINE(30) + .002, 1.692, 1.688, 1.672])))
+            l, n, d = hit(a, pb * .40); rim.append(b.v(l + d / max(d.dot(n), .45) * off0, 'cap', a))
+        for k in range(NC): b.f([ctr, rim[k], rim[(k + 1) % NC]])
         rng = np.random.default_rng(5); NL = [17, 15, 12][LV]; SD = 3; rl = [.0165, .018, .020][LV]
         Rs = {}
         for k in range(NL):
