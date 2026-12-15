@@ -6,7 +6,7 @@
 # Legs, feet and the hips (place and turn) are the approved swing's, key for key: this file only overrides the upper body.
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'swing_keys.py')).read())
 _O={f:k for f,k in KEYS}          # the approved swing's keys (legs and hips are taken from these)
-FT=float(os.environ.get('FT','.7'))   # share of the reference's follow-through
+FT=float(os.environ.get('FT','.4'))   # share of the reference's follow-through
 def mix(a,b,t):return tuple(x+(y-x)*t for x,y in zip(a,b))
 LOUT=dict(wrL=(.50,-.10,1.00),poleL=(.5,.7,-.5),hdL=(.5,-.5,-.7),hwL=.3,hsL=OPEN)     # left arm out to the side, low
 LIFT2=P(_O[5],spine=(-6,-2),chest=(-14,-2),neck=(7,1),head=(9,0),
@@ -37,6 +37,6 @@ BACK2=P(_O[27],dx=.02,dy=-.035,hip=(10,-2),spine=(8,3),chest=(14,4),neck=(-6,-1)
     wrL=(.26,-.02,.98),poleL=(.6,.7,-.2),hdL=(0,-.3,-1),hwL=.2,hsL=OPEN)
 RECOVER2=P(_O[27],wrR=(-.2,-.4,1.04),chest=(5,0),spine=(2,2))
 KEYS=[(1,HOLD),(5,LIFT2),(10,LOAD2),(12,COCK2),(14,DRIVE2),(16,CONTACT2),(19,FOLLOW3),(22,FOLLOW4),(25,BACK2),(28,RECOVER2),(32,HOLD)]
-# forearm turn per key (swing.py env TWSET): 16:70,19:-90,22:-90,25:0,28:45 (the weapon points out past the left hip on the
+# forearm turn per key (swing.py env TWSET): 16:70,19:-45,22:-45,25:0,28:45 (the weapon points out past the left hip on the
 # follow-through; with the hold's turn it pointed back through his legs)
 EASE={5:'io',10:'out',12:'io',14:'in',16:'lin',19:'out',22:'out',25:'in',28:'lin',32:'out'}
