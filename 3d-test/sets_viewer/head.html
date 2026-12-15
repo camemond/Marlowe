@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Marlowe church interiors in 3D</title>
+<meta name="description" content="A 3D preview of two church interiors for a game: a small chapel with stained-glass lancet windows, a rose window, timber roof trusses, oak pews and an altar with candles, and a ruined church with broken glass, a fallen steeple, a split beam and vines. Switch between a detailed and a lighter version and look from the aisle, a pew, the altar or above.">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#14161a;font:14px/1.2 system-ui,-apple-system,sans-serif;color:#e8e4dc;touch-action:none}
+#v{position:fixed;inset:0}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;background:linear-gradient(transparent,rgba(0,0,0,.6) 30%)}
+.row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+button{font:inherit;color:#e8e4dc;background:rgba(40,42,48,.92);border:1px solid #555a62;border-radius:8px;padding:9px 11px;min-height:40px}
+button.on{background:#c9a23a;color:#1a1a1a;border-color:#c9a23a;font-weight:600}
+#info{position:fixed;top:10px;left:10px;right:10px;font-size:13px;opacity:.85;pointer-events:none}
+</style></head><body><div id="v"></div><div id="info"></div>
+<div id="bar">
+ <div class="row"><button data-k="chapel">St Agnes</button><button data-k="church">St Columba's</button></div>
+ <div class="row"><button data-l="hi">More detail</button><button data-l="lo">Lighter</button></div>
+ <div class="row"><button data-view="aisle">Door</button><button data-view="pew">From a pew</button><button data-view="altar">From the altar</button><button data-view="high">Above</button><button data-view="side">Side</button><button id="fig">Person for scale</button><button id="sit">Sit in the pew</button></div>
+</div>
