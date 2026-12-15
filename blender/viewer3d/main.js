@@ -86,7 +86,7 @@ function props(){const hand=model.getObjectByName('handR');P.hand=hand;P.rod=HEL
 const V1=new THREE.Vector3(),V2=new THREE.Vector3(),V3=new THREE.Vector3();
 function pose(){if(!model||!TL.length)return;const s=seg(t),cl=CLIP[s.c],a=ACT[s.c];
   const lt=s.hold?cl.duration-1e-4:Math.min(cl.duration-1e-4,t-s.t0);
-  armPre(model);if(curName!==s.c){mixer.stopAllAction();a.reset().play();a.setEffectiveWeight(1);curName=s.c;}a.time=lt;mixer.update(0);armPost(model);
+  armPre(model);if(curName!==s.c){mixer.stopAllAction();a.reset().play();a.setEffectiveWeight(1);curName=s.c;}a.time=lt;mixer.update(0);armPost(model);pitPost(model);if(window.__nopit)for(const b of pitBones(model)){b.p.quaternion.copy(b.p0);b.p.position.copy(b.pp0);for(const [o,i] of b.mk)o.morphTargetInfluences[i]=0;}
   cur={getClip:()=>cl,time:lt};
   const act=S.act;player.moving=act==='walk'||act==='jog';player.path=[];
   SK.kind=act==='fish'?'fish':act==='fishline'?'fishline':act==='pick'&&s.c!=='PickEnd'?'pick':null;
@@ -168,4 +168,34 @@ window.__set=(o,tt,vw)=>{Object.assign(S,o);for(const k of Object.keys(OPT))$(k)
     cam.position.set(V1.x+.45*(VK==='face'?0:1),V1.y+.08,V1.z+.62);ctl.target.copy(V1);follow=VK+S.item;ctl.update();}r.render(scene,cam);return {TT,TL:TL.map(s=>[s.c,s.t0,s.d])};};
 window.__cam=(p,tg)=>{cam.position.set(...p);ctl.target.set(...tg);ctl.update();follow=null;VK='free';r.render(scene,cam);};
 window.__bone=n=>{const b=model.getObjectByName(n);if(!b)return null;model.updateMatrixWorld(true);return b.getWorldPosition(new THREE.Vector3()).toArray();};
+window.__pit=()=>pitBones(model).map(b=>[b.sd,Math.round(b.ang),+b.f.toFixed(2)]);
 window.__bones=()=>{const a=[];model.traverse(o=>{if(o.isBone)a.push(o.name);});return a;};
+/* checks: paint the body's armpit / upper-arm zone magenta and count the pixels of it that show through the clothes */
+window.__mark=(xmax=.46)=>{scene.fog=null;model.traverse(o=>{if(!o.isMesh||!(o.parent&&o.parent.name==='Head'||o.name==='Head'))return;const g=o.geometry,p=g.attributes.position,c=new Float32Array(p.count*3);let n=0;
+  const skin=((o.material.name||o.userData.mname||'').split('.')[0])==='skin';o.userData.mname=o.userData.mname||o.material.name;
+  for(let i=0;i<p.count;i++){const x=Math.abs(p.getX(i)),y=p.getY(i),on=skin&&x>.10&&x<xmax&&y>1.12&&y<1.40;if(on)n++;c[i*3]=on?1:0;c[i*3+2]=on?1:0;}
+  g.setAttribute('color',new THREE.BufferAttribute(c,3));o.material=new THREE.MeshBasicMaterial({vertexColors:true});o.userData.marked=n;});
+  for(const n of ['Hands','Face'])model.traverse(o=>{if(o.name===n||(o.parent&&o.parent.name===n))o.visible=false;});return 1;};
+const _cb={buf:null};
+window.__count=()=>{r.render(scene,cam);const gl=r.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;if(!_cb.buf||_cb.buf.length!==w*h*4)_cb.buf=new Uint8Array(w*h*4);const b=_cb.buf;
+  gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,b);let n=0;for(let i=0;i<b.length;i+=4)if(b[i]>128&&b[i+2]>128&&b[i+1]<64)n++;return n;};
+/* every STEP-th frame of an action: for each arm that is raised (helper on), look at its armpit from 10 sides; returns [frame, side, camera, pixels] where the body shows */
+const _up=new THREE.Vector3(0,1,0),PDIRS=[[0,0,1],[0,-.7,1],[.3,-1,0],[0,-.7,-1],[0,0,-1],[1,0,0],[1,-.7,0],[.8,0,.8],[.8,0,-.8],[.5,-.6,.6]];
+function pitCam(b,ci,dist=.55){const s=b.u.getWorldPosition(new THREE.Vector3()),c=b.c.getWorldPosition(new THREE.Vector3());
+  const ow=new THREE.Vector3(s.x-c.x,0,s.z-c.z).normalize(),fw=b.sd==='R'?new THREE.Vector3(-ow.z,0,ow.x):new THREE.Vector3(ow.z,0,-ow.x),tg=s.clone().addScaledVector(_up,-.07).addScaledVector(ow,.02),d=PDIRS[ci];
+  const v=new THREE.Vector3().addScaledVector(ow,d[0]).addScaledVector(_up,d[1]).addScaledVector(fw,d[2]).normalize();cam.position.copy(tg).addScaledVector(v,dist);cam.lookAt(tg);cam.updateMatrixWorld();ctl.target.copy(tg);VK='free';follow=null;}
+/* every STEP-th frame of an action: for each arm that is raised (helper on), look at its armpit from 10 sides; returns [frame, side, camera, pixels] where the body shows */
+window.__sweep=(o,step=2,fmin=.02)=>{const info=window.__set(o,0,null),out=[],who={},N=Math.floor(info.TT*24);let shots=0;
+  for(let k=0;k<N;k+=step){window.__set({},k/24+.001,null);for(const b of pitBones(model)){if(b.f<fmin&&!o.all)continue;
+      for(let ci=0;ci<PDIRS.length;ci++){pitCam(b,ci);const n=window.__count();shots++;if(n>0){out.push([k+1,b.sd,ci,n]);if(o.who)for(const q of window.__who().out)for(const key of q)who[key]=(who[key]||0)+1;}}}}
+  return {shots,out,who};};
+window.__pitview=(o,fr,sd,ci,dist)=>{window.__set(o,(fr-1)/24+.001,null);pitCam(pitBones(model).find(b=>b.sd===sd),ci,dist);r.render(scene,cam);};
+/* which body faces are seen in the current view: rays through a few of the magenta pixels; each face as its 3 corners [x, y, z] in the T-pose (Blender axes) */
+const _rc=new THREE.Raycaster();
+window.__who=()=>{const n=window.__count(),gl=r.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,b=_cb.buf,out=[],px=[];if(!n)return {n,out};
+  for(let i=0,k=0;i<b.length;i+=4,k++)if(b[i]>128&&b[i+2]>128&&b[i+1]<64)px.push(k);
+  const ms=[];model.traverse(o=>{if(o.isSkinnedMesh&&o.userData.marked)ms.push(o);});const seen=new Set();
+  for(let j=0;j<Math.min(6,px.length);j++){const k=px[Math.floor((j+.5)*px.length/Math.min(6,px.length))],x=(k%w+.5)/w*2-1,y=(Math.floor(k/w)+.5)/h*2-1;_rc.setFromCamera(new THREE.Vector2(x,y),cam);
+    const hit=_rc.intersectObjects(ms,false)[0];if(!hit)continue;const p=hit.object.geometry.attributes.position,f=hit.face,key=[f.a,f.b,f.c].join('-');if(seen.has(key))continue;seen.add(key);
+    out.push([f.a,f.b,f.c].map(i=>[+p.getX(i).toFixed(3),+(-p.getZ(i)).toFixed(3),+p.getY(i).toFixed(3)].join(' ')));}
+  return {n,out};};

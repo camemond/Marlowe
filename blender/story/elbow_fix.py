@@ -5,7 +5,8 @@ Fix: every sleeve gets rings at the planes PLANES (where none sits within 6 mm),
 elbow blend: forearm share = smoothstep(X0, X1, |x|) of the arm's upper_arm + forearm weight (other bones untouched). Points at
 the same |x| then move the same way on the body and on every shirt, so the body stays inside the sleeve as it bends.
 usage: python3 -I elbow_fix.py <in.blend> <out.blend> <object> [<object> ...]   (objects without '!' get rings; '!Head' only reweights)
-env X0, X1 (default .43 .515), PLANES (default .48,.50)"""
+env X0, X1 (default .43 .515), PLANES (default .48,.50)
+Run before arm_up_keys.py: this cuts new rings with bmesh, so the top must not have shape keys yet."""
 import bpy, bmesh, os, sys
 a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 src, out, names = a[0], a[1], a[2:]

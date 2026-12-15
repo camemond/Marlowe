@@ -1157,6 +1157,35 @@ function armPost(root){if(!root)return;const B=armBones(root);if(!B.length)retur
     if(ARMSET.width){b.s.parent.updateWorldMatrix(true,false);_am.setFromMatrix4(b.s.parent.matrixWorld).invert();_av.copy(_ax).multiplyScalar(b.sg*ARMSET.width).applyMatrix3(_am);b.s.position.add(_av);}
     if(ARMSET.ang){b.u.parent.updateWorldMatrix(true,false);b.u.parent.getWorldQuaternion(_aqp);_aq.copy(_aqp).multiply(b.u.quaternion);
       _ar.setFromAxisAngle(_af,b.sg*ARMSET.ang*Math.PI/180);_aq.premultiply(_ar);b.u.quaternion.copy(_aqp.invert().multiply(_aq));}}}
+/* Armpit helpers (14 Dec 2026, Cam: "at the furthest extention of punches/swings/etc the tricep of the shirt sags way down and the
+   armpit clips"). Every sleeve has a deep web under the arm whose points were weighted partly to the chest, so it folds into the
+   armpit when the arm hangs; with the arm raised that chest share held the web back and it sagged far below the arm. The web's
+   chest share now sits on a helper bone per side (pit.L / pit.R, child of the chest at the shoulder joint; blender/story/pit_bones.py).
+   Left alone the helper is the chest, so standing, walking and jogging are exactly as before. Once the upper arm is raised more
+   than PIT.a0 degrees from hanging straight down the helper starts turning with the arm, and from PIT.a1 it follows it fully, so
+   the web goes up with a raised arm. Each top also has a shape key per side (ArmUp_L / ArmUp_R) that draws the web up
+   into a plain tube under the arm; it is turned on by the same amount. Set after every mixer update (after the arm set), player only. */
+const PIT={a0:40,a1:85,b0:18,b1:55};   /* b0-b1: the body's own key (its armpit drawn in under the shirt) comes on earlier */
+const _pm=new THREE.Matrix4(),_pq=new THREE.Quaternion(),_pq2=new THREE.Quaternion(),_pv=new THREE.Vector3(),_ps=new THREE.Vector3(),_py=new THREE.Vector3();
+function pitBones(root){if(root.userData.pitB)return root.userData.pitB;const B=[];let sk=null;root.traverse(o=>{if(!sk&&o.isSkinnedMesh&&o.skeleton)sk=o.skeleton;});
+  if(sk){const bw=n=>{const i=sk.bones.findIndex(b=>b.name===n);return i<0?null:new THREE.Matrix4().copy(sk.boneInverses[i]).invert();};
+    for(const sd of ['L','R']){const p=root.getObjectByName('pit'+sd),u=root.getObjectByName('upper_arm'+sd),c=p&&p.parent,cw=c&&bw(c.name),uw=bw('upper_arm'+sd),pw=bw('pit'+sd);if(!p||!u||!cw||!uw||!pw)continue;
+      const ci=cw.clone().invert(),ub=new THREE.Quaternion(),pb=new THREE.Quaternion(),pp=new THREE.Vector3(),s=new THREE.Vector3();
+      ci.clone().multiply(uw).decompose(new THREE.Vector3(),ub,s);ci.clone().multiply(pw).decompose(pp,pb,s);
+      /* the tops' raised-arm keys (ArmUp_L / ArmUp_R, blender/story/arm_up_keys.py): the web under the sleeve drawn up into a plain tube */
+      const mk=[];root.traverse(o=>{const i=o.morphTargetDictionary&&o.morphTargetInfluences?o.morphTargetDictionary['ArmUp_'+sd]:undefined;if(i!==undefined)mk.push([o,i,o.name==='Head'||!!(o.parent&&o.parent.name==='Head')]);});
+      B.push({sd,p,u,c,ubi:ub.invert(),p0:pb,pp0:pp,ang:0,f:0,mk});}}
+  return root.userData.pitB=B;}
+function pitPost(root){if(!root)return;for(const b of pitBones(root)){b.c.updateWorldMatrix(true,false);b.u.updateWorldMatrix(true,false);
+    _pm.copy(b.c.matrixWorld).invert().multiply(b.u.matrixWorld).decompose(_pv,_pq,_ps);
+    /* how far the upper arm is raised: the angle between the arm and straight down along the chest */
+    const ang=Math.acos(Math.max(-1,Math.min(1,-_py.set(0,1,0).applyQuaternion(_pq).y)))*180/Math.PI;
+    let f=(ang-PIT.a0)/(PIT.a1-PIT.a0);f=f<=0?0:f>=1?1:f*f*(3-2*f);b.ang=ang;b.f=f;
+    let fb=(ang-PIT.b0)/(PIT.b1-PIT.b0);fb=fb<=0?0:fb>=1?1:fb*fb*(3-2*fb);
+    for(const [o,i,body] of b.mk)o.morphTargetInfluences[i]=body?fb:f;
+    if(f<=0){b.p.quaternion.copy(b.p0);b.p.position.copy(b.pp0);continue;}
+    _pq2.copy(_pq).multiply(b.ubi).multiply(b.p0);
+    b.p.quaternion.copy(b.p0).slerp(_pq2,f);b.p.position.copy(b.pp0).lerp(_pv,f);}}
 function enemiesFrame(dt,now){for(const e of ENEMIES){if(!e)continue;e.mx.update(dt);
   if(!e.dead){const busy=e.cur===e.A.Attack||e.cur===e.A.Hit;
     if(e.to){const k=Math.min(1,(now-e.t0)/e.dur),b=ePos(e.to[0],e.to[1]);e.o.position.lerpVectors(e.from,b,k);if(k>=1){e.x=e.to[0];e.y=e.to[1];e.to=null;}}
@@ -1613,7 +1642,7 @@ function frame(){
     }
     let dr=player.face-model.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));model.rotation.y+=dr*Math.min(1,dt*14);
     armPre(model);for(const m of NPCMIX)armPre(m.getRoot());
-    mixer.update(dt);for(const m of NPCMIX)m.update(dt);armPost(model);for(const m of NPCMIX)armPost(m.getRoot());enemiesFrame(dt,now);skFrame(dt,now);heldFrame();ftFrame(dt,now);
+    mixer.update(dt);for(const m of NPCMIX)m.update(dt);armPost(model);pitPost(model);for(const m of NPCMIX)armPost(m.getRoot());enemiesFrame(dt,now);skFrame(dt,now);heldFrame();ftFrame(dt,now);
     cam.yaw+=((hold.rr?1:0)-(hold.rl?1:0))*dt*1.9;cam.pitch=THREE.MathUtils.clamp(cam.pitch+((hold.tu?1:0)-(hold.td?1:0))*dt*1.1,.3,1.35);
     cam.dist=THREE.MathUtils.clamp(cam.dist*(1+((hold.zo?1:0)-(hold.zi?1:0))*dt*1.2),5,30);
     cam.ty.lerp(model.position.clone().add(new THREE.Vector3(0,1.0,0)),Math.min(1,dt*8));
