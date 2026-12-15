@@ -57,7 +57,8 @@ head, face = bring(MD + '/Marlowe player story parts.blend', ['Head', 'Face'])
 hair = bring(MD + '/Marlowe player story parts.blend', [L['hair']] + ([L['beard']] if L.get('beard') else []))
 with bpy.data.libraries.load(TOPB) as (_a, _b): TOPN = [n for n in _a.objects if n.startswith('Top_')][0]
 top = bring(TOPB, [TOPN])[0]
-pants = bring(MD + '/Marlowe player %s.blend' % L['pants'][0], [L['pants'][1]])[0]
+PANTSB = os.environ.get('PANTSB')   # a pants blend built for this NPC (texture already coloured), object PANTSO
+pants = bring(PANTSB, [os.environ.get('PANTSO', 'Pants_padded')])[0] if PANTSB else bring(MD + '/Marlowe player %s.blend' % L['pants'][0], [L['pants'][1]])[0]
 extra = []
 if L.get('gloves'): extra += bring(MD + '/Marlowe player marksman gloves.blend', ['Gloves_marksman'])
 if L.get('gaiter'): extra += bring(MD + '/Marlowe player neck gaiter.blend', ['Neck_gaiter'])
@@ -145,7 +146,7 @@ for o in sc.objects:
     if o.type == 'MESH' and o.name in ('Hands', 'Shoes'): own(o)
 # pants
 pm = pants.data.materials[0]; pm2 = pm.copy(); pm2.name = KEY + '_' + pm.name; pants.data.materials[0] = pm2
-setimg(pm2, tinted(MD + '/' + L['pants'][2], L['pants'][3], WD + '/%s_pants.png' % KEY, grey=len(L['pants']) > 4 and L['pants'][4]))
+if not PANTSB: setimg(pm2, tinted(MD + '/' + L['pants'][2], L['pants'][3], WD + '/%s_pants.png' % KEY, grey=len(L['pants']) > 4 and L['pants'][4]))
 pants.name = 'Bottom_' + KEY
 # top
 T = L['top']; me = top.data
