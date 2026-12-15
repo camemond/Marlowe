@@ -16,6 +16,7 @@ export function buildSet(THREE, name, data, lod = 'hi', opt = {}) {   // opt.cut
   const box = (x, y, z, w, h, d, m, ry = 0) => add(new THREE.BoxGeometry(w, h, d), m, x, y + h / 2, z, ry);
   const T = data.tiles, X0 = data.X0, Y0 = data.Y0;
   if (name === 'forge') return forge();
+  if (name === 'cave') return cave();
   const church = name === 'church';
   const WALL = church ? '#6a665e' : '#6f6558', PANEL = '#4a3626', WOOD = '#6a4630', WOOD2 = '#4e3322';
   const H = 150 * U, APEX = 236 * U;               // wall height 6.45 m, gable apex 10.1 m
@@ -272,6 +273,44 @@ export function buildSet(THREE, name, data, lod = 'hi', opt = {}) {   // opt.cut
     add(new THREE.DodecahedronGeometry(.28, 0), '#3a3a34', 17.4 * S, .22, 17.6 * S).scale.set(1, .8, 1);
     add(new THREE.CylinderGeometry(.2, .17, .36, 10), '#5a5a5a', 19.2 * S, .18, 17.3 * S);
     const amb = new THREE.HemisphereLight('#c8b8a8', '#2a201a', .55); G.add(amb); lights.push(amb);
+    return { group: G, lights, walls: [], tick: (t) => { for (const f of ticks) f(t); } };
+  }
+  // ---------------------------------------------------------------- the cave under Marlowe Park (2D: SC.cave: a gravel
+  // floor in an oval round (21,16) with a passage south to the mouth at (20-22,29), 'rock' wall lumps round the edge,
+  // five stalagmites, five torches; Innocent Lugumamu waits at (21,15)). Rock on the camera's side (south and east) is
+  // kept low, like the 2D cutaway. Dark: the torches and a little daylight from the mouth are the light.
+  function cave() {
+    const ROCK = ['#4a4640', '#3e3a35', '#55504a', '#46423c'];
+    for (let j = 0; j < T.length; j++) for (let i = 0; i < T[j].length; i++) { if (T[j][i] === 11) continue;
+      const x = X0 + i, y = Y0 + j, v = rnd(x, y, 3);
+      const fl = add(new THREE.PlaneGeometry(S + .01, S + .01), ['#5a544c', '#524c45', '#625b52', '#4e4943'][Math.floor(v * 4)], (x + .5) * S, .01 + v * .02, (y + .5) * S); fl.rotation.x = -Math.PI / 2;
+      if (rnd(x, y, 8) < .1) add(new THREE.DodecahedronGeometry(.05 + rnd(x, y, 9) * .07, 0), '#6a645a', (x + rnd(x, y, 1)) * S, .04, (y + rnd(x, y, 2)) * S); }
+    const lump = (x, y, h, k) => {   // one rock: two or three squashed boulders, tops rough
+      const near = (x - 21) + (y - 16) > 5 || y > 24;   // camera side: low
+      const hh = (near ? Math.min(h, 14) * .5 : h) * U * 1.6;
+      for (let q = 0; q < (near ? 1 : 2); q++) { const r = S * (.5 + rnd(x, y, 20 + q) * .25), g = new THREE.IcosahedronGeometry(r, 0);
+        const m = add(g, ROCK[(k + q) % 4], (x + .5 + (rnd(x, y, 30 + q) - .5) * .4) * S, hh * (.3 + q * .35), (y + .5 + (rnd(x, y, 40 + q) - .5) * .4) * S, rnd(x, y, 50 + q) * 6, rnd(x, y, 60 + q));
+        m.scale.set(1, Math.max(.35, hh / r * (.55 - q * .1)), 1); } };
+    const L = [];
+    for (const o of data.objs) {
+      if (o.type === 'rock') { if (o.name === 'Stalagmite') { const h = o.h * U * 2.2;
+          add(new THREE.ConeGeometry(.22, h, 7), '#5e584e', (o.x1 + .5) * S, h / 2, (o.y1 + .5) * S, rnd(o.x1, o.y1) * 3);
+          add(new THREE.ConeGeometry(.12, h * .6, 6), '#665f55', (o.x1 + .75) * S, h * .3, (o.y1 + .3) * S); }
+        else lump(o.x1, o.y1, o.h || 30, o.x1 + o.y1); }
+      else if (o.type === 'torch') {   // a torch in an iron bracket on a post, a flickering light
+        const x = (o.x1 + .5) * S, z = (o.y1 + .5) * S;
+        add(new THREE.CylinderGeometry(.035, .045, 1.5, 6), '#3a2a1c', x, .75, z);
+        add(new THREE.CylinderGeometry(.07, .05, .14, 6), '#2a2a2c', x, 1.52, z);
+        const fl = add(new THREE.ConeGeometry(.07, .26, 6), new THREE.MeshBasicMaterial({ color: '#ffb040' }), x, 1.7, z);
+        const P = new THREE.PointLight('#ff9a48', 2.2, 7.5, 1.5); P.position.set(x, 1.9, z); G.add(P); lights.push(P); L.push([P, fl, rnd(o.x1, o.y1) * 10]); }
+      else if (o.type === 'cavex') {   // the mouth: daylight on the gravel and a pale haze
+        const x = (o.x1 + 1.5) * S, z = (o.y1 + .5) * S;
+        const day = new THREE.Mesh(new THREE.PlaneGeometry(3 * S, 2.2 * S), new THREE.MeshBasicMaterial({ color: '#cfd8e0', transparent: true, opacity: .22, depthWrite: false }));
+        day.rotation.x = -Math.PI / 2; day.position.set(x, .05, z - .6); G.add(day);
+        const D = new THREE.SpotLight('#cfdcea', 3, 12, .7, .8, 1.3); D.position.set(x, 3, z + 2); D.target.position.set(x, 0, z - 3); G.add(D); G.add(D.target); lights.push(D);
+        for (const s of [-1, 1]) lump(o.x1 + (s < 0 ? -1 : 3), o.y1, 40, 5); } }
+    const amb = new THREE.HemisphereLight('#8a8c96', '#1a1612', .28); G.add(amb); lights.push(amb);
+    ticks.push(t => { for (const [P, fl, ph] of L) { const f = .8 + .12 * Math.sin(t * 11 + ph) + .08 * Math.sin(t * 23.7 + ph * 2); P.intensity = 2.2 * f; fl.scale.set(1, f * 1.1, 1); } });
     return { group: G, lights, walls: [], tick: (t) => { for (const f of ticks) f(t); } };
   }
   return { group: G, lights, tick, walls };
