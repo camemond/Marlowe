@@ -1257,7 +1257,7 @@ function pickAt(cx,cy,all=false){
   mouse.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(mouse,camera);
   let best=null,bd=1e9;const pt=new THREE.Vector3();
   const inside=walkinAt(player.x,player.y);
-  for(const p of PICK){if(!all&&!p.npc&&!p.building&&!(p.act&&SK.st))continue;if(p.building&&inside===p.building)continue;if(!pickFloorOK(p))continue;
+  for(const p of PICK){if(!all&&!p.npc&&!p.building&&!(p.act&&SK.st))continue;if(!all&&p.act==='obj'&&!objOn(p))continue;if(p.building&&inside===p.building)continue;if(!pickFloorOK(p))continue;
     if(p.building&&WI.some(w=>w.b===p.building&&w.grp.faded))continue;
     if(ray.ray.intersectBox(p.box,pt)){const d=pt.distanceTo(ray.ray.origin);if(d<bd){bd=d;best=p;}}}
   const gh=ray.intersectObjects(groundMeshes(),false).find(h=>h.object.visible)||null;
@@ -1275,6 +1275,7 @@ function walkTo(tx,ty,tf=0){
 }
 function walkToObj(o){
   if(o.act==='foe'){ftAttack(o);return;}if(o.act==='take'){ftTake(o);return;}
+  if(o.act==='obj'&&SK.st){objClick(objKey(o),-1);return;}if(o.building&&objBld(o.building)){objClick('b,'+o.building.name,-1);return;}
   const of=o.fl||0;
   const near=(r)=>(x,y,f)=>{if(f!==of)return false;for(let yy=o.y1;yy<=o.y2;yy++)for(let xx=o.x1;xx<=o.x2;xx++){if(Math.max(Math.abs(x-xx),Math.abs(y-yy))<=r&&!(x===xx&&y===yy)){
       if(r>1)return true;const dx=xx-x,dy=yy-y;const W_=(a,b,c,d)=>WALLS[f].has(`${a},${b},${c},${d}`);
@@ -1295,8 +1296,11 @@ function picksAt(cx,cy){mouse.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.s
 /* right click / long press: open the menu and do nothing else (like OSRS); an option is picked with a click */
 const menuEl=document.getElementById('menu');
 function closeMenu(){menuEl.style.display='none';}
-function openMenu(cx,cy){if(!model||FT.dead)return;closeMenu();const hits=picksAt(cx,cy),{ground,gfl}=pickAt(cx,cy),opts=[];
-  for(const p of hits){if(p.act&&SK.st)opts.push(...skOpts(p));else if(p.npc)opts.push(['Talk-to ',p.name,'ye',()=>walkToObj(p)]);else if(p.building)opts.push([p.building.bank?'Bank ':'Enter ',p.name,'cy',()=>walkToObj(p)]);}
+function openMenu(cx,cy,got){if(!model||FT.dead)return;closeMenu();const hits=picksAt(cx,cy),{ground,gfl}=pickAt(cx,cy),opts=[];
+  if(!got&&objAsk(hits,cx,cy))return;
+  for(const p of hits){const ok=p.act==='obj'?objKey(p):p.building&&objBld(p.building)?'b,'+p.building.name:null;
+    if(ok&&got){const L=got.get(ok)||[];L.forEach(([v,n,c],i)=>opts.push([v,n||p.name,c||'cy',()=>objClick(ok,i,v)]));continue;}
+    if(p.act&&SK.st)opts.push(...skOpts(p));else if(p.npc)opts.push(['Talk-to ',p.name,'ye',()=>walkToObj(p)]);else if(p.building)opts.push([p.building.bank?'Bank ':'Enter ',p.name,'cy',()=>walkToObj(p)]);}
   if(ground)opts.push(['Walk here','','',()=>{player.target=null;const tx=Math.floor(ground.x/S),ty=Math.floor(ground.z/S);walkTo(tx,ty,CAL2&&tx===22&&ty===34?1:gfl);}]);
   for(const p of hits)opts.push(['Examine ',p.name,p.npc||p.act==='foe'?'ye':p.act==='take'?'or':'cy',()=>chat(p.ex||p.name,'ex')]);
   opts.push(['Cancel','','',()=>{}]);
@@ -1308,7 +1312,7 @@ function openMenu(cx,cy){if(!model||FT.dead)return;closeMenu();const hits=picksA
 menuEl.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')closeMenu();});   /* OSRS: the menu closes when the mouse leaves it */
 addEventListener('keydown',e=>{if(e.key==='Escape'&&menuEl.style.display==='block'){closeMenu();e.stopImmediatePropagation();}});   /* Esc closes the menu first (not Leave) */
 function examineAt(cx,cy){if(!model)return;const {obj}=pickAt(cx,cy,true);if(obj)chat(obj.ex||obj.name,'ex');}
-function hoverAt(cx,cy){const {obj}=pickAt(cx,cy);document.getElementById('hover').textContent=obj?(obj.npc?'Talk-to ':obj.act?skVerb(obj):obj.building&&obj.building.bank?'Bank ':'Examine ')+obj.name:'Walk here';}
+function hoverAt(cx,cy){const {obj}=pickAt(cx,cy);document.getElementById('hover').textContent=obj?(obj.npc?'Talk-to ':obj.act==='obj'?objVerb(obj):obj.act?skVerb(obj):obj.building&&obj.building.bank?'Bank ':'Examine ')+obj.name:'Walk here';}
 
 /* ------------------------------------------------------------------ fishing and Larceny (12 Dec 2026)
    The game owns the rules (levels, XP, chances, bait, catches, pins, the lock screen). The 3D page walks; when it
@@ -1322,7 +1326,8 @@ const SK={st:null,spotJ:'',spots:[],act:null,akey:'',kind:null,t0:0,endT:-1e9,do
 var skPend=null;
 const skPost=m=>{if(INIT.ui)try{parent.postMessage(m,'*');}catch(e){}};
 const SK_LSP=new Set(['lcab','ldrawer','lnight','lbox','lward','ldesk']),SK_LK=new Set(['wreck','mbox','shed']);
-for(const q of PICK){if(SK_LK.has(q.t)&&q.lk)q.act='lk';else if(SK_LSP.has(q.t))q.act='lsp';else if(q.t==='workbench')q.act='bench';}  /* Sal's workbench: Fabrication (15 Dec 2026) */
+for(const q of PICK){if(SK_LK.has(q.t)&&q.lk)q.act='lk';else if(SK_LSP.has(q.t))q.act='lsp';else if(q.t==='workbench')q.act='bench';}
+for(const q of PICK)if(!q.act&&q.t&&!q.npc&&!q.building)q.act='obj';   /* everything else: the game's own click (p16, 15 Dec 2026) */  /* Sal's workbench: Fabrication (15 Dec 2026) */
 const skKey=q=>q.t+','+q.x1+','+q.y1;
 const skDone=q=>!!(SK.st&&SK.st.lsp&&SK.st.lsp.includes(q.x1+','+q.y1));
 function skVerb(q){if(q.act==='fish')return 'Catch ';if(q.act==='bench')return 'Use ';if(q.act==='foe')return 'Attack ';if(q.act==='take')return 'Take ';
@@ -1352,7 +1357,7 @@ function skArrive(t){if(!SK.st)return false;const pos=[player.x,player.y];
   else if(t.act==='lk')skPost({marlowe3dDo:{k:'lk',t:t.t,x:t.x1,y:t.y1,p:pend&&pend.p,a:pend&&pend.a,pos}});
   else if(t.act==='lsp'){if(skDone(t))chat(t.ex||t.name,'ex');else skPost({marlowe3dDo:{k:'lsp',x:t.x1,y:t.y1,pos}});}
   return true;}
-function skWalk(){ftWalk();SK.door=null;skPend=player.target?skPend:null;
+function skWalk(){ftWalk();objWalk();SK.door=null;skPend=player.target?skPend:null;
   if(SK.st&&SK.st.act&&SK.stopKey!==SK.akey){SK.stopKey=SK.akey;skPost({marlowe3dStop:1});}}
 function skInside(a,b){if(a===undefined)return;if(skLarc(a)||skLarc(b))skPost({marlowe3dAt:[player.x,player.y]});skDoors();}
 /* a Larceny door the game says is shut blocks its doorway, but only while you're outside it (you can always leave) */
@@ -1372,7 +1377,7 @@ function skState(st){if(!st||typeof st!=='object')return;SK.st=st;
   skDoors();
   if(SK.door&&st.doors&&st.doors[SK.door.name]){const b=SK.door;SK.door=null;   // the lock gave: go in once the hands come down
     setTimeout(()=>{if(!player.path.length&&!player.moving&&player.x===b.doorTile[0]&&player.y===b.doorTile[1]){const [ix,iy]=skIn(b);walkTo(ix,iy);}},700);}
-  skAnim(st.act||null);ftState(st);}
+  skAnim(st.act||null);ftState(st);objState(st);}
 function skAnim(act){const key=act?act.type+':'+JSON.stringify(act.at)+(act.rod?'r':''):'';if(key===SK.akey)return;SK.akey=key;SK.act=act;
   const kind=!act?null:act.type==='weld'?'weld':act.type==='fish'?(act.rod?'fish':'fishline'):act.type==='lpick'||act.type==='lock'||act.type==='lsearch'&&act.box?'pick':null;
   if(kind){const a=act.at||[];if(a.length>=2){const fx=(a[0]+(a.length>2?a[2]:a[0])+1)/2,fy=(a[1]+(a.length>2?a[3]:a[1])+1)/2;player.face=Math.atan2(fx-(player.x+.5),fy-(player.y+.5));}
@@ -1425,6 +1430,33 @@ function skFrame(dt,now){
   for(let i=0;i<P.N;i++){const u=i/(P.N-1);SK_V3.copy(from).lerp(fp,u);SK_V3.y-=sag*4*u*(1-u);if(SK_V3.y<wy+.005)SK_V3.y=wy+.005;pa.setXYZ(i,SK_V3.x,SK_V3.y,SK_V3.z);}
   pa.needsUpdate=true;}
 
+
+/* ------------------------------------------------------------------ everything else through the game (p16, 15 Dec 2026)
+   Job stations, salvage, cooking, church pews, story props, buildings with a visit or a shop: the page sends the game a
+   key, the game runs its own 2D click or menu option, walks its player and the page walks with it (drive). */
+const OBJ={keys:{},kj:'',rid:0,pend:null,drv:null,dgoal:'',scn:'world'};
+const objKey=q=>'p,'+q.t+','+q.x1+','+q.y1;
+const objOn=q=>!!(SK.st&&(q.t+','+q.x1+','+q.y1) in OBJ.keys);
+const objVerb=q=>(OBJ.keys[q.t+','+q.x1+','+q.y1]||'Examine ');
+const objBld=b=>!!(SK.st&&b&&!b.walkin&&!skLarc(b)&&('b,'+b.name) in OBJ.keys);
+function objClick(key,i,label){if(FT.dead)return;player.path=[];player.target=null;marker.visible=false;OBJ.dgoal='';OBJ.drv=null;
+  skPost({marlowe3dClick:{key,i,label:label||'',pos:[player.x,player.y]}});}
+function objAsk(hits,cx,cy){if(!SK.st)return false;const need=[];
+  for(const p of hits){if(p.act==='obj')need.push(objKey(p));else if(p.building&&objBld(p.building))need.push('b,'+p.building.name);}
+  if(!need.length)return false;const rid=++OBJ.rid;OBJ.pend={rid,cx,cy,got:new Map(),n:need.length};
+  for(const key of need)skPost({marlowe3dMenu:{key,rid}});
+  setTimeout(()=>objDone(rid),250);return true;}
+function objDone(rid){const p=OBJ.pend;if(!p||p.rid!==rid)return;OBJ.pend=null;openMenu(p.cx,p.cy,p.got);}
+addEventListener('message',e=>{const d=e.data&&e.data.marlowe3dOpts;if(!d||!OBJ.pend||d.rid!==OBJ.pend.rid)return;
+  OBJ.pend.got.set(d.key,Array.isArray(d.opts)?d.opts:[]);if(OBJ.pend.got.size>=OBJ.pend.n)objDone(d.rid);});
+function objState(st){
+  if(st.objk){const j=JSON.stringify(st.objk);if(j!==OBJ.kj){OBJ.kj=j;OBJ.keys=st.objk;}}
+  if(st.drive&&!FT.dead){const [x,y,f]=st.drive,g=x+','+y+','+f,userWalk=player.path.length&&player.path!==OBJ.drv;
+    if(!userWalk&&g!==OBJ.dgoal){OBJ.dgoal=g;if(player.x!==x||player.y!==y||(player.fl||0)!==f){if(walkTo(x,y,f)&&player.path.length){OBJ.drv=player.path;marker.visible=false;}else tp(x,y,f);}}}
+  else{OBJ.dgoal='';OBJ.drv=null;}
+  const scn=st.scn||'world';if(scn!==OBJ.scn){const was=OBJ.scn;OBJ.scn=scn;if(was!=='world'&&scn==='world'&&st.me)tp(st.me[0],st.me[1]);}}
+/* a walk of your own while the game was walking you somewhere stops that */
+function objWalk(){if(OBJ.dgoal&&player.path!==OBJ.drv){OBJ.dgoal='';OBJ.drv=null;skPost({marlowe3dStop:1});}}
 /* ------------------------------------------------------------------ fighting (12 Dec 2026)
    The game owns the fight (2D rules: attack styles, accuracy and max hit rolls, damage, XP, thrown items and slingshot
    ammo, enemies chasing you, auto-retaliate, loot, your death and the walk back to the town square). The page shows
