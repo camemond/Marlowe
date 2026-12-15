@@ -66,7 +66,15 @@ const spark=new THREE.PointLight('#9fc8ff',0,2.5);scene.add(spark);
 
 /* ---------------------------------------------------------------- the player */
 let mixer,ACT={},CLIP={};
-function look(){return {top:S.top,legs:S.legs,hair:S.hair,beard:S.beard,hat:S.hat,hatC:S.hatC,skin:S.skin,hairC:S.hairC,topC:S.topC,top2:S.top2,legC:S.legC,shoeC:S.shoeC,heavy:S.top==='hawaii'?1:0};}
+function look(){return {top:S.top,legs:S.legs,hair:S.hair,beard:S.beard,hat:S.hat,hatC:S.hatC,skin:S.skin,hairC:S.hairC,topC:S.topC,top2:S.top2,legC:S.legC,shoeC:S.shoeC,
+  heavy:S.top==='hawaii'?1:0,beardC:S.beardC||undefined,under:S.under||undefined,chain:S.chain||0};}
+/* characters (15 Dec 2026, Cam: "If you are ever showing me anything to review that's a 3-D asset, give me a 3-D viewer"): the storyline NPCs
+   as the game's 3D page dresses them (their LOOKS look objects, pasted in by build.py) plus looks waiting on Cam's OK (PREVIEW) */
+const NPCL=window.NPC_LOOKS||{},PREV=window.NPC_PREVIEW||{};
+const CHARS=[['','Player (your own choices)'],...Object.keys(NPCL).map(k=>[k,(window.NPC_NAMES||{})[k]||k]),...Object.keys(PREV).map(k=>[k,((window.NPC_NAMES||{})[k]||k)+' (preview)'])];
+function setChar(k){S.who=k;const L=NPCL[k]||PREV[k];for(const f of ['beardC','under','chain'])delete S[f];
+  if(L){S.hat='';Object.assign(S,{hair:L.hair||'',beard:L.beard||'',hairC:L.hairC||S.hairC},L);for(const f of ['head','body','legq','hands','item'])S[f]='';}
+  for(const q of Object.keys(OPT))if($(q))$(q).value=S[q]||'';for(const q of ['skin','hairC','topC','top2','legC','shoeC','hatC'])if($(q)&&S[q])$(q).value=S[q];save();dress();if(typeof build==='function')build();}
 function equip(){const it=ITEM[S.item]||{},e={};if(S.head)e.head=S.head;if(S.body)e.body=S.body;if(S.legq)e.legs=S.legq;if(S.hands)e.hands=S.hands;if(it.w)e.weapon=it.w;if(it.a)e.ammo=it.a;return e;}
 function dress(){if(!model)return;EQ=equip();LOOK=look();applyEquip(model,EQ);applyLook(model,LOOK,EQ);}
 
@@ -162,7 +170,8 @@ addEventListener('resize',()=>{size();});
 /* ---------------------------------------------------------------- load */
 function start(buf){new GLTFLoader().parse(buf,'',g=>{model=g.scene;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
   scene.add(model);mixer=new THREE.AnimationMixer(model);for(const c of g.animations){CLIP[c.name]=c;ACT[c.name]=mixer.clipAction(c);}
-  heldSetup();props();dress();actUI();build();size();view('three');$('load').remove();window.ready=true;
+  heldSetup();props();$('who').innerHTML=CHARS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');$('who').onchange=e=>setChar(e.target.value);
+  if(window.START_NPC)S.who=window.START_NPC;if(S.who&&(NPCL[S.who]||PREV[S.who]))setChar(S.who);$('who').value=S.who||'';dress();actUI();build();size();view('three');$('load').remove();window.ready=true;
   let last=performance.now();r.setAnimationLoop(now=>{let dt=Math.min(.05,(now-last)/1000);last=now;if(slow)dt*=.25;
     if(!paused&&!window.__freeze){t+=dt;if(t>=TT)t%=TT;pose();}
     if(VK==='hand'||VK==='face'){const b=model.getObjectByName(VK==='face'?'head':(S.item.startsWith('sling')||S.item.startsWith('rocket')?'handL':'handR'))||model;model.updateMatrixWorld(true);b.getWorldPosition(V1);
