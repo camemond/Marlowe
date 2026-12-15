@@ -1147,6 +1147,19 @@ function chFrame(dt,now){const d=CH.d;if(!d||!model)return;const st=CH.sets[CH.s
 addEventListener('message',e=>{const d=e.data||{};if('marlowe3dChap' in d)chMsg(d.marlowe3dChap);});
 /* ------------------------------------------------------------------ the cave and Innocent (15 Dec 2026, p20)
    The game owns the walk and the fight; this sends clicks and shows Innocent, punches, splats and his health bar. */
+/* ------------------------------------------------------------------ story cutscenes (15 Dec 2026, p21)
+   The game posts marlowe3dCine while its 2D cutscene camera (cine) runs in the world; the 3D camera goes where the 2D one
+   looks, at the 2D angle, pitch and zoom, and the tour's highlighted things get a pulsing yellow outline. */
+const CN={on:false,d:null,save:null,marks:[]};
+function cnMsg(d){if(!d){if(CN.on){CN.on=false;if(CN.save)Object.assign(cam,{yaw:CN.save.yaw,pitch:CN.save.pitch,dist:CN.save.dist});CN.save=null;cnMarks([]);}return;}
+  if(!CN.on){CN.on=true;CN.save={yaw:cam.yaw,pitch:cam.pitch,dist:cam.dist};player.path=[];player.target=null;if(marker)marker.visible=false;}CN.d=d;cnMarks(d.marks||[]);}
+function cnMarks(L){const j=JSON.stringify(L);if(j===CN.mj)return;CN.mj=j;for(const m of CN.marks)scene.remove(m);CN.marks=[];
+  for(const [x1,y1,x2,y2] of L){const a=x1*S,b=y1*S,c=(x2+1)*S,e=(y2+1)*S,g=new THREE.BufferGeometry().setFromPoints([[a,b],[c,b],[c,e],[a,e],[a,b]].map(([x,z])=>new THREE.Vector3(x,.08,z)));
+    const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:'#ffd84a',transparent:true,depthTest:false}));l.renderOrder=998;scene.add(l);CN.marks.push(l);}}
+function cnCam(dt){const d=CN.d,k=Math.min(1,dt*(d.slow?.45:3)),tgt=d.pt?new THREE.Vector3((d.pt[0])*S,1,(d.pt[1])*S):model.position.clone().add(new THREE.Vector3(0,1,0));
+  cam.ty.lerp(tgt,k);let dy=Math.PI/4+(+d.ang||0)-cam.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));cam.yaw+=dy*k;cam.pitch+=((+d.p||.75)-cam.pitch)*k;cam.dist+=(16.6/(+d.z||1.28)-cam.dist)*k;   /* the page's normal 13 m view is the 2D zoom 1.28 */
+  const a=.55+.45*Math.sin(performance.now()/260);for(const m of CN.marks)m.material.opacity=a;}
+addEventListener('message',e=>{const d=e.data||{};if('marlowe3dCine' in d)cnMsg(d.marlowe3dCine);});
 const CV={inno:null,mx:null,acts:{},cur:null,atk:0,punch:0,bar:null,fx:[],dead:0};
 const caveSend=m=>{try{parent.postMessage({marlowe3dCave:m},'*');}catch(e){}};
 function chTap(cx,cy){if(!CH.d||!CH.d.walk)return;mouse.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(mouse,camera);
@@ -1370,7 +1383,7 @@ function walkToObj(o){
   if(!p&&o.npc){const home=walkinAt(o.x1,o.y1);const n2=near(2);p=findPath(player.x,player.y,(x,y,f)=>walkinAt(x,y)===home&&n2(x,y,f),player.fl);}   // talk over a counter, from inside the same building
   if(p){player.path=p;player.target=o;marker.visible=false;if(!p.length)gameTick();}else chat("You can't reach that.");
 }
-function onTap(...a){if(CH.on){if(CH.d&&CH.d.walk)chTap(...a);return;}return onTap0(...a);} function onTap0(cx,cy){if(!model||FT.dead)return;const {obj,ground,gfl}=pickAt(cx,cy);if(obj){skPend=null;walkToObj(obj);return;}
+function onTap(...a){if(CN.on)return;if(CH.on){if(CH.d&&CH.d.walk)chTap(...a);return;}return onTap0(...a);} function onTap0(cx,cy){if(!model||FT.dead)return;const {obj,ground,gfl}=pickAt(cx,cy);if(obj){skPend=null;walkToObj(obj);return;}
   if(ground){player.target=null;const tx=Math.floor(ground.x/S),ty=Math.floor(ground.z/S);walkTo(tx,ty,CAL2&&tx===22&&ty===34?1:gfl);}}
 /* everything under the cursor, nearest first (the same floor and inside rules as a left click) */
 function picksAt(cx,cy){mouse.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(mouse,camera);const out=[],pt=new THREE.Vector3(),inside=walkinAt(player.x,player.y);
@@ -1380,7 +1393,7 @@ function picksAt(cx,cy){mouse.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.s
 /* right click / long press: open the menu and do nothing else (like OSRS); an option is picked with a click */
 const menuEl=document.getElementById('menu');
 function closeMenu(){menuEl.style.display='none';}
-function openMenu(...a){if(CH.on)return;return openMenu0(...a);} function openMenu0(cx,cy,got){if(!model||FT.dead)return;closeMenu();const hits=picksAt(cx,cy),{ground,gfl}=pickAt(cx,cy),opts=[];
+function openMenu(...a){if(CH.on||CN.on)return;return openMenu0(...a);} function openMenu0(cx,cy,got){if(!model||FT.dead)return;closeMenu();const hits=picksAt(cx,cy),{ground,gfl}=pickAt(cx,cy),opts=[];
   if(!got&&objAsk(hits,cx,cy))return;
   for(const p of hits){const ok=p.act==='obj'?objKey(p):p.building&&objBld(p.building)?'b,'+p.building.name:null;
     if(ok&&got){const L=got.get(ok)||[];L.forEach(([v,n,c],i)=>opts.push([v,n||p.name,c||'cy',()=>objClick(ok,i,v)]));continue;}
@@ -1787,7 +1800,7 @@ function frame(){
     mixer.update(dt);for(const m of NPCMIX)m.update(dt);armPost(model);pitPost(model);for(const m of NPCMIX)armPost(m.getRoot());enemiesFrame(dt,now);skFrame(dt,now);heldFrame();ftFrame(dt,now);
     cam.yaw+=((hold.rr?1:0)-(hold.rl?1:0))*dt*1.9;cam.pitch=THREE.MathUtils.clamp(cam.pitch+((hold.tu?1:0)-(hold.td?1:0))*dt*1.1,.3,1.35);
     cam.dist=THREE.MathUtils.clamp(cam.dist*(1+((hold.zo?1:0)-(hold.zi?1:0))*dt*1.2),5,30);
-    cam.ty.lerp(model.position.clone().add(new THREE.Vector3(0,1.0,0)),Math.min(1,dt*8));
+    if(CN.on)cnCam(dt);else cam.ty.lerp(model.position.clone().add(new THREE.Vector3(0,1.0,0)),Math.min(1,dt*8));
     camera.position.set(cam.ty.x+Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist,cam.ty.y+Math.sin(cam.pitch)*cam.dist,cam.ty.z+Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist);
     camera.lookAt(cam.ty);sun.position.set(cam.ty.x-14,24,cam.ty.z-8);sun.target.position.copy(cam.ty);
     fadeOccluders();LEAF_U.uCam.value.copy(camera.position);LEAF_U.uHead.value.copy(model.position).y+=1.0;
