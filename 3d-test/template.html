@@ -57,6 +57,8 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 const INIT=window.MARLOWE_INIT||{};          // passed by the game when opened from Settings
 const MAP = __MAP__;
 const GLB_B64 = "__GLB__";
+const SETS_DATA = __SETS_DATA__;
+/* __SETS_JS__ */
 const CRAG_GLB = "__CRAG_GLB__";
 const S = 1.15;                     // metres per tile (player is 1.8 m: OSRS proportions)
 const U = .043;                     // metres per game height unit (Kwik Stop walls 76 -> 3.3 m)
@@ -1096,17 +1098,55 @@ function applyLook(root,L,eq){if(!L)return;const head=eq&&eq.head;
   {const shoeN=SHOE3D[L.shoes]||null;root.traverse(o=>{if(o.name==='Shoes'||o.name.startsWith('Shoes_'))o.visible=!shoeN;else if(o.name.startsWith('Boots_'))o.visible=on(o.name,shoeN);});}legVis(root,L,eq);}
 function applyEquip(root,eq){const show=new Set(),hide=new Set();for(const id of Object.values(eq||{})){if(!id)continue;(EQ3D[id]||[]).forEach(n=>show.add(n));(EQ_REPL[id]||[]).forEach(n=>hide.add(n));}
   root.traverse(o=>{if(ITEM_MESH.has(o.name))o.visible=show.has(o.name);else if(['Top_hoodie','Bottom_jeans','Hands'].includes(o.name))o.visible=!hide.has(o.name);else if(EXTRA_TOP.has(o.name))o.visible=false;});legVis(root,LOOK,eq);}
+
+/* ------------------------------------------------------------------ church sit visits (15 Dec 2026, p18)
+   The game runs the visit and posts marlowe3dChap every 50 ms; this shows the room (sets.js, built CHOFF away from the
+   town), the player walking up the aisle and sitting, and puts the camera where the 2D one is (no POV anywhere). */
+let GLTF0=null;
+function npcDress(n,L){if(L.look){n.traverse(o=>{if(ITEM_MESH.has(o.name)||o.name.startsWith('Held_'))o.visible=false;if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();if(o.morphTargetInfluences)o.morphTargetInfluences=o.morphTargetInfluences.slice();}});applyLook(n,L.look,{});}
+    else{n.traverse(o=>{if(o.name.startsWith('Hat_')||o.name.startsWith('Scalp_')||o.name.startsWith('Chain_gold')||o.name.startsWith('Boots_'))o.visible=false;else if(o.name==='Top_hoodie'||o.name.startsWith('Bottom_ripped')||o.name.startsWith('Bottom_cargo')||o.name.startsWith('Bottom_track')||o.name.startsWith('Bottom_chinos')||o.name.startsWith('Bottom_shorts')){o.visible=false;return;}if(o.name==='Top_longsleeve'){o.visible=true;}else if(EXTRA_TOP.has(o.name)||o.name.startsWith('Skin_')||o.name.startsWith('Held_')){o.visible=false;return;}if((o.name==='Head'||(o.parent&&o.parent.name==='Head'))&&o.morphTargetDictionary&&o.morphTargetInfluences){o.morphTargetInfluences.fill(0);const i=o.morphTargetDictionary.Fit_longsleeve;if(i!==undefined)o.morphTargetInfluences[i]=1;}if(ITEM_MESH.has(o.name)||o.name.startsWith('Hair_')||o.name.startsWith('Beard_'))o.visible=!!(L.hair&&(o.name===L.hair||o.name.startsWith(L.hair+'_'))||L.beard&&(o.name===L.beard||o.name.startsWith(L.beard+'_')));if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material=o.material.clone();const m=o.material.name;
+      if(m==='hoodie'||m==='tee')o.material.color.set(L.top);if(m==='hoodie_rib')o.material.color.set(L.top2);if(m==='jeans')o.material.color.set(L.leg);if(m==='jeans_seam')o.material.color.set(shade(L.leg,.8));
+      if(m==='skin')o.material.color.set(L.skin);if(m==='shoe')o.material.color.set(L.shoe);
+      if(L.hairC){if(['hair','hair_2side','beard'].includes(m))o.material.color.set(L.hairC);if(m==='brow')o.material.color.set(shade(L.hairC,.9));if(m==='beard_mouth')o.material.color.set(shade(L.hairC,.6));}}});npcHat(n,L);} return n;}
+const CHOFF=new THREE.Vector3(0,0,420),CHYAW=Math.PI/4,CHD=11;
+const CH=window.__ch={on:false,d:null,sets:{},sc:null,ty:new THREE.Vector3(),pitch:.7,dist:CHD,sit:0,ruth:null,rmix:null,bg:null,fog:null};
+const chFadeEl=document.createElement('div');chFadeEl.style.cssText='position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:4';document.body.appendChild(chFadeEl);
+function chRoot(d){const tx=Math.floor(d.x),ty=Math.floor(d.y),pew=CH.sc&&SETS_DATA[CH.sc].objs.some(o=>o.type==='pew'&&o.y1===ty&&tx>=o.x1&&tx<=o.x2);   /* in a pew row he stands at the seat's front, as SitStart begins */
+  return pew?chSeat(d):new THREE.Vector3(d.x*S,0,d.y*S).add(CHOFF);}
+function chSeat(d){return new THREE.Vector3(d.x*S,0,(Math.floor(d.y)+.55)*S-.30).add(CHOFF);}   // sit.py: seat centre .30 m behind the origin
+function chMsg(d){if(!d){chEnd();chFadeEl.style.opacity=0;return;}chFadeEl.style.opacity=Math.max(0,Math.min(1,+d.fade||0));
+  if(!d.sc||!d.in||!SETS_DATA[d.sc]){if(CH.on)chEnd();return;}CH.d=d;if(!CH.on||CH.sc!==d.sc)chStart(d);}
+function chStart(d){if(!model)return;if(CH.on)chEnd();CH.on=true;CH.sc=d.sc;
+  let st=CH.sets[d.sc];if(!st){st=CH.sets[d.sc]=buildSet(THREE,d.sc,SETS_DATA[d.sc],'lo',{cut:true});st.group.position.copy(CHOFF);scene.add(st.group);}
+  for(const k in CH.sets)CH.sets[k].group.visible=k===d.sc;
+  CH.bg=scene.background;CH.fog=scene.fog;scene.background=col('#17140f');scene.fog=null;
+  player.path=[];player.moving=false;player.target=null;marker.visible=false;doing=null;CH.sit=0;
+  model.position.copy(chRoot(d));model.rotation.y=Math.PI;CH.ty.copy(model.position).y+=1;CH.pitch=d.cam?d.cam.p:.7;CH.dist=CHD/((d.cam&&d.cam.z)||1.15);play('Relaxed');
+  if(CH.ruth)CH.ruth.visible=false;
+  if(d.ruth&&GLTF0){if(!CH.ruth){const n=npcDress(SkeletonUtils.clone(GLTF0.scene),LOOKS.ruth);scene.add(n);CH.ruth=n;CH.rmix=new THREE.AnimationMixer(n);
+      const c=GLTF0.animations.find(c=>c.name==='SitLoop')||GLTF0.animations.find(c=>c.name==='Relaxed');const a=CH.rmix.clipAction(c);a.time=1.7;a.play();}
+    CH.ruth.position.copy(chSeat({x:16.55,y:15.5}));CH.ruth.rotation.y=Math.PI;CH.ruth.visible=true;}}
+function chEnd(){if(!CH.on)return;CH.on=false;for(const k in CH.sets)CH.sets[k].group.visible=false;if(CH.ruth)CH.ruth.visible=false;
+  scene.background=CH.bg;scene.fog=CH.fog;doing=null;CH.sit=0;placePlayer();play(idleClip());cam.ty.copy(model.position);}
+function chFrame(dt,now){const d=CH.d;if(!d||!model)return;const st=CH.sets[CH.sc];
+  if(d.sit){if(!CH.sit){CH.sit=1;doAct('sit');}const g=chSeat(d);model.position.lerp(g,Math.min(1,dt*6));
+    let dr=Math.PI-model.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));model.rotation.y+=dr*Math.min(1,dt*8);}
+  else{CH.sit=0;const g=chRoot(d),v=g.clone().sub(model.position);v.y=0;const L=v.length();
+    if(L>.03){if(!doing)play('Walk');model.position.add(v.multiplyScalar(Math.min(1,dt*10)));const want=Math.atan2(g.x-model.position.x,g.z-model.position.z);
+      if(L>.08){let dr=want-model.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));model.rotation.y+=dr*Math.min(1,dt*10);}}
+    else if(!doing)play('Relaxed');}
+  if(CH.rmix)CH.rmix.update(dt);
+  const c=d.cam||{f:1,p:.7,z:1.15},tgt=c.f||!c.pt?model.position.clone().add(new THREE.Vector3(0,1,0)):new THREE.Vector3(c.pt[0]*S,1,c.pt[1]*S).add(CHOFF);
+  const k=Math.min(1,dt*(c.s?.45:6));CH.ty.lerp(tgt,k);CH.pitch+=((c.p||.7)-CH.pitch)*k;CH.dist+=(CHD/(c.z||1.15)-CH.dist)*k;
+  camera.position.set(CH.ty.x+Math.sin(CHYAW)*Math.cos(CH.pitch)*CH.dist,CH.ty.y+Math.sin(CH.pitch)*CH.dist,CH.ty.z+Math.cos(CHYAW)*Math.cos(CH.pitch)*CH.dist);camera.lookAt(CH.ty);
+  sun.position.set(CH.ty.x-14,24,CH.ty.z-8);sun.target.position.copy(CH.ty);if(st)st.tick(now/1000,camera,CH.ty);}
+addEventListener('message',e=>{const d=e.data||{};if('marlowe3dChap' in d)chMsg(d.marlowe3dChap);});
 new GLTFLoader().parse(b64buf(GLB_B64),'',gltf=>{
   model=gltf.scene;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
   applyEquip(model,EQ);applyLook(model,LOOK,EQ);
   scene.add(model);mixer=new THREE.AnimationMixer(model);for(const c of gltf.animations)ACT[c.name]=mixer.clipAction(c);mixer.addEventListener('finished',e=>{if(doing&&e.action===cur)nextAct();});play(idleClip());
   const relaxed=gltf.animations.find(c=>c.name==='Relaxed');
-  for(const p of NPCS){const L=LOOKS[p.t];const n=SkeletonUtils.clone(gltf.scene);
-    if(L.look){n.traverse(o=>{if(ITEM_MESH.has(o.name)||o.name.startsWith('Held_'))o.visible=false;if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();if(o.morphTargetInfluences)o.morphTargetInfluences=o.morphTargetInfluences.slice();}});applyLook(n,L.look,{});}
-    else{n.traverse(o=>{if(o.name.startsWith('Hat_')||o.name.startsWith('Scalp_')||o.name.startsWith('Chain_gold')||o.name.startsWith('Boots_'))o.visible=false;else if(o.name==='Top_hoodie'||o.name.startsWith('Bottom_ripped')||o.name.startsWith('Bottom_cargo')||o.name.startsWith('Bottom_track')||o.name.startsWith('Bottom_chinos')||o.name.startsWith('Bottom_shorts')){o.visible=false;return;}if(o.name==='Top_longsleeve'){o.visible=true;}else if(EXTRA_TOP.has(o.name)||o.name.startsWith('Skin_')||o.name.startsWith('Held_')){o.visible=false;return;}if((o.name==='Head'||(o.parent&&o.parent.name==='Head'))&&o.morphTargetDictionary&&o.morphTargetInfluences){o.morphTargetInfluences.fill(0);const i=o.morphTargetDictionary.Fit_longsleeve;if(i!==undefined)o.morphTargetInfluences[i]=1;}if(ITEM_MESH.has(o.name)||o.name.startsWith('Hair_')||o.name.startsWith('Beard_'))o.visible=!!(L.hair&&(o.name===L.hair||o.name.startsWith(L.hair+'_'))||L.beard&&(o.name===L.beard||o.name.startsWith(L.beard+'_')));if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material=o.material.clone();const m=o.material.name;
-      if(m==='hoodie'||m==='tee')o.material.color.set(L.top);if(m==='hoodie_rib')o.material.color.set(L.top2);if(m==='jeans')o.material.color.set(L.leg);if(m==='jeans_seam')o.material.color.set(shade(L.leg,.8));
-      if(m==='skin')o.material.color.set(L.skin);if(m==='shoe')o.material.color.set(L.shoe);
-      if(L.hairC){if(['hair','hair_2side','beard'].includes(m))o.material.color.set(L.hairC);if(m==='brow')o.material.color.set(shade(L.hairC,.9));if(m==='beard_mouth')o.material.color.set(shade(L.hairC,.6));}}});npcHat(n,L);}
+  GLTF0=gltf;for(const p of NPCS){const L=LOOKS[p.t];const n=npcDress(SkeletonUtils.clone(gltf.scene),L);
     n.position.set((p.x1+.5)*S,p.fl?F2:base(p),(p.y1+.5)*S);if(p.fl)F2OBJ.push(n);n.rotation.y={N:Math.PI,S:0,E:Math.PI/2,W:-Math.PI/2}[L.face];scene.add(n);
     const mx=new THREE.AnimationMixer(n);if(relaxed){const a=mx.clipAction(relaxed);a.time=rnd(p.x1,p.y1)*1;a.play();}NPCMIX.push(mx);}
   heldSetup();document.getElementById('load').remove();placePlayer();
@@ -1223,7 +1263,7 @@ function play(name){const a=ACT[name];if(!a||a===cur)return;a.setLoop(THREE.Loop
    are not called from play yet. The game can start one with postMessage({marlowe3dAct:'fish'}). */
 const ACTSEQ={punch:[['Punch',1]],swing:[['Swing',1]],throw:[['Throw',1]],kick:[['Kick',1]],sling:[['Slingshot',1]],
   fish:[['FishCastRod',1],['FishWaitRod',0]],fishline:[['FishCastLine',1],['FishWaitLine',0]],
-  weld:[['WeldStart',1],['WeldLoop',0]],pick:[['PickStart',1],['PickLoop',0]],pickend:[['PickEnd',1]],die:[['Die','hold']]};
+  weld:[['WeldStart',1],['WeldLoop',0]],sit:[['SitStart',1],['SitLoop',0]],pick:[['PickStart',1],['PickLoop',0]],pickend:[['PickEnd',1]],die:[['Die','hold']]};
 let doing=null;
 /* idle holds (12 Dec 2026, Cam approved): standing still with an item in hand plays Hold_<item> instead of Relaxed. A slingshot
    with washers or nuts, or a wrist-rocket with bearings, uses that ammo's hold (one piece pinched in the right hand);
@@ -1239,7 +1279,7 @@ function stopAct(){if(!doing)return;doing=null;play(idleClip());}
 function placePlayer(){model.position.set((player.x+.5)*S,posH(player.x,player.y,player.fl),(player.y+.5)*S);}
 
 /* ------------------------------------------------------------------ ticks */
-function gameTick(){
+function gameTick(){if(CH.on)return;
   const steps=player.run&&player.path.length>1?2:1;
   if(player.path.length){
     player.from.set((player.x+.5)*S,posH(player.x,player.y,player.fl),(player.y+.5)*S);
@@ -1298,7 +1338,7 @@ function walkToObj(o){
   if(!p&&o.npc){const home=walkinAt(o.x1,o.y1);const n2=near(2);p=findPath(player.x,player.y,(x,y,f)=>walkinAt(x,y)===home&&n2(x,y,f),player.fl);}   // talk over a counter, from inside the same building
   if(p){player.path=p;player.target=o;marker.visible=false;if(!p.length)gameTick();}else chat("You can't reach that.");
 }
-function onTap(cx,cy){if(!model||FT.dead)return;const {obj,ground,gfl}=pickAt(cx,cy);if(obj){skPend=null;walkToObj(obj);return;}
+function onTap(...a){if(CH.on)return;return onTap0(...a);} function onTap0(cx,cy){if(!model||FT.dead)return;const {obj,ground,gfl}=pickAt(cx,cy);if(obj){skPend=null;walkToObj(obj);return;}
   if(ground){player.target=null;const tx=Math.floor(ground.x/S),ty=Math.floor(ground.z/S);walkTo(tx,ty,CAL2&&tx===22&&ty===34?1:gfl);}}
 /* everything under the cursor, nearest first (the same floor and inside rules as a left click) */
 function picksAt(cx,cy){mouse.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(mouse,camera);const out=[],pt=new THREE.Vector3(),inside=walkinAt(player.x,player.y);
@@ -1308,7 +1348,7 @@ function picksAt(cx,cy){mouse.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.s
 /* right click / long press: open the menu and do nothing else (like OSRS); an option is picked with a click */
 const menuEl=document.getElementById('menu');
 function closeMenu(){menuEl.style.display='none';}
-function openMenu(cx,cy,got){if(!model||FT.dead)return;closeMenu();const hits=picksAt(cx,cy),{ground,gfl}=pickAt(cx,cy),opts=[];
+function openMenu(...a){if(CH.on)return;return openMenu0(...a);} function openMenu0(cx,cy,got){if(!model||FT.dead)return;closeMenu();const hits=picksAt(cx,cy),{ground,gfl}=pickAt(cx,cy),opts=[];
   if(!got&&objAsk(hits,cx,cy))return;
   for(const p of hits){const ok=p.act==='obj'?objKey(p):p.building&&objBld(p.building)?'b,'+p.building.name:null;
     if(ok&&got){const L=got.get(ok)||[];L.forEach(([v,n,c],i)=>opts.push([v,n||p.name,c||'cy',()=>objClick(ok,i,v)]));continue;}
@@ -1642,7 +1682,7 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
 const leaveB=document.getElementById('leave');function leave(){try{parent.postMessage({marlowe3d:'leave'},'*');}catch(e){}}
 if(INIT.embedded){leaveB.style.display='';leaveB.onclick=leave;addEventListener('keydown',e=>{if(e.key==='Escape')leave();});}
 /* messages from the game: equipment changed, roof setting changed */
-addEventListener('message',e=>{const d=e.data||{};if(d.marlowe3dState)skState(d.marlowe3dState);if(d.marlowe3dEnemy)enemyAct(d.marlowe3dEnemy.i,d.marlowe3dEnemy.a);if(typeof d.marlowe3dAct==='string'){if(d.marlowe3dAct==='stop')stopAct();else doAct(d.marlowe3dAct);}if(d.marlowe3dLook)LOOK=d.marlowe3dLook;if(typeof d.marlowe3dRun==='boolean')setRun(d.marlowe3dRun,true);if(d.marlowe3dWalk&&!SK.kind){const w=d.marlowe3dWalk;if(model&&!FT.dead){player.target=null;walkTo(w.x|0,w.y|0);}}if(d.marlowe3dKey){const m={arrowleft:'rl',arrowright:'rr',arrowup:'tu',arrowdown:'td'}[String(d.marlowe3dKey.k).toLowerCase()];if(m)hold[m]=d.marlowe3dKey.d?1:0;}if(d.marlowe3dEquip){EQ=d.marlowe3dEquip;WELDH=false;if(model){applyEquip(model,EQ);applyLook(model,LOOK,EQ);}}
+addEventListener('message',e=>{const d=e.data||{};if(d.marlowe3dState)skState(d.marlowe3dState);if(d.marlowe3dEnemy)enemyAct(d.marlowe3dEnemy.i,d.marlowe3dEnemy.a);if(typeof d.marlowe3dAct==='string'){if(d.marlowe3dAct==='stop')stopAct();else doAct(d.marlowe3dAct);}if(d.marlowe3dLook)LOOK=d.marlowe3dLook;if(typeof d.marlowe3dRun==='boolean')setRun(d.marlowe3dRun,true);if(d.marlowe3dWalk&&!SK.kind&&!CH.on){const w=d.marlowe3dWalk;if(model&&!FT.dead){player.target=null;walkTo(w.x|0,w.y|0);}}if(d.marlowe3dKey){const m={arrowleft:'rl',arrowright:'rr',arrowup:'tu',arrowdown:'td'}[String(d.marlowe3dKey.k).toLowerCase()];if(m)hold[m]=d.marlowe3dKey.d?1:0;}if(d.marlowe3dEquip){EQ=d.marlowe3dEquip;WELDH=false;if(model){applyEquip(model,EQ);applyLook(model,LOOK,EQ);}}
   if('marlowe3dNoRoofs' in d){NOROOFS=!!d.marlowe3dNoRoofs;insideB=undefined;updateInside();}});
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')hold.rl=1;if(k==='arrowright'||k==='d')hold.rr=1;if(k==='arrowup'||k==='w')hold.tu=1;if(k==='arrowdown'||k==='s')hold.td=1;if(k==='r')setRun(!player.run);});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')hold.rl=0;if(k==='arrowright'||k==='d')hold.rr=0;if(k==='arrowup'||k==='w')hold.tu=0;if(k==='arrowdown'||k==='s')hold.td=0;});
@@ -1724,7 +1764,7 @@ function frame(){
   for(const m of flames){const s=.8+Math.sin(now*.017)*.15+Math.sin(now*.031)*.1;m.scale.set(1,s,1);}
   fireLight.intensity=2+Math.sin(now*.02)*.5;
   if(model&&FIRE.length){let bf=null,bd=1e9;for(const f of FIRE){const d=(f.x-model.position.x)**2+(f.z-model.position.z)**2;if(d<bd){bd=d;bf=f;}}fireLight.position.set(bf.x,bf.y+.6,bf.z);}
-  renderer.render(scene,camera);
+  if(CH.on)chFrame(dt,now);renderer.render(scene,camera);
   fpsN++;fpsT+=dt;if(fpsT>1){fpsEl.textContent='· '+Math.round(fpsN/fpsT)+' fps';fpsN=0;fpsT=0;}
   requestAnimationFrame(frame);
 }

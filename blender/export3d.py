@@ -34,7 +34,7 @@ RIG = bpy.data.objects["Marlowe_rig"]
 # Cam's approved actions (12 Dec 2026, all FINAL): keyed by the scripts punch/throw/fish/weld/pick/death/kick/slingshot final.py on this same rig
 # and saved together in "Marlowe player animations.blend". Copied in unchanged and added after Relaxed/Walk/Jog as NLA tracks.
 ACTIONS = ["Punch", "Throw", "FishCastRod", "FishWaitRod", "FishCastLine", "FishWaitLine",
-           "WeldStart", "WeldLoop", "PickStart", "PickLoop", "PickEnd", "Die", "Kick", "Slingshot",
+           "WeldStart", "WeldLoop", "PickStart", "PickLoop", "PickEnd", "Die", "Kick", "Slingshot", "SitStart", "SitLoop", "SitEnd",
            # 12 Dec 2026, Cam approved: the one-handed melee swing (bat, pipe, rebar) and an idle hold for every held item
            # (blender/anims/swing/swing.py, saved into the same blend)
            "Swing"] + ["Hold_" + k for k in ("bat", "pipe", "rebar", "wraps", "slingshot", "rocket", "washers", "nuts", "bearings",

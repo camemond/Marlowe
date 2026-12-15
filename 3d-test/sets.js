@@ -4,7 +4,8 @@
    Frame: like the 3D page, x = tile x * S, z = tile y * S, y up; S = 1.15 m a tile, U = .043 m a 2D height unit.
    lod 'hi' or 'lo' (fewer pieces: plain pews, fewer stones, no trusses' braces). Used by 3d-test/template.html and by the
    preview viewer (blender/sets/viewer). */
-export function buildSet(THREE, name, data, lod = 'hi') {
+export function buildSet(THREE, name, data, lod = 'hi', opt = {}) {   // opt.cut: south and east walls low (the 2D cutaway, for the game's camera)
+  const CUT = !!opt.cut;
   const S = 1.15, U = .043, HI = lod !== 'lo';
   const G = new THREE.Group(); G.name = 'set_' + name;
   const lights = [], ticks = [];
@@ -30,8 +31,9 @@ export function buildSet(THREE, name, data, lod = 'hi') {
   const xa = 15 * S, xb = 25 * S, za = 11 * S, zb = 25 * S, TH = S * .9;
   const wallM = mat(WALL), walls = [];
   // a wall made of boxes around lancet openings: wall(axis, fixed, from, to, openings [[centre, width, sill, top]])
-  function wall(axis, fixed, a, b, holes, norm) {
-    const W = new THREE.Group(); W.userData.n = norm; W.userData.axis = axis; W.userData.fixed = fixed; G.add(W); walls.push(W);
+  function wall(axis, fixed, a, b, holes, norm, WH = H, wm = wallM) {
+    const H = WH, wallM = wm;
+    const W = new THREE.Group(); W.userData.low = WH < 2; W.userData.n = norm; W.userData.axis = axis; W.userData.fixed = fixed; G.add(W); walls.push(W);
     const piece = (u0, u1, y0, y1) => { if (u1 - u0 < .01 || y1 - y0 < .01) return; const g = new THREE.BoxGeometry(axis === 'x' ? u1 - u0 : TH, y1 - y0, axis === 'x' ? TH : u1 - u0);
       const m = new THREE.Mesh(g, wallM); m.castShadow = m.receiveShadow = true; const u = (u0 + u1) / 2; if (axis === 'x') m.position.set(u, (y0 + y1) / 2, fixed); else m.position.set(fixed, (y0 + y1) / 2, u); W.add(m); };
     const hs = holes.slice().sort((p, q) => p[0] - q[0]); let u = a;
@@ -41,7 +43,7 @@ export function buildSet(THREE, name, data, lod = 'hi') {
     const inner = fixed + norm * TH / 2 + norm * .01;
     const pan = (u0, u1) => { const g = new THREE.BoxGeometry(axis === 'x' ? u1 - u0 : .03, 22 * U, axis === 'x' ? .03 : u1 - u0); const m = new THREE.Mesh(g, mat(PANEL)); const uc = (u0 + u1) / 2;
       if (axis === 'x') m.position.set(uc, 11 * U, inner); else m.position.set(inner, 11 * U, uc); W.add(m); };
-    pan(a, b);
+    if (WH > 2) pan(a, b);
     return W;
   }
   // stained glass: a canvas texture per window (3 columns of panes from the 2D palette, gold and red/blue middle column),
@@ -86,11 +88,11 @@ export function buildSet(THREE, name, data, lod = 'hi') {
   const wy = [14.5, 17.5, 20.5];
   wall('z', xa + TH / 2, za + TH, zb, wy.map(y => [y * S, LW2, LS, LT]), 1);
   wy.forEach((y, i) => lancet('z', xa + TH / 2, y * S, LW2, LS, LT, 40 + i * 13, brk, i === 2 ? (church ? .7 : .4) : 0, 1));
-  wall('z', xb - TH / 2, za + TH, zb, wy.map(y => [y * S, LW2, LS, LT]), -1);
-  wy.forEach((y, i) => lancet('z', xb - TH / 2, y * S, LW2, LS, LT, 140 + i * 13, church ? .5 : 0, church && i === 0 ? .55 : 0, -1));
+  if (CUT) wall('z', xb - TH / 2, za + TH, zb, [], -1, 10 * U, mat(PANEL)); else wall('z', xb - TH / 2, za + TH, zb, wy.map(y => [y * S, LW2, LS, LT]), -1);
+  if (!CUT) wy.forEach((y, i) => lancet('z', xb - TH / 2, y * S, LW2, LS, LT, 140 + i * 13, church ? .5 : 0, church && i === 0 ? .55 : 0, -1));
   // south wall with the doorway (tiles 19-20 open), a dark timber door frame
-  wall('x', zb - TH / 2, xa, xb, [[20 * S, 2 * S, 0, 2.6]], -1);
-  box(20 * S - S - .08, 0, zb - TH / 2, .16, 2.7, TH + .06, '#3a2618'); box(20 * S + S + .08, 0, zb - TH / 2, .16, 2.7, TH + .06, '#3a2618'); box(20 * S, 2.6, zb - TH / 2, 2 * S + .32, .16, TH + .06, '#3a2618');
+  if (CUT) wall('x', zb - TH / 2, xa, xb, [[20 * S, 2 * S, 0, 1]], -1, 10 * U, mat(PANEL)); else { wall('x', zb - TH / 2, xa, xb, [[20 * S, 2 * S, 0, 2.6]], -1);
+  box(20 * S - S - .08, 0, zb - TH / 2, .16, 2.7, TH + .06, '#3a2618'); box(20 * S + S + .08, 0, zb - TH / 2, .16, 2.7, TH + .06, '#3a2618'); box(20 * S, 2.6, zb - TH / 2, 2 * S + .32, .16, TH + .06, '#3a2618'); }
   if (church) { // the doors hang open into the room
     const dm = mat('#4a3a2c'); add(new THREE.BoxGeometry(.08, 2.5, S * .95), dm, 19 * S + .1, 1.25, zb - TH - S * .45, .3);
     add(new THREE.BoxGeometry(.08, 2.5, S * .95), dm, 21 * S - .1, 1.25, zb - TH - S * .5, -.45);
@@ -128,7 +130,7 @@ export function buildSet(THREE, name, data, lod = 'hi') {
   const ridgeA = church ? 17.9 : 11.5;
   beam(V(20 * S, APEX - .2, ridgeA * S), V(20 * S, APEX - .2, 24.3 * S), .18, BW, 1);
   if (!church) for (const xx of [18, 22]) beam(V(xx * S, 192 * U, 11.5 * S), V(xx * S, 192 * U, 24.3 * S), .14, BW, 1);
-  if (church) beam(V(23.6 * S, H - .3, 14.4 * S), V(21.6 * S, .7, 15.9 * S), .2);   // a rafter from the broken roof, down into the rubble
+  if (church) beam(V(23.5 * S, 2.0, 14.5 * S), V(21.6 * S, .55, 15.9 * S), .2);   // a rafter from the broken roof, down into the rubble
   // ---------------------------------------------------------------- props
   for (const o of data.objs) {
     if (o.kind !== 'p') continue; const x1 = o.x1 * S, z1 = o.y1 * S, x2 = (o.x2 + 1) * S, z2 = (o.y2 + 1) * S;
@@ -202,7 +204,7 @@ export function buildSet(THREE, name, data, lod = 'hi') {
   // walls between the camera and the player fade (like the page's walk-ins)
   function tick(t, cam, target) {
     for (const f of ticks) f(t);
-    if (cam) for (const W of walls) { const { n, axis, fixed } = W.userData, cp = cam.position.clone().sub(G.position);
+    if (cam) for (const W of walls) { if (W.userData.low) continue; const { n, axis, fixed } = W.userData, cp = cam.position.clone().sub(G.position);
       const face = (axis === 'x' ? (cp.z - fixed) : (cp.x - fixed)) * n < 0;   // the camera is outside this wall
       fade(W, face ? .12 : 1); }
     if (cam) { const up = cam.position.y - G.position.y > H + .5; fade(ROOF, up ? .2 : 1); }
