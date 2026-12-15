@@ -70,6 +70,7 @@ function look(){return {top:S.top,legs:S.legs,hair:S.hair,beard:S.beard,hat:S.ha
   heavy:S.top==='hawaii'?1:0,beardC:S.beardC||undefined,under:S.under||undefined,chain:S.chain||0};}
 /* characters (15 Dec 2026, Cam: "If you are ever showing me anything to review that's a 3-D asset, give me a 3-D viewer"): the storyline NPCs
    as the game's 3D page dresses them (their LOOKS look objects, pasted in by build.py) plus looks waiting on Cam's OK (PREVIEW) */
+for(const [k,[mesh,label]] of Object.entries(window.PREVIEW_HATS||{})){HAT3D[k]=mesh;OPT.hat.push([k,label+' (preview)']);}
 const NPCL=window.NPC_LOOKS||{},PREV=window.NPC_PREVIEW||{};
 const CHARS=[['','Player (your own choices)'],...Object.keys(NPCL).map(k=>[k,(window.NPC_NAMES||{})[k]||k]),...Object.keys(PREV).map(k=>[k,((window.NPC_NAMES||{})[k]||k)+' (preview)'])];
 function setChar(k){S.who=k;const L=NPCL[k]||PREV[k];for(const f of ['beardC','under','chain'])delete S[f];

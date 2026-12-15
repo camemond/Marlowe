@@ -15,14 +15,15 @@ import json
 NL = {k: v for k, v in re.findall(r"\n  (\w+):\{[^\n]*?look:(\{[^}]*\})", T)}
 NAMES = {k: v.get('name', k) for k, v in json.load(open(os.path.join(repo, 'blender', 'story_npcs', 'npcs.json'))).items() if isinstance(v, dict)}
 PV = json.load(open(os.path.join(here, 'npc_preview.json'))) if os.path.exists(os.path.join(here, 'npc_preview.json')) else {}
+PH = PV.pop('_hats', {})  # hats waiting on Cam's OK: key -> [mesh, label] (the glb must have the mesh: --glb <file>)
 st = sys.argv[sys.argv.index('--start') + 1] if '--start' in sys.argv else ''
-npcjs = 'window.NPC_LOOKS={%s};window.NPC_PREVIEW=%s;window.NPC_NAMES=%s;window.START_NPC=%s;' % (','.join('%s:%s' % kv for kv in NL.items()), json.dumps(PV), json.dumps(NAMES), json.dumps(st))
+npcjs = 'window.NPC_LOOKS={%s};window.NPC_PREVIEW=%s;window.NPC_NAMES=%s;window.START_NPC=%s;window.PREVIEW_HATS=%s;' % (','.join('%s:%s' % kv for kv in NL.items()), json.dumps(PV), json.dumps(NAMES), json.dumps(st), json.dumps(PH))
 open(os.path.join(TD, 'v3_main.js'), 'w').write(m)
 subprocess.check_call(['npx', 'esbuild', 'v3_main.js', '--bundle', '--minify', '--format=iife', '--outfile=v3_bundle.js'], cwd=TD)
 h = open(os.path.join(here, 'head.html')).read(); b = open(os.path.join(TD, 'v3_bundle.js')).read()
 emb = ''
 if '--embed' in sys.argv:
-    emb = '<script>window.GLB_B64="' + base64.b64encode(open(os.path.join(repo, '3d-test', 'player.glb'), 'rb').read()).decode() + '";</script>\n'
+    emb = '<script>window.GLB_B64="' + base64.b64encode(open(sys.argv[sys.argv.index('--glb') + 1] if '--glb' in sys.argv else os.path.join(repo, '3d-test', 'player.glb'), 'rb').read()).decode() + '";</script>\n'
 out = os.path.join(here, 'index.html' if not emb else 'local.html')
 open(out, 'w').write(h + emb + '<script>' + npcjs + '</script>\n<script>{' + b + '}</script>\n</body></html>\n')
 print('ok', out, os.path.getsize(out) // 1024, 'KB')
