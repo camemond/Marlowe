@@ -1,0 +1,20 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Marlowe yard boss and scrappers</title>
+<meta name="description" content="A 3D viewer for three low-poly game enemies redesigned on new base clothing: a yard boss in a dark olive canvas work jacket, a rail yard scrapper in an orange hi-vis hoodie, and a camp scrapper in a faded hoodie with a rag wrap. Switch between three triangle budgets or the old models, see them side by side, and play idle, walk, attack, hit and death animations.">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#2a2d33;font:14px/1.2 system-ui,-apple-system,sans-serif;color:#e8e4dc;touch-action:none}
+#v{position:fixed;inset:0}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;background:linear-gradient(transparent,rgba(0,0,0,.55) 30%)}
+.row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;align-items:center}
+button{font:inherit;color:#e8e4dc;background:rgba(40,42,48,.92);border:1px solid #555a62;border-radius:8px;padding:9px 11px;min-height:40px}
+button.on{background:#c9a23a;color:#1a1a1a;border-color:#c9a23a;font-weight:600}
+button:disabled{opacity:.35}
+#load{position:fixed;top:44%;left:0;right:0;text-align:center}
+#info{position:fixed;top:10px;left:10px;right:10px;font-size:13px;opacity:.85;white-space:pre-line;pointer-events:none}
+</style></head><body><div id="v"></div><div id="load">Loading…</div><div id="info"></div>
+<div id="bar">
+ <div class="row"><button data-k="all">All three</button><button data-k="vet">Yard boss</button><button data-k="scrap">Yard scrapper</button><button data-k="cscrap">Camp scrapper</button></div>
+ <div class="row"><button data-t="790">Top ~780</button><button data-t="600">Top ~590</button><button data-t="450">Top ~440</button><button data-t="old">Old model</button></div>
+ <div class="row"><button data-m="Idle">Idle</button><button data-m="Walk">Walk</button><button data-m="Attack">Attack</button><button data-m="Hit">Hit</button><button data-m="Die">Die</button><button id="slow">Slow</button></div>
+ <div class="row"><button data-view="front">Front</button><button data-view="three">¾</button><button data-view="side">Side</button><button data-view="back">Back</button><button data-view="close">Close</button></div>
+</div>
