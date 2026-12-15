@@ -1,0 +1,171 @@
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
+/* Marlowe 3D viewer (14 Dec 2026, Cam: "a 3d viewer with a drop down for all clothes hair and beard options and all weapons
+   fishing pole etc and the welder animation"). The game's own 3D code is pasted in by build.py from 3d-test/template.html
+   (look and equipment tables, applyLook/applyEquip, the arm set, held items), so the viewer shows exactly what the game does. */
+const INIT={};let model=null,cur=null,doing=null;const player={moving:false,path:[]};const SK={kind:null};
+const scene=new THREE.Scene();
+/*__GAME_CODE__*/
+LOOKTOP.collared='Top_collared';LOOKTOP.longsleeve='Top_longsleeve';SKIN_TOP.collared='Skin_collared';SKIN_TOP.longsleeve='Skin_longsleeve';BEARD3D.stache='Beard_stache';
+
+/* ---------------------------------------------------------------- choices */
+const OPT={
+ top:[['longsleeve','Long sleeve'],['tee','Graphic tee'],['tank','Plain tee'],['collared','Collared button-up'],['flannel','Flannel'],['hoodie','Hoodie'],['track','Track jacket'],
+  ['bomber','Bomber'],['leather','Leather jacket'],['varsity','Varsity jacket'],['puffer','Puffer'],['denim','Denim jacket'],['hawaii','Hawaiian (heavy NPC body)']],
+ legs:[['jeans','Jeans'],['ripped','Ripped jeans'],['cargo','Cargo pants'],['trackp','Track pants'],['chinos','Chinos'],['shorts','Shorts']],
+ hair:[['','Bald'],['buzz','Buzz cut'],['crop','Textured crop'],['fade','Fade'],['slick','Swept back'],['spiky','Spiked'],['afro','Afro'],['long','Side part']],
+ beard:[['','Clean shaven'],['stubble','Stubble'],['mustache','Moustache'],['stache','Moustache and stubble'],['goatee','Goatee'],['full','Full beard']],
+ hat:[['','No hat'],['snap','Snapback'],['beanie','Beanie'],['bucket','Bucket hat'],['mail','Mail carrier cap']],
+ head:[['','Nothing'],['gaiter','Neck gaiter'],['mask','Ski mask'],['moto','Motorcycle helmet'],['mh_tin','Tin-plated helmet'],['mh_alu','Aluminium-plated helmet'],['mh_steel','Steel-plated helmet'],['mh_brass','Brass-plated helmet']],
+ body:[['','Nothing'],['cjacket','Canvas work jacket'],['jacket','Padded jacket'],['wvest','Worn leather vest'],['vest','Leather vest'],['padding','Cardboard plate carrier'],['pc_tin','Tin plate carrier'],
+  ['pc_alu','Aluminium plate carrier'],['pc_steel','Steel plate carrier'],['pc_brass','Brass plate carrier']],
+ legq:[['','Nothing'],['mlg_cargo','Marksman cargo pants'],['mlg_rip','Ripstop utility pants'],['mlg_dk','Double-knee work pants'],['mlg_pad','Padded pants'],
+  ['lg_card','Cardboard leg guards'],['lg_tin','Tin leg guards'],['lg_alu','Aluminium leg guards'],['lg_steel','Steel leg guards'],['lg_brass','Brass leg guards']],
+ hands:[['','Bare hands'],['lgloves',"Marksman's gloves"]],
+ item:[['','Fists'],['wraps','Hand wraps'],['knuckles','Brass knuckles'],['bat','Baseball bat'],['pipe','Lead pipe'],['rebar','Rebar'],['bottle','Glass bottle'],['brick','Brick'],
+  ['rspike','Railroad spike'],['tknife','Throwing knife'],['sling_w','Slingshot + tin washers'],['sling_n','Slingshot + steel nuts'],['rocket_b','Wrist-rocket + ball bearings'],
+  ['rod','Fishing rod'],['line','Hand line'],['torch','Welding torch'],['pins','Bobby pins (lockpicking)']],
+};
+/* what each item holds in the game, and the actions it has (tools play their skill) */
+const ITEM={'':{acts:['punch','kick','block']},wraps:{w:'wraps',acts:['punch','kick','block']},knuckles:{w:'knuckles',acts:['punch','kick','block']},
+ bat:{w:'bat',acts:['swing','block']},pipe:{w:'pipe',acts:['swing','block']},rebar:{w:'rebar',acts:['swing','block']},
+ bottle:{w:'bottle',acts:['throw']},brick:{w:'brick',acts:['throw']},rspike:{w:'rspike',acts:['throw']},tknife:{w:'tknife',acts:['throw']},
+ sling_w:{w:'slingshot',a:'washers',acts:['sling']},sling_n:{w:'slingshot',a:'nuts',acts:['sling']},rocket_b:{w:'rocket',a:'bearings',acts:['sling']},
+ rod:{acts:['fish'],tool:1},line:{acts:['fishline'],tool:1},torch:{acts:['weld'],tool:1},pins:{acts:['pick'],tool:1}};
+const ACTN={stand:'Stand',walk:'Walk',jog:'Jog',punch:'Punch',kick:'Kick',block:'Block',swing:'Swing (Pound / Pummel)',throw:'Throw',sling:'Shoot',fish:'Fish (cast, wait)',
+ fishline:'Fish with a line (cast, wait)',weld:'Weld (start, loop)',pick:'Pick a lock (kneel, pick, stand)',die:'Death fall'};
+/* each action is a list of [clip, repeats] (a number is a pause in seconds on the last clip's end) */
+const SEQ={walk:[['Walk',1]],jog:[['Jog',1]],punch:[['Punch',1],.5],kick:[['Kick',1],.5],block:[['Punch',1],.5],swing:[['Swing',1],.5],throw:[['Throw',1],.6],sling:[['Slingshot',1],.6],
+ fish:[['FishCastRod',1],['FishWaitRod',2]],fishline:[['FishCastLine',1],['FishWaitLine',2]],weld:[['WeldStart',1],['WeldLoop',3]],
+ pick:[['PickStart',1],['PickLoop',2],['PickEnd',1],.6],die:[['Die',1],1.5]};
+const S={top:'longsleeve',legs:'jeans',hair:'crop',beard:'',hat:'',head:'',body:'',legq:'',hands:'',item:'',act:'stand',
+ skin:'#c99a76',hairC:'#5e4330',topC:'#556040',top2:'#e8e4dc',legC:'#34425e',shoeC:'#e8e4dc',hatC:'#a8282a'};
+try{Object.assign(S,JSON.parse(localStorage.getItem('marlowe-viewer3d')||'{}'));}catch(e){}
+const save=()=>{try{localStorage.setItem('marlowe-viewer3d',JSON.stringify(S));}catch(e){}};
+
+/* ---------------------------------------------------------------- scene */
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.outputColorSpace=THREE.SRGBColorSpace;
+r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;document.getElementById('v').appendChild(r.domElement);
+scene.background=new THREE.Color('#23262b');scene.fog=new THREE.Fog('#23262b',9,20);
+scene.add(new THREE.HemisphereLight('#ffffff','#56524c',1.8));const dl=new THREE.DirectionalLight('#fff4e4',1.8);dl.position.set(2.5,5,3.5);dl.castShadow=true;
+dl.shadow.mapSize.set(1024,1024);Object.assign(dl.shadow.camera,{left:-2,right:2,top:2.5,bottom:-1,near:.5,far:12});scene.add(dl);
+const cam=new THREE.PerspectiveCamera(30,1,.02,60);const ctl=new OrbitControls(cam,r.domElement);ctl.enablePan=false;ctl.minDistance=.3;ctl.maxDistance=10;ctl.target.set(0,1,0);
+const cv=document.createElement('canvas');cv.width=cv.height=128;const g2=cv.getContext('2d');g2.fillStyle='#77746e';g2.fillRect(0,0,128,128);g2.strokeStyle='#5d5a55';g2.lineWidth=3;g2.strokeRect(1.5,1.5,125,125);
+const gtx=new THREE.CanvasTexture(cv);gtx.wrapS=gtx.wrapT=THREE.RepeatWrapping;gtx.repeat.set(20,20);gtx.colorSpace=THREE.SRGBColorSpace;
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(20,20),new THREE.MeshStandardMaterial({map:gtx,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+/* water for the fishing float, 4.5 m in front of him */
+const WATER=new THREE.Vector3(0,.0,4.5);const pond=new THREE.Mesh(new THREE.CircleGeometry(1.6,40),new THREE.MeshStandardMaterial({color:'#2b4552',roughness:.25,metalness:.1}));
+pond.rotation.x=-Math.PI/2;pond.position.set(WATER.x,.004,WATER.z);scene.add(pond);
+/* a small steel bench for the welding */
+const bench=new THREE.Group();{const m=new THREE.MeshStandardMaterial({color:'#4b4e53',roughness:.6,metalness:.4});const top=new THREE.Mesh(new THREE.BoxGeometry(1.1,.05,.6),m);top.position.y=.88;bench.add(top);
+ for(const [x,z] of [[-.5,-.25],[.5,-.25],[-.5,.25],[.5,.25]]){const l=new THREE.Mesh(new THREE.BoxGeometry(.05,.86,.05),m);l.position.set(x,.43,z);bench.add(l);}
+ const plate=new THREE.Mesh(new THREE.BoxGeometry(.32,.012,.22),new THREE.MeshStandardMaterial({color:'#8a8c8f',roughness:.4,metalness:.7}));plate.position.set(0,.91,-.05);bench.add(plate);
+ bench.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;}});bench.position.set(0,0,.72);bench.visible=false;scene.add(bench);}
+const spark=new THREE.PointLight('#9fc8ff',0,2.5);scene.add(spark);
+
+/* ---------------------------------------------------------------- the player */
+let mixer,ACT={},CLIP={};
+function look(){return {top:S.top,legs:S.legs,hair:S.hair,beard:S.beard,hat:S.hat,hatC:S.hatC,skin:S.skin,hairC:S.hairC,topC:S.topC,top2:S.top2,legC:S.legC,shoeC:S.shoeC,heavy:S.top==='hawaii'?1:0};}
+function equip(){const it=ITEM[S.item]||{},e={};if(S.head)e.head=S.head;if(S.body)e.body=S.body;if(S.legq)e.legs=S.legq;if(S.hands)e.hands=S.hands;if(it.w)e.weapon=it.w;if(it.a)e.ammo=it.a;return e;}
+function dress(){if(!model)return;EQ=equip();LOOK=look();applyEquip(model,EQ);applyLook(model,LOOK,EQ);}
+
+/* ---------------------------------------------------------------- timeline */
+let TL=[],TT=0,t=0,paused=false,slow=false;
+function idle(){const it=ITEM[S.item]||{};const k=(it.w==='slingshot'||it.w==='rocket')&&it.a?it.a:it.w;return k&&ACT['Hold_'+k]?'Hold_'+k:'Relaxed';}
+function build(){TL=[];TT=0;const seq=S.act==='stand'?[[idle(),1]]:SEQ[S.act]||[];let last=null;
+  for(const s of seq){if(typeof s==='number'){if(last){TL.push({c:last,t0:TT,d:s,hold:1});TT+=s;}continue;}
+    const [c,n]=s,cl=CLIP[c];if(!cl)continue;for(let i=0;i<n;i++){TL.push({c,t0:TT,d:cl.duration,i});TT+=cl.duration;}last=c;}
+  if(S.act==='stand')TT=Math.max(TT,2);t=0;fly=null;}
+function seg(tt){for(const s of TL)if(tt<s.t0+s.d)return s;return TL[TL.length-1];}
+let curName='',fly=null;
+const P={};   // rod, float, line, pins
+function props(){const hand=model.getObjectByName('handR');P.hand=hand;P.rod=HELD.rod;P.tip=HELD.rod_tip;P.flo=HELD.float;
+  const N=24;P.N=N;const lg=new THREE.BufferGeometry().setFromPoints(Array.from({length:N},()=>new THREE.Vector3()));
+  P.line=new THREE.Line(lg,new THREE.LineBasicMaterial({color:'#d8dccc',transparent:true,opacity:.85}));P.line.frustumCulled=false;scene.add(P.line);}
+const V1=new THREE.Vector3(),V2=new THREE.Vector3(),V3=new THREE.Vector3();
+function pose(){if(!model||!TL.length)return;const s=seg(t),cl=CLIP[s.c],a=ACT[s.c];
+  const lt=s.hold?cl.duration-1e-4:Math.min(cl.duration-1e-4,t-s.t0);
+  armPre(model);if(curName!==s.c){mixer.stopAllAction();a.reset().play();a.setEffectiveWeight(1);curName=s.c;}a.time=lt;mixer.update(0);armPost(model);
+  cur={getClip:()=>cl,time:lt};
+  const act=S.act;player.moving=act==='walk'||act==='jog';player.path=[];
+  SK.kind=act==='fish'?'fish':act==='fishline'?'fishline':act==='pick'&&s.c!=='PickEnd'?'pick':null;
+  doing=/^(fish|fishline|weld)$/.test(act)?{k:act}:act==='pick'?{k:s.c==='PickEnd'?'pickend':'pick'}:null;
+  heldFrame();
+  /* fishing rod, float and line (the game's skFrame, with the cast timed from the start of the action) */
+  const fishing=act==='fish'||act==='fishline',rodOn=act==='fish';if(P.rod)P.rod.visible=rodOn;
+  const pins=act==='pick'&&((s.c==='PickStart'&&lt>=22/24)||s.c==='PickLoop'||(s.c==='PickEnd'&&lt<8/24));if(HELD.pick)HELD.pick.visible=pins;if(HELD.tension)HELD.tension.visible=pins;
+  if(P.line){P.line.visible=fishing;if(P.flo)P.flo.visible=fishing;}
+  if(fishing&&P.line){model.updateMatrixWorld(true);const from=(rodOn?P.tip:P.hand).getWorldPosition(V1),tc=t,land=rodOn?18/24:28.5/24,fd=rodOn?1.05:.85;let fp;
+    if(tc<land)fp=V2.copy(from).add(V3.set(0,rodOn?-.45:-.3,0));
+    else{const k=Math.min(1,(tc-land)/fd);/* the float leaves from where the line was at the release */fp=V2.copy(from).lerp(WATER,k);fp.y+=Math.sin(Math.PI*k)*(rodOn?2.2:1.3);
+      if(k>=1){const sit=tc-land-fd;fp.y=WATER.y+.012+Math.sin(tc*2.1)*.008+(sit<.4?-.03*Math.sin(sit/.4*Math.PI):0);}}
+    P.flo.position.copy(fp);P.flo.position.y-=.03;
+    const pa=P.line.geometry.attributes.position,sit=tc-land-fd,sag=tc>=land?(sit>0?Math.min(1,sit*1.5)*(.35+from.distanceTo(fp)*.06):.05):0;
+    for(let i=0;i<P.N;i++){const u=i/(P.N-1);V3.copy(from).lerp(fp,u);V3.y-=sag*4*u*(1-u);if(V3.y<WATER.y+.005)V3.y=WATER.y+.005;pa.setXYZ(i,V3.x,V3.y,V3.z);}pa.needsUpdate=true;}
+  /* thrown items and slingshot ammo fly off from the release */
+  const rel=s.c==='Throw'?11/24:s.c==='Slingshot'?27/24:-1;
+  if(rel>0&&lt>=rel&&!s.hold){const k=Math.min(1,(lt-rel)/.55);if(!fly||fly.c!==s.c+s.t0){if(fly)scene.remove(fly.m);const m=heldProj(s.c==='Slingshot');
+      if(m){model.updateMatrixWorld(true);fly={c:s.c+s.t0,m,p0:(s.c==='Slingshot'?HELD.pinch:P.hand).getWorldPosition(new THREE.Vector3())};scene.add(m);}else fly=null;}
+    if(fly){fly.m.visible=k<1;fly.m.position.lerpVectors(fly.p0,V2.set(0,1.1,6),k);fly.m.position.y+=Math.sin(k*Math.PI)*.4;fly.m.rotation.x=lt*14;}}
+  else if(fly){scene.remove(fly.m);fly=null;}
+  /* welding: the bench in front, and a flickering blue light at the torch tip once he's working */
+  bench.visible=act==='weld';const arc=act==='weld'&&(s.c==='WeldLoop'||lt>18/24);
+  if(arc&&HELD.torch){HELD.torch.getWorldPosition(spark.position);spark.position.z+=.12;spark.intensity=1.5+Math.sin(t*61)*.8+Math.sin(t*23)*.6;}else spark.intensity=0;
+  pond.visible=fishing;
+  /* the ground slides under him when he walks or jogs (the clips walk on the spot) */
+  if(player.moving){gtx.offset.y=(t*(act==='jog'?2.6:1.45)/1)%1;}
+  ui.time(t,TT,s);}
+
+/* ---------------------------------------------------------------- interface */
+const $=id=>document.getElementById(id);
+function fill(id,list){const el=$(id);el.innerHTML=list.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');el.value=S[id];if(el.value!==S[id]){S[id]=list[0][0];el.value=S[id];}
+  el.onchange=()=>{S[id]=el.value;if(id==='item')S.act=autoAct();save();dress();actUI();build();};}
+for(const k of Object.keys(OPT))fill(k,OPT[k]);
+for(const k of ['skin','hairC','topC','top2','legC','shoeC','hatC']){const el=$(k);el.value=S[k];el.oninput=()=>{S[k]=el.value;save();dress();};}
+function autoAct(){const it=ITEM[S.item]||ITEM[''];return it.tool?it.acts[0]:'stand';}
+function actsFor(){const it=ITEM[S.item]||ITEM[''];return it.tool?it.acts:['stand','walk','jog',...it.acts,'die'];}
+function actUI(){const box=$('acts');const L=actsFor();if(!L.includes(S.act))S.act=L[0];
+  box.innerHTML=L.map(k=>`<button data-a="${k}" class="${k===S.act?'on':''}">${ACTN[k]}</button>`).join('');
+  box.querySelectorAll('button').forEach(b=>b.onclick=()=>{S.act=b.dataset.a;save();actUI();build();});}
+const ui={time(tt,T,s){$('scrub').value=String(Math.round(tt/Math.max(T,1e-3)*1000));$('tc').textContent=`${s.c}  frame ${Math.floor((s.hold?CLIP[s.c].duration:tt-s.t0)*24)+1}`;}};
+$('scrub').oninput=e=>{paused=true;$('pause').classList.add('on');t=+e.target.value/1000*TT;pose();};
+$('pause').onclick=()=>{paused=!paused;$('pause').classList.toggle('on',paused);};
+$('slow').onclick=()=>{slow=!slow;$('slow').classList.toggle('on',slow);};
+$('step').onclick=()=>{paused=true;$('pause').classList.add('on');t=(t+1/24)%Math.max(TT,1e-3);pose();};
+$('back').onclick=()=>{paused=true;$('pause').classList.add('on');t=(t-1/24+TT)%Math.max(TT,1e-3);pose();};
+$('rand').onclick=()=>{for(const k of ['top','legs','hair','beard','hat']){const L=OPT[k];S[k]=L[Math.floor(Math.random()*L.length)][0];$(k).value=S[k];}
+  const pal=['#556040','#2a3a5a','#7a2a24','#3a3a40','#a88a5a','#e0ddd4','#1e1e22','#5a2a4a','#2a5a5a'];S.topC=pal[Math.floor(Math.random()*pal.length)];$('topC').value=S.topC;save();dress();};
+$('tog').onclick=()=>document.body.classList.toggle('hide');
+let VK='three',follow=null;
+function view(k){VK=k;follow=null;const port=innerWidth<innerHeight*1.1,d=port?5.6:4.2,h=1.15;
+  document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===k));if(k==='hand'||k==='face')return;
+  const Pv={front:[0,h,d],three:[d*.72,h+.25,d*.72],side:[d,h,0],back:[0,h,-d],top:[d*.3,d*.9,d*.55]}[k];cam.position.set(...Pv);ctl.target.set(0,.95,0);ctl.update();}
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>view(b.dataset.v));
+function size(){const w=$('v').clientWidth,h=$('v').clientHeight;r.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();}
+addEventListener('resize',()=>{size();});
+
+/* ---------------------------------------------------------------- load */
+function start(buf){new GLTFLoader().parse(buf,'',g=>{model=g.scene;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
+  scene.add(model);mixer=new THREE.AnimationMixer(model);for(const c of g.animations){CLIP[c.name]=c;ACT[c.name]=mixer.clipAction(c);}
+  heldSetup();props();dress();actUI();build();size();view('three');$('load').remove();window.ready=true;
+  let last=performance.now();r.setAnimationLoop(now=>{let dt=Math.min(.05,(now-last)/1000);last=now;if(slow)dt*=.25;
+    if(!paused&&!window.__freeze){t+=dt;if(t>=TT)t%=TT;pose();}
+    if(VK==='hand'||VK==='face'){const b=model.getObjectByName(VK==='face'?'head':(S.item.startsWith('sling')||S.item.startsWith('rocket')?'handL':'handR'))||model;model.updateMatrixWorld(true);b.getWorldPosition(V1);
+      if(follow!==VK+S.item){const sd=VK==='face'?0:1;cam.position.set(V1.x+.45*sd,V1.y+.08,V1.z+.62);ctl.target.copy(V1);follow=VK+S.item;}
+      else{V2.copy(V1).sub(ctl.target);ctl.target.copy(V1);cam.position.add(V2);}}
+    ctl.update();r.render(scene,cam);});},e=>{$('load').textContent='Could not load the player model: '+e;});}
+const pct=$('pct');
+(async()=>{if(window.GLB_B64){const s=atob(window.GLB_B64),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);start(a.buffer);return;}
+  /* the model is published beside the page as base64 text (player.txt: the host doesn't serve .glb files) */
+  const res=await fetch('player.txt');const n=+res.headers.get('Content-Length')||0,rd=res.body.getReader(),parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;pct.textContent=n?Math.round(got/n*100)+'%':(got/1048576).toFixed(1)+' MB';}
+  pct.textContent='Building…';await new Promise(r=>setTimeout(r,20));
+  const txt=new TextDecoder().decode(await new Blob(parts).arrayBuffer()).trim(),bin=atob(txt),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);start(a.buffer);})().catch(e=>{$('load').textContent='Could not load the player model: '+e;});
+/* for checking: set any choices and a time, then render */
+window.__set=(o,tt,vw)=>{Object.assign(S,o);for(const k of Object.keys(OPT))$(k).value=S[k];dress();actUI();build();paused=true;t=tt||0;pose();if(vw)view(vw);ctl.update();
+  if(VK==='hand'||VK==='face'){const b=model.getObjectByName(VK==='face'?'head':(S.item.startsWith('sling')||S.item.startsWith('rocket')?'handL':'handR'));model.updateMatrixWorld(true);b.getWorldPosition(V1);
+    cam.position.set(V1.x+.45*(VK==='face'?0:1),V1.y+.08,V1.z+.62);ctl.target.copy(V1);follow=VK+S.item;ctl.update();}r.render(scene,cam);return {TT,TL:TL.map(s=>[s.c,s.t0,s.d])};};
+window.__cam=(p,tg)=>{cam.position.set(...p);ctl.target.set(...tg);ctl.update();follow=null;VK='free';r.render(scene,cam);};
+window.__bone=n=>{const b=model.getObjectByName(n);if(!b)return null;model.updateMatrixWorld(true);return b.getWorldPosition(new THREE.Vector3()).toArray();};
+window.__bones=()=>{const a=[];model.traverse(o=>{if(o.isBone)a.push(o.name);});return a;};
