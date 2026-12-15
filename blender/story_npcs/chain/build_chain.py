@@ -82,6 +82,17 @@ for i in range(N):
     a = 2 * math.pi * i / N; a = a if a <= math.pi else a - 2 * math.pi; t = abs(a) / FA
     z = ZF + (zs - ZF) * t ** 1.6
     q = outer_out(a, z); d = (q - V((0, .009, q.z))).normalized(); P[i] = q + d * GAP
+if os.environ.get('UNDER'):
+    # under the shirt (15 Dec, Cam: "put it underneath his shirt instead, so it's just visible through the chest opening"): the path
+    # lies on his skin all the way round, at a height falling from ZB at the back to ZF in front; the shirt stays 3-4 cm outside it
+    ZB = float(os.environ.get('ZB', '1.445')); PW = float(os.environ.get('PW', '2'))
+    SURF = SURF[:1]
+    for i in range(N):
+        a = 2 * math.pi * i / N
+        z = ZB - (ZB - ZF) * ((1 + math.cos(a)) / 2) ** PW
+        q = outer_out(a, z)
+        while (q - V((0, .009, q.z))).length < .03 and z < 1.48: z += .004; q = outer_out(a, z)   # no skin there (cut away under the shirt's shoulder): go up
+        d = (q - V((0, .009, q.z))).normalized(); P[i] = q + d * GAP
 def pushout(p):
     for T in SURF:
         c, n, i, dist = T.find_nearest(p, GAP)
@@ -226,5 +237,13 @@ for v in me.vertices:
         vg = ob.vertex_groups.get(n_) or ob.vertex_groups.new(name=n_); vg.add([v.index], w / s, 'REPLACE')
 ob.parent = RIG; ob.modifiers.new('Armature', 'ARMATURE').object = RIG
 bpy.data.objects.remove(head); bpy.data.objects.remove(top)
+SH = BVH.FromPolygons(TV, TF)
+worst = 1
+for v in me.vertices:
+    d = (v.co - V((0, .009, v.co.z))); L = d.length
+    if L < 1e-6: continue
+    hit = SH.ray_cast(V((0, .009, v.co.z)), d / L, .3)
+    if hit[0] is not None: worst = min(worst, (hit[0] - V((0, .009, v.co.z))).length - L)
+print('closest to the shirt, from inside: %.1f mm' % (worst * 1000))
 print('tris', sum(len(p.vertices) - 2 for p in me.polygons), 'chain', NS * SIDES * 2)
 bpy.ops.wm.save_as_mainfile(filepath=OUT)
