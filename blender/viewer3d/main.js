@@ -86,7 +86,7 @@ function props(){const hand=model.getObjectByName('handR');P.hand=hand;P.rod=HEL
 const V1=new THREE.Vector3(),V2=new THREE.Vector3(),V3=new THREE.Vector3();
 function pose(){if(!model||!TL.length)return;const s=seg(t),cl=CLIP[s.c],a=ACT[s.c];
   const lt=s.hold?cl.duration-1e-4:Math.min(cl.duration-1e-4,t-s.t0);
-  armPre(model);if(curName!==s.c){mixer.stopAllAction();a.reset().play();a.setEffectiveWeight(1);curName=s.c;}a.time=lt;mixer.update(0);armPost(model);pitPost(model);if(window.__nopit)for(const b of pitBones(model)){b.p.quaternion.copy(b.p0);b.p.position.copy(b.pp0);for(const [o,i] of b.mk)o.morphTargetInfluences[i]=0;}
+  armPre(model);if(curName!==s.c){mixer.stopAllAction();a.reset().play();a.setEffectiveWeight(1);curName=s.c;}a.time=lt;mixer.update(0);armPost(model);pitPost(model);if(window.__nopit)for(const b of pitBones(model))for(const [o,i] of b.mk)o.morphTargetInfluences[i]=0;
   cur={getClip:()=>cl,time:lt};
   const act=S.act;player.moving=act==='walk'||act==='jog';player.path=[];
   SK.kind=act==='fish'?'fish':act==='fishline'?'fishline':act==='pick'&&s.c!=='PickEnd'?'pick':null;
@@ -137,11 +137,11 @@ $('back').onclick=()=>{paused=true;$('pause').classList.add('on');t=(t-1/24+TT)%
 $('rand').onclick=()=>{for(const k of ['top','legs','hair','beard','hat']){const L=OPT[k];S[k]=L[Math.floor(Math.random()*L.length)][0];$(k).value=S[k];}
   const pal=['#556040','#2a3a5a','#7a2a24','#3a3a40','#a88a5a','#e0ddd4','#1e1e22','#5a2a4a','#2a5a5a'];S.topC=pal[Math.floor(Math.random()*pal.length)];$('topC').value=S.topC;save();dress();};
 /* skeleton view (Cam, 14 Dec 2026): off / bones drawn over the model / bones with the model see-through. Bones are lines from each
-   joint to its children with a dot on every joint, always drawn on top; the armpit helper bones (pitL / pitR) show in orange. */
+   joint to its children with a dot on every joint, always drawn on top; always drawn on top. */
 const SKEL={mode:0,helper:null,dots:null,bones:[],mats:new Map()};
 function skelBuild(){const h=new THREE.SkeletonHelper(model);h.material=new THREE.LineBasicMaterial({color:'#ffd24a',depthTest:false,depthWrite:false,transparent:true,toneMapped:false});h.renderOrder=998;h.frustumCulled=false;scene.add(h);SKEL.helper=h;
   model.traverse(o=>{if(o.isBone)SKEL.bones.push(o);});const g=new THREE.BufferGeometry(),n=SKEL.bones.length,col=new Float32Array(n*3);
-  SKEL.bones.forEach((b,i)=>{const c=new THREE.Color(/^pit/.test(b.name)?'#ff7a2a':'#ffffff');col.set([c.r,c.g,c.b],i*3);});
+  SKEL.bones.forEach((b,i)=>{const c=new THREE.Color('#ffffff');col.set([c.r,c.g,c.b],i*3);});
   g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('color',new THREE.BufferAttribute(col,3));
   SKEL.dots=new THREE.Points(g,new THREE.PointsMaterial({size:7,sizeAttenuation:false,vertexColors:true,depthTest:false,depthWrite:false,transparent:true,toneMapped:false}));SKEL.dots.renderOrder=999;SKEL.dots.frustumCulled=false;scene.add(SKEL.dots);}
 function skelSet(m){SKEL.mode=m;if(!SKEL.helper)skelBuild();SKEL.helper.visible=SKEL.dots.visible=m>0;
