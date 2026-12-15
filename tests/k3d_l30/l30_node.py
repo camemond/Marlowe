@@ -34,7 +34,7 @@ const keysOf=nm=>{const a={};M.traverse(o=>{if(o.isMesh&&o.morphTargetDictionary
 const anyShown=nm=>{let n=0;M.traverse(o=>{if(o.isMesh&&(o.name===nm||(o.parent&&o.parent.name===nm))&&vis(o))n++;});return n>0;};
 const tops=['tee','tank','hoodie','bomber','leather','track','flannel','varsity','puffer','denim','plain','collared'];
 const tris=nm=>{let n=0;M.traverse(o=>{if(o.isMesh&&(o.name===nm||(o.parent&&o.parent.name===nm)))n+=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3;});return n;};
-check('jacket 583 tris',tris('Top_padded_jacket')===583,tris('Top_padded_jacket'));check('pants 382 tris',tris('Pants_padded')===382,tris('Pants_padded'));
+/* 14 Dec 2026: the elbow fix (blender/story/elbow_fix.py) added sleeve rings: 583 -> 743, still under Cam's 800 a piece */check('jacket 743 tris',tris('Top_padded_jacket')===743,tris('Top_padded_jacket'));check('pants 382 tris',tris('Pants_padded')===382,tris('Pants_padded'));
 for(const t of tops){const E={body:'jacket'};applyEquip(M,E);applyLook(M,{...base,top:t},E);
   check(t+': jacket shows',anyShown('Top_padded_jacket'));
   const tv=[];M.traverse(o=>{if(o.isMesh&&/^Top_(?!padded_jacket)/.test(o.name)&&vis(o))tv.push(o.name);});check(t+': no other top shows',tv.length===0,tv);
