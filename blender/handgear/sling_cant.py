@@ -3,11 +3,11 @@
 # side. This turns the left forearm about its own length by DEG degrees while the hand is up in the aim, so the hand and
 # what it holds roll toward upright; nothing else moves (the hand stays where it was, the grips and the holds are untouched).
 # The turn fades in as the hand rises from the hold (hand height Z0..Z1) and out as it comes back down.
-# Usage: python3 -I sling_cant.py <animations.blend> <out blend>   (env DEG, default -45 = fork tips up; Z0 1.05, Z1 1.22)
+# Usage: python3 -I sling_cant.py <animations.blend> <out blend>   (env DEG, default -80 = fork tips up, nearly upright; Z0 1.05, Z1 1.22)
 # Run once on the action as it was before (re-running adds another DEG).
 import bpy,sys,math,os
 from mathutils import Quaternion
-SRC,OUT=sys.argv[-2],sys.argv[-1];DEG=float(os.environ.get('DEG','-45'));Z0=float(os.environ.get('Z0','1.05'));Z1=float(os.environ.get('Z1','1.22'))
+SRC,OUT=sys.argv[-2],sys.argv[-1];DEG=float(os.environ.get('DEG','-80'));Z0=float(os.environ.get('Z0','1.05'));Z1=float(os.environ.get('Z1','1.22'))
 bpy.ops.wm.open_mainfile(filepath=SRC)
 rig=bpy.data.objects['Marlowe_rig'];act=bpy.data.actions['Slingshot'];sc=bpy.context.scene
 fcs=[f for L in act.layers for s in L.strips for cb in s.channelbags for f in cb.fcurves if f.data_path=='pose.bones["forearm.L"].rotation_quaternion']
