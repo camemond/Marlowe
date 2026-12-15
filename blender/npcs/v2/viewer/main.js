@@ -1,7 +1,11 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
-const NAMES={vet:'Yard boss',scrap:'Rail yard scrapper',cscrap:'Camp scrapper'};
+const NAMES={vet:'Yard boss',scrap:'Rail yard scrapper',cscrap:'Camp scrapper',brute:'Scrapper in a gas mask'};
+const VERS={crew:[['790','Top ~780'],['600','Top ~590'],['450','Top ~440'],['old','Old model']],brute:[['hi','Mask 752 · bar 164'],['lo','Mask 432 · bar 106']]};
+function vers(){const v=K==='brute'?VERS.brute:VERS.crew;if(!v.some(x=>x[0]===T))T=v[K==='brute'?0:1][0];
+  const el=document.getElementById('vers');el.innerHTML=v.map(([t,l])=>`<button data-t="${t}">${l}</button>`).join('');
+  el.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{T=b.dataset.t;show();});}
 const r=new THREE.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.outputColorSpace=THREE.SRGBColorSpace;
 document.getElementById('v').appendChild(r.domElement);
 const sc=new THREE.Scene();sc.background=new THREE.Color('#2a2d33');sc.fog=new THREE.Fog('#2a2d33',9,20);
@@ -11,7 +15,7 @@ const cv=document.createElement('canvas');cv.width=cv.height=128;const g2=cv.get
 g2.strokeStyle='#57534b';g2.lineWidth=3;g2.strokeRect(1.5,1.5,125,125);for(let i=0;i<500;i++){g2.fillStyle=`rgba(0,0,0,${Math.random()*.07})`;g2.fillRect(Math.random()*128,Math.random()*128,2,2);}
 const tx=new THREE.CanvasTexture(cv);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(16,16);tx.colorSpace=THREE.SRGBColorSpace;
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(18.4,18.4),new THREE.MeshStandardMaterial({map:tx,roughness:1}));ground.rotation.x=-Math.PI/2;sc.add(ground);
-let K='all',T='790',mode='Idle',slow=false,VK='three';const cache={},live=[];
+let K='brute',T='hi',mode='Idle',slow=false,VK='three';const cache={},live=[];
 const file=(k,t)=>'npc_'+k+'_'+t+'.txt';
 async function load(k,t){const f=file(k,t);if(cache[f])return cache[f];
   const txt=await (await fetch(f)).text();const buf=Uint8Array.from(atob(txt.trim()),c=>c.charCodeAt(0)).buffer;
@@ -19,23 +23,22 @@ async function load(k,t){const f=file(k,t);if(cache[f])return cache[f];
   g.scene.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.metalness=0;o.frustumCulled=false;
     const n=o.parent&&o.parent.type==='Group'&&o.parent.name?o.parent.name:o.name;const c=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3;tris[n]=(tris[n]||0)+c;tot+=c;}});
   return cache[f]={g,tris,tot};}
-function info(){const lines=[];for(const L of live){const tr=L.d.tris;const pick=Object.entries(tr).filter(([n])=>/^(Top_|Bottom_|Neck_|Gloves_|Hands|Shoes|Head)/.test(n)).map(([n,c])=>n.replace(/^(Top|Bottom)_.*/,'$1')+' '+c);
+function info(){const lines=[];for(const L of live){const tr=L.d.tris;const pick=Object.entries(tr).filter(([n])=>/^(Top_|Bottom_|Neck_|Gloves_|Hands|Shoes|Head|Gas_mask|Crowbar)/.test(n)).map(([n,c])=>n.replace(/^(Top|Bottom)_.*/,'$1')+' '+c);
   lines.push(NAMES[L.k]+(T==='old'?' (old)':'')+': '+pick.join(' · '));}
   document.getElementById('info').textContent=lines.join('\n');}
-async function show(){document.getElementById('load').style.display='block';
-  if(T==='old'&&K==='cscrap')T='790';const ks=(K==='all'?['scrap','vet','cscrap']:[K]).filter(k=>!(T==='old'&&k==='cscrap'));const ds=await Promise.all(ks.map(k=>load(k,T)));
+async function show(){vers();document.getElementById('load').style.display='block';
+  if(T==='old'&&K==='cscrap')T='790';const ks=(K==='all'?['scrap','vet','cscrap','brute']:[K]).filter(k=>!(T==='old'&&(k==='cscrap'||k==='brute')));const ds=await Promise.all(ks.map(k=>load(k,K==='all'&&k==='brute'?'hi':T)));
   for(const L of live)sc.remove(L.root);live.length=0;
-  ks.forEach((k,i)=>{const d=ds[i];const root=d.g.scene;root.position.set(ks.length>1?(i-1)*1.15:0,0,0);sc.add(root);
+  ks.forEach((k,i)=>{const d=ds[i];const root=d.g.scene;root.position.set(ks.length>1?(i-(ks.length-1)/2)*1.15:0,0,0);sc.add(root);
     const mx=new THREE.AnimationMixer(root);const clips={};for(const a of d.g.animations)clips[a.name]=a;live.push({k,d,root,mx,clips,act:null});});
   for(const L of live)play(L,false);info();view(VK);document.getElementById('load').style.display='none';ui();}
 function play(L,fade){const c=L.clips[mode];if(!c)return;const a=L.mx.clipAction(c);if(L.act===a)return;a.reset();if(mode==='Die'){a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true;}a.play();
   if(L.act&&fade)L.act.crossFadeTo(a,.2,false);else if(L.act)L.act.stop();L.act=a;}
 function ui(){for(const [k,v] of [['k',K],['t',T],['m',mode]])document.querySelectorAll('[data-'+k+']').forEach(b=>b.classList.toggle('on',b.dataset[k]===v));
-  document.getElementById('slow').classList.toggle('on',slow);document.querySelector('[data-t=old]').disabled=K==='cscrap';}
-function view(k){VK=k;const port=innerWidth<innerHeight,wide=live.length>1,d=(port?4.6:3.6)*(wide?1.55:1),h=1.25;
-  const P={front:[0,h,d],side:[d,h,0],back:[0,h,-d],three:[d*.7,h,d*.7],close:[d*.32,1.45,d*.32]}[k];cam.position.set(...P);ctl.target.set(0,k==='close'?1.4:1.0,0);ctl.update();}
+  document.getElementById('slow').classList.toggle('on',slow);const o=document.querySelector('[data-t=old]');if(o)o.disabled=K==='cscrap';}
+function view(k){VK=k;let H=1.75;if(live.length===1){const b=new THREE.Box3().setFromObject(live[0].root);H=b.max.y;}const port=innerWidth<innerHeight,wide=live.length>1,d=(port?4.6:3.6)*(wide?(live.length>3?2.1:1.55):1),h=1.25;
+  const P={front:[0,h,d],side:[d,h,0],back:[0,h,-d],three:[d*.7,h,d*.7],close:[d*.3,H*.86,d*.3]}[k];cam.position.set(...P);ctl.target.set(0,k==='close'?H*.84:H*.57,0);ctl.update();}
 document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{K=b.dataset.k;show();});
-document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{T=b.dataset.t;show();});
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;for(const L of live)play(L,mode!=='Die');ui();});
 document.getElementById('slow').onclick=()=>{slow=!slow;ui();};
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>view(b.dataset.view));

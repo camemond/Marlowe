@@ -32,6 +32,12 @@ LOOKS = {
    hair='Hair_crop', beard='Beard_full', gaiter='#6a5a48', scale=1.0,
    top=dict(hoodie='#a8561a'),
    cols={'skin': '#b8865e', 'hair': '#3a2e22', 'beard': '#3a2e22', 'brow': '#3a2e22', 'shoe': '#2a221a', 'sole': '#16120e', 'laces': '#2a221a'}),
+  # the camp brute ("Scrapper in a gas mask"): dark red coveralls (the zip work jacket over double-knee work pants, both in the
+  # coverall red), black gloves and boots, a black gas mask with grey lenses and a filter canister, a red crowbar; 1.3 times as big
+ 'brute': dict(name='Scrapper in a gas mask', fit='Fit_collared', pants=('double-knee pants', 'Pants_dk', 'preview/mdk.png', '#6a2420', True),
+   hair='Hair_buzz', gloves='#262626', scale=1.3, mask=True,
+   top=dict(canvas='#6a2420', collar='#561c18', zip_tape='#4a1814', zip_metal='#5a5c5e'),
+   cols={'skin': '#a8764e', 'hair': '#1a1a1c', 'brow': '#1a1a1c', 'shoe': '#151515', 'sole': '#0c0c0c', 'laces': '#151515'}),
 }
 L = LOOKS[KEY]
 bpy.ops.wm.open_mainfile(filepath=MD + '/Marlowe player rigged.blend'); sc = bpy.context.scene
@@ -55,6 +61,8 @@ pants = bring(MD + '/Marlowe player %s.blend' % L['pants'][0], [L['pants'][1]])[
 extra = []
 if L.get('gloves'): extra += bring(MD + '/Marlowe player marksman gloves.blend', ['Gloves_marksman'])
 if L.get('gaiter'): extra += bring(MD + '/Marlowe player neck gaiter.blend', ['Neck_gaiter'])
+if L.get('mask'):   # gas mask and crowbar from their own builds (env GMASK, CROW: blend files)
+    gm = bring(os.environ['GMASK'], ['Gas_mask'])[0]; cb = bring(os.environ['CROW'], ['Crowbar'])[0]
 def tris(o): return sum(len(p.vertices) - 2 for p in o.data.polygons)
 def bake_key(o, k):
     """make shape key k the mesh and drop every key"""
@@ -88,6 +96,15 @@ dead = [f for f in bm.faces if all(v.index in cov for v in f.verts)]
 bmesh.ops.delete(bm, geom=dead, context='FACES'); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
 bm.to_mesh(head.data); bm.free()
 print('BODY cut', len(dead), 'covered faces; cuffs at |x|', round(CUFFX, 3))
+if L.get('mask'):
+    bpy.data.objects.remove(face); face = None
+    MB = BVHTree.FromPolygons([v.co.copy() for v in gm.data.vertices], [tuple(p.vertices) for p in gm.data.polygons])
+    CC = V((0, .005, 1.62)); bm = bmesh.new(); bm.from_mesh(head.data)
+    cov = {v.index for v in bm.verts if v.co.z > 1.50 and v.co.y < .02 and MB.ray_cast(CC, (v.co - CC).normalized(), (v.co - CC).length + .05)[0] is not None
+           and (MB.ray_cast(CC, (v.co - CC).normalized(), 1.0)[3] or 0) >= (v.co - CC).length - .0005}
+    dead = [f for f in bm.faces if all(v.index in cov for v in f.verts)]
+    bmesh.ops.delete(bm, geom=dead, context='FACES'); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    bm.to_mesh(head.data); bm.free(); print('UNDER MASK cut', len(dead), 'head faces')
 # textures: tinted copies (sRGB multiply, as the page tints the player's) or new ones
 from PIL import Image
 def tinted(src, hexc, out, grey=False):
@@ -122,19 +139,19 @@ def own(o):
             elif base == 'eye': pass
             elif base in c: bs.inputs['Base Color'].default_value = lin(c[base])
         o.data.materials[i] = done[m.name]
-for o in [head, face, *hair, rig.children[0] if False else None]:
+for o in [head, face, *hair]:
     if o: own(o)
 for o in sc.objects:
     if o.type == 'MESH' and o.name in ('Hands', 'Shoes'): own(o)
 # pants
 pm = pants.data.materials[0]; pm2 = pm.copy(); pm2.name = KEY + '_' + pm.name; pants.data.materials[0] = pm2
-setimg(pm2, tinted(MD + '/' + L['pants'][2], L['pants'][3], WD + '/%s_pants.png' % KEY))
+setimg(pm2, tinted(MD + '/' + L['pants'][2], L['pants'][3], WD + '/%s_pants.png' % KEY, grey=len(L['pants']) > 4 and L['pants'][4]))
 pants.name = 'Bottom_' + KEY
 # top
 T = L['top']; me = top.data
 if 'canvas' in T:
-    PO = WD + '/vet_canvas.png'; os.system('python3 -I "%s" "%s" "%s"' % (REPO + '/blender/marksman/cjacket/tex_pocket.py', PO, T['canvas']))
-    ZP = WD + '/vet_zip.png'; os.system('python3 -I "%s" "%s" "%s"' % (REPO + '/blender/marksman/cjacket/tex_zip.py', ZP, T['zip_tape']))
+    PO = WD + '/%s_canvas.png' % KEY; os.system('python3 -I "%s" "%s" "%s"' % (REPO + '/blender/marksman/cjacket/tex_pocket.py', PO, T['canvas']))
+    ZP = WD + '/%s_zip.png' % KEY; os.system('python3 -I "%s" "%s" "%s"' % (REPO + '/blender/marksman/cjacket/tex_zip.py', ZP, T['zip_tape']))
     # the zip's silver teeth read as a bright stripe on a dark jacket: dull them to gunmetal
     zi = Image.open(ZP).convert('RGB'); px = zi.load(); mc = srgb(T['zip_metal'])
     for y in range(zi.size[1]):

@@ -1,6 +1,6 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Marlowe yard boss and scrappers</title>
-<meta name="description" content="A 3D viewer for three low-poly game enemies redesigned on new base clothing: a yard boss in a dark olive canvas work jacket, a rail yard scrapper in an orange hi-vis hoodie, and a camp scrapper in a faded hoodie with a rag wrap. Switch between three triangle budgets or the old models, see them side by side, and play idle, walk, attack, hit and death animations.">
+<meta name="description" content="A 3D viewer for four low-poly game enemies redesigned on new base clothing: a yard boss in a dark olive canvas work jacket, a rail yard scrapper in an orange hi-vis hoodie, a camp scrapper in a faded hoodie with a rag wrap, and a brute in red coveralls and a gas mask with a crowbar. Switch between three triangle budgets or the old models, see them side by side, and play idle, walk, attack, hit and death animations.">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#2a2d33;font:14px/1.2 system-ui,-apple-system,sans-serif;color:#e8e4dc;touch-action:none}
 #v{position:fixed;inset:0}
@@ -13,8 +13,8 @@ button:disabled{opacity:.35}
 #info{position:fixed;top:10px;left:10px;right:10px;font-size:13px;opacity:.85;white-space:pre-line;pointer-events:none}
 </style></head><body><div id="v"></div><div id="load">Loading…</div><div id="info"></div>
 <div id="bar">
- <div class="row"><button data-k="all">All three</button><button data-k="vet">Yard boss</button><button data-k="scrap">Yard scrapper</button><button data-k="cscrap">Camp scrapper</button></div>
- <div class="row"><button data-t="790">Top ~780</button><button data-t="600">Top ~590</button><button data-t="450">Top ~440</button><button data-t="old">Old model</button></div>
+ <div class="row"><button data-k="all">All four</button><button data-k="vet">Yard boss</button><button data-k="scrap">Yard scrapper</button><button data-k="cscrap">Camp scrapper</button><button data-k="brute">Gas-mask brute</button></div>
+ <div class="row" id="vers"></div>
  <div class="row"><button data-m="Idle">Idle</button><button data-m="Walk">Walk</button><button data-m="Attack">Attack</button><button data-m="Hit">Hit</button><button data-m="Die">Die</button><button id="slow">Slow</button></div>
  <div class="row"><button data-view="front">Front</button><button data-view="three">¾</button><button data-view="side">Side</button><button data-view="back">Back</button><button data-view="close">Close</button></div>
 </div>
