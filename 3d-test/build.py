@@ -13,8 +13,9 @@ root = os.path.dirname(here)
 t = open(os.path.join(here, 'template.html')).read()
 m = json.load(open(os.path.join(here, 'map.json')))
 g = base64.b64encode(open(os.path.join(here, 'player.glb'), 'rb').read()).decode()
-# the six town enemies (12 Dec 2026): blender/npcs/ -> 3d-test/enemies/npc_*.glb
-eg = {k: base64.b64encode(open(os.path.join(here, 'enemies', 'npc_%s.glb' % k), 'rb').read()).decode() for k in ('rat', 'srat', 'coon', 'punk', 'scrap', 'vet')}
+# the six town enemies (12 Dec 2026): blender/npcs/ -> 3d-test/enemies/npc_*.glb; yard boss, yard scrapper and the camp
+# scrappers (cscrap) rebuilt on the new bases 15 Dec 2026 by blender/npcs/v2/
+eg = {k: base64.b64encode(open(os.path.join(here, 'enemies', 'npc_%s.glb' % k), 'rb').read()).decode() for k in ('rat', 'srat', 'coon', 'punk', 'scrap', 'vet', 'cscrap')}
 page = t.replace('__MAP__', json.dumps(m, separators=(',', ':'))).replace('__GLB__', g).replace('__ENEMY_GLB__', json.dumps(eg))
 open(os.path.join(here, 'kwik3d.html'), 'w').write(page)
 b64 = base64.b64encode(page.encode()).decode()

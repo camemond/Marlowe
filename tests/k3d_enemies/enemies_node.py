@@ -20,11 +20,17 @@ const S=1.15,F2=68*.043;const CAL=null,TOWER=null,CAL2=null;
 """ + cut('const rnd=', '\n') + "\n" + cut('const GRASS=0', 'const WALKINS') + cut('const BLK=new', '/* links between floors') + """
 const LINKS=[],STAIRH={};
 """ + cut('const posH=', '/* ------------------------------------------------------------------ renderer') + """
-function b64buf(b){const u=Buffer.from(b,'base64');return u.buffer.slice(u.byteOffset,u.byteOffset+u.byteLength);}
+/* node has no image decoding: drop textures from each glb's JSON (the 15 Dec yard boss / scrappers carry textures) */
+function b64buf(b){let u=Buffer.from(b,'base64');const jl=u.readUInt32LE(12),J=JSON.parse(u.slice(20,20+jl).toString());
+  if(J.textures){delete J.textures;delete J.images;delete J.samplers;for(const m of J.materials||[]){const p=m.pbrMetallicRoughness||{};delete p.baseColorTexture;delete m.normalTexture;delete m.emissiveTexture;}
+    let js=Buffer.from(JSON.stringify(J));const pad=(4-js.length%4)%4;js=Buffer.concat([js,Buffer.alloc(pad,32)]);const bin=u.slice(20+jl);
+    const h=Buffer.alloc(20);h.writeUInt32LE(0x46546C67,0);h.writeUInt32LE(2,4);h.writeUInt32LE(20+js.length+bin.length,8);h.writeUInt32LE(js.length,12);h.writeUInt32LE(0x4E4F534A,16);u=Buffer.concat([h,js,bin]);}
+  return u.buffer.slice(u.byteOffset,u.byteOffset+u.byteLength);}
 const scene={add(){}},PICK=[];const model={position:new THREE.Vector3(37*S,0,29*S)};
 """ + cut('/* ------------------------------------------------------------------ enemies', 'window.__k3d=') + """
 const fails=[];const check=(n,ok,i='')=>{console.log((ok?'PASS ':'FAIL ')+n+(i!==''?' '+JSON.stringify(i):''));if(!ok)fails.push(n);};
-await new Promise(r=>setTimeout(r,300));
+await new Promise(r=>setTimeout(r,1500));
+check('camp scrapper model loads (fights only, no wander spawn)',!!ENEMY_GLB.cscrap&&!ENEMIES.some(e=>e&&e.t==='cscrap'));
 check('all 16 enemies spawned',ENEMIES.filter(Boolean).length===16,ENEMIES.filter(Boolean).length);
 check('every enemy has Idle/Walk/Attack/Hit/Die',ENEMIES.every(e=>['Idle','Walk','Attack','Hit','Die'].every(n=>e.A[n])));
 check('every spawn tile is open',ENEMIES.every(e=>!isBlk(e.sx,e.sy)),ENEMIES.filter(e=>isBlk(e.sx,e.sy)).map(e=>[e.t,e.sx,e.sy]));
