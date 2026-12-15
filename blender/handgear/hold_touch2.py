@@ -1,6 +1,10 @@
 """Round 6 (14 Dec 2026, Cam: "slingshot move up 3 inches and move inch closer to hand, wrist rocket needs to shift 1 inch closer to
 the palm and its arm brace is clipping into the sleeve"; round 7: "rotate slingshot to the right from the players pov 7 degrees",
-"wrist rocket is now not on the players arm at all").
+"wrist rocket is now not on the players arm at all"; round 8: "flip the welding torch 180 degrees", "wrist rocket bring the horseshoe
+portion of the arm brace 1 inch closer to the players arm", "rotate slingshot 4 degrees in the same direction" (SLTIP 11)).
+Torch: turned 180 degrees round the palm's normal (made square to the torch) through the point of its length nearest the middle of the hand (ends swap, it stays
+against the palm). Rocket cuff: after resting it on the sleeve, the turn/tilt is changed (smallest change) until the cuff's middle is
+CUFFIN nearer the forearm's line.
 Slingshot: 3 in straight up (world), then 1 in toward the hand (square to its handle), then tipped SLTIP degrees to the player's right\n(round world Y, the front-back line) about the point of it nearest the hand.
 Wrist-rocket: 1 in toward the middle of the palm (square to its handle), then turned round its own handle (smallest turn either way,
 1 degree steps) to where its cuff rests on the sleeve: no brace/cuff point inside the sleeve and the cuff within REST of it.
@@ -45,7 +49,7 @@ best = min(((p, hb.find_nearest(p)) for p in pts), key=lambda t: t[1][3]); p0, (
 ax = (G.to_3x3() @ Vector((0, 0, 1))).normalized()
 d = loc - p0; d -= ax * d.dot(ax); d.normalize()
 NEW['slingshot'] = Matrix.Translation(d * IN) @ M
-TIP = math.radians(-float(os.environ.get('SLTIP', 7)))  # minus: the top goes toward world -X, the player's right
+TIP = math.radians(-float(os.environ.get('SLTIP', 11)))  # minus: the top goes toward world -X, the player's right
 fy = P.inverted().to_3x3() @ Vector((0, 1, 0)); piv = loc
 NEW['slingshot'] = Matrix.Translation(piv) @ Matrix.Rotation(TIP, 4, fy.normalized()) @ Matrix.Translation(-piv) @ NEW['slingshot']
 g1 = min(hb.find_nearest(p + d * IN)[3] for p in pts)
@@ -102,8 +106,38 @@ for tot, al, be in sorted(cand):
     ins, cd, R = fit2(math.radians(al), math.radians(be))
     if ins == 0 and cd <= REST: best = (al, be, cd, R); break
 print('rocket 1 in toward the palm', [round(x, 2) for x in d])
-if best: print('brace along the forearm, then turned %d deg round the handle and the handle tilted %d deg: cuff %.1f mm off the sleeve, nothing inside it' % (best[0], best[1], best[2] * 1000)); NEW['rocket'] = T @ best[3]
+CUFFIN = float(os.environ.get('CUFFIN', .0254))
+fh = Pi @ (RIG.matrix_world @ fb.head); ft = Pi @ (RIG.matrix_world @ fb.tail); u = (fh - ft).normalized()
+def cdist(R):
+    cc = T @ R @ G @ Vector((0, .17, -.0025)); w = cc - ft; return (w - u * w.dot(u)).length
+if best and CUFFIN > 0:
+    al0, be0 = best[0], best[1]; d0 = cdist(best[3]); want = d0 - CUFFIN; opt = None
+    for dal in range(-40, 41):
+        for dbe in range(-40, 41):
+            al, be = al0 + dal * .5, be0 + dbe * .5
+            R = (Matrix.Translation(hcen) @ Matrix.Rotation(math.radians(be), 4, kax) @ Matrix.Rotation(a0 + math.radians(al), 4, hax) @ Matrix.Translation(-hcen))
+            if abs(cdist(R) - want) < .001:
+                c = abs(dal) + abs(dbe)
+                if opt is None or c < opt[0]: opt = (c, al, be, R)
+    if opt:
+        ins, cd, _ = fit2(math.radians(opt[1]), math.radians(opt[2]))
+        print('cuff middle %.0f mm from the forearm line, moved to %.0f: turn %.1f, tilt %.1f deg (%d brace points now inside the sleeve)' % (d0 * 1000, cdist(opt[3]) * 1000, opt[1], opt[2], ins))
+        best = (opt[1], opt[2], cd, opt[3])
+if best: print('brace along the forearm, then turned %d deg round the handle and the handle tilted %d deg: cuff %.1f mm off the sleeve' % (best[0], best[1], best[2] * 1000)); NEW['rocket'] = T @ best[3]
 else: print('none found'); NEW['rocket'] = T
+b, G, lv, mi, pf = IT['torch']; P, ((hv, hf),) = setup('torch', [H])
+pts = [G @ v for v in lv]; hc = sum((v for v in hv if .0 < v.y < .08), Vector()) / len([v for v in hv if .0 < v.y < .08])
+c = sum(pts, Vector()) / len(pts); C = Matrix(((0,) * 3,) * 3)
+for p_ in pts:
+    q_ = p_ - c
+    for i in range(3):
+        for j in range(3): C[i][j] += q_[i] * q_[j]
+tax = Vector((1, .3, .2))
+for _ in range(60): tax = (C @ tax).normalized()
+piv = c + tax * (hc - c).dot(tax)
+zz = Vector((0, 0, 1)); fa = (zz - tax * zz.dot(tax)).normalized()  # palm normal, square to the torch, so it stays on its own line
+NEW['torch'] = Matrix.Translation(piv) @ Matrix.Rotation(math.pi, 4, fa) @ Matrix.Translation(-piv)
+print('torch turned 180 round the palm normal through', [round(x, 3) for x in piv])
 bpy.ops.wm.open_mainfile(filepath=HB)
 def get(o): g = list(o['grip']); return Matrix([g[0:4], g[4:8], g[8:12], g[12:16]])
 for o in bpy.data.objects:
