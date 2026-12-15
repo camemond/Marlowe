@@ -1,7 +1,7 @@
 """Round 6 (14 Dec 2026, Cam: "slingshot move up 3 inches and move inch closer to hand, wrist rocket needs to shift 1 inch closer to
 the palm and its arm brace is clipping into the sleeve"; round 7: "rotate slingshot to the right from the players pov 7 degrees",
 "wrist rocket is now not on the players arm at all"; round 8: "flip the welding torch 180 degrees", "wrist rocket bring the horseshoe
-portion of the arm brace 1 inch closer to the players arm", "rotate slingshot 4 degrees in the same direction" (SLTIP 11)).
+portion of the arm brace 1 inch closer to the players arm", "rotate slingshot 4 degrees in the same direction" (SLTIP 11); round 9: "rotate the welder another 45 degrees in the same\ndirection, then move it forward away from the player 4 inches" (TORCHROT 225, TORCHFWD 4 in, world forward)).
 Torch: turned 180 degrees round the palm's normal (made square to the torch) through the point of its length nearest the middle of the hand (ends swap, it stays
 against the palm). Rocket cuff: after resting it on the sleeve, the turn/tilt is changed (smallest change) until the cuff's middle is
 CUFFIN nearer the forearm's line.
@@ -136,7 +136,9 @@ tax = Vector((1, .3, .2))
 for _ in range(60): tax = (C @ tax).normalized()
 piv = c + tax * (hc - c).dot(tax)
 zz = Vector((0, 0, 1)); fa = (zz - tax * zz.dot(tax)).normalized()  # palm normal, square to the torch, so it stays on its own line
-NEW['torch'] = Matrix.Translation(piv) @ Matrix.Rotation(math.pi, 4, fa) @ Matrix.Translation(-piv)
+TROT = math.radians(float(os.environ.get('TORCHROT', 225))); TFWD = float(os.environ.get('TORCHFWD', 4)) * IN
+fwd = P.inverted().to_3x3() @ Vector((0, -1, 0))  # world -Y: the way he faces
+NEW['torch'] = Matrix.Translation(fwd * TFWD) @ Matrix.Translation(piv) @ Matrix.Rotation(TROT, 4, fa) @ Matrix.Translation(-piv)
 print('torch turned 180 round the palm normal through', [round(x, 3) for x in piv])
 bpy.ops.wm.open_mainfile(filepath=HB)
 def get(o): g = list(o['grip']); return Matrix([g[0:4], g[4:8], g[8:12], g[12:16]])
