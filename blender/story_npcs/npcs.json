@@ -29,12 +29,13 @@
   "legC": "#3a3a44",
   "hair": "",
   "hairC": "#3a2a20",
-  "beard": "",
+  "beard": "mustache",
   "skin": "#c89a72",
   "shoe": "#1a1a1a",
   "gaps": [
    "gold chain"
-  ]
+  ],
+  "beardC": "#3a2a20"
  },
  "dale": {
   "name": "Dale",
