@@ -30,6 +30,7 @@ def collar(t):
     s, k = math.sin(t), math.cos(t)
     return V((SX * s, ANK.y - SY * k))
 ZW, ZC = .03, .165
+RC = float(os.environ.get('RC', '.035'))
 VAMP = .078   # height of the flat top over the foot (Cam, 15 Dec: "The top should stay flat until it hits the front of the ankle")
 def ring_pt(t, r):  # point on the upper at angle t, ring r (0 welt .. 5 collar)
     A = foot_outline(t); B = collar(t); k = math.cos(t)
@@ -39,7 +40,10 @@ def ring_pt(t, r):  # point on the upper at angle t, ring r (0 welt .. 5 collar)
     if k <= 0: return side
     # front: up the toe cap, flat back over the foot to the front of the ankle, then straight up the shaft
     inw = (B - A); inw = inw.normalized() * min(.008, inw.length * .3) if inw.length > 1e-6 else V((0, 0))
-    F = [(A, ZW), (A + inw, VAMP - .006), (A.lerp(B, .5), VAMP), (B, VAMP + .004), (B, .12), (B, ZC)][r]
+    # the turn from the top of the foot up the front of the ankle is a curve of radius RC (Cam, 15 Dec: "not so much a 90 degree
+    # turn ... put a little curve on it"): ring 2 starts the curve, ring 3 is half way round it, ring 4 ends it
+    dv = (B - A); L = dv.length; dv = dv / L if L > 1e-6 else V((0, 0)); rc = min(RC, L * .45)
+    F = [(A, ZW), (A + inw, VAMP - .006), (B - dv * rc, VAMP), (B - dv * rc * (1 - .7071), VAMP + rc * (1 - .7071)), (B, VAMP + rc), (B, ZC)][r]
     front = V((F[0].x, F[0].y, F[1])); w = min(1, k * 1.6)
     return front * w + side * (1 - w)
 mat_b = bpy.data.materials.new('boot'); mat_s = bpy.data.materials.new('boot_sole')
