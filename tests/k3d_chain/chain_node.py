@@ -34,12 +34,13 @@ check('Manny: chain shows',shown('Chain_gold').length>0,shown('Chain_gold'));che
 {const dl=%s;applyLook(M,dl,{});check('Dale: visor shows (160 tris)',shown('Hat_visor').length>0&&tris('Hat_visor')===160,[shown('Hat_'),tris('Hat_visor')]);check('Dale: no other hat, no scalp patch',shown('Hat_').every(n=>n.startsWith('Hat_visor'))&&shown('Scalp_').length===0,shown('Scalp_'));
  check('Dale: graphic tee and chinos',shown('Top_tee').length>0&&shown('Bottom_chinos').length>0);}
 {const gl=%s;applyLook(M,gl,{});check('Gus: work boots show (308 tris), sneakers hidden',shown('Boots_work').length>0&&tris('Boots_work')===308&&!sneak(),[shown('Boots_'),sneak(),tris('Boots_work')]);check('Gus: puffer, cargo, snapback',shown('Top_puffer').length>0&&shown('Bottom_cargo').length>0&&shown('Hat_snap').length>0);}
+{const wl=%s;applyLook(M,wl,{});check('Walt: collared, cargo, snapback, full beard, boots',shown('Top_collared').length>0&&shown('Bottom_cargo').length>0&&shown('Hat_snap').length>0&&shown('Beard_full').length>0&&shown('Boots_work').length>0&&!sneak(),[shown('Top_'),shown('Beard_'),sneak()]);}
 {applyLook(M,{skin:'#c99a76',hair:'crop',top:'tee',legs:'jeans'},{});check('no boots in the look: sneakers, no boots',shown('Boots_').length===0&&sneak(),[shown('Boots_'),sneak()]);}
 const p={skin:'#c99a76',hair:'crop',hairC:'#3e2a1e',beard:'',top:'tee',topC:'#556040',legs:'jeans',legC:'#34425e'};
 applyLook(M,p,{});check('player: no chain',shown('Chain_gold').length===0);
 applyLook(M,{...p,chain:1},{});check('player with the 2D chain option: no chain (built for Manny only)',shown('Chain_gold').length===0);
 applyLook(M,{...manny,top:'tee'},{});check('heavy look in another shirt: no chain',shown('Chain_gold').length===0);
 console.log(fails.length?'FAILED '+fails.length:'ALL PASS');process.exit(fails.length?1:0);
-""" % (os.path.join(R, '3d-test', 'player.glb'), re.search(r"manny:\{[^\n]*?look:(\{[^}]*\})", mod).group(1), re.search(r"dale:\{[^\n]*?look:(\{[^}]*\})", mod).group(1), re.search(r"gus:\{[^\n]*?look:(\{[^}]*\})", mod).group(1))
+""" % (os.path.join(R, '3d-test', 'player.glb'), re.search(r"manny:\{[^\n]*?look:(\{[^}]*\})", mod).group(1), re.search(r"dale:\{[^\n]*?look:(\{[^}]*\})", mod).group(1), re.search(r"gus:\{[^\n]*?look:(\{[^}]*\})", mod).group(1), re.search(r"keeper:\{[^\n]*?look:(\{[^}]*\})", mod).group(1))
 f = os.path.join(TD, 'chain_test.mjs'); open(f, 'w').write(src)
 sys.exit(subprocess.call(['node', f], cwd=TD))

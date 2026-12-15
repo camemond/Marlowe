@@ -747,7 +747,7 @@ const LOOKS={
   manny:{top:'#6a2e34',top2:'#4a1e24',leg:'#3a3226',skin:'#b88a66',shoe:'#2a1e16',face:'N',look:{top:'hawaii',topC:'#2f7a8a',legs:'jeans',legC:'#3a3a44',hair:'',hairC:'#3a2a20',beard:'mustache',beardC:'#3a2a20',skin:'#c89a72',shoeC:'#1a1a1a',heavy:1,chain:1}},/* 13 Dec 2026, Cam: "Put Manny in": heavy body, Hawaiian shirt (print baked, not tinted), dark jeans, bald; 15 Dec: dark brown moustache as in 2D, gold rope chain with a coin under the shirt (Chain_gold) */
   /* storyline NPCs on the new body and clothes (13 Dec 2026, Cam approved Ray: "Put him in"): an NPC with a look wears it through applyLook like the player */
   ray:{top:'#8a7458',top2:'#c8d4dc',leg:'#5e4a38',skin:'#b88a66',shoe:'#1a1a1a',face:'S',look:{top:'denim',topC:'#8a7458',under:'#c8d4dc',legs:'chinos',legC:'#5e4a38',hair:'buzz',hairC:'#b8b6b0',beard:'mustache',beardC:'#b8b6b0',skin:'#b88a66',shoeC:'#1a1a1a',hat:'mail',hatC:'#6a5440'}},
-  keeper:{top:'#4a5038',top2:'#3a4030',leg:'#3a3226',skin:'#c99a76',shoe:'#2a1e16',face:'S',hat:'snap',hatC:'#4a4238'},
+  keeper:{top:'#4a5038',top2:'#3a4030',leg:'#3a3226',skin:'#c99a76',shoe:'#2a1e16',face:'S',hat:'snap',hatC:'#4a4238',look:{top:'collared',topC:'#4a5038',legs:'cargo',legC:'#3a3226',hair:'buzz',hairC:'#c8c4bc',beard:'full',beardC:'#c8c4bc',hat:'snap',hatC:'#4a4238',skin:'#c99a76',shoes:'boots',shoeC:'#2a1e16'}},/* 15 Dec 2026, Cam: Walt on the new clothes (olive collared shirt, cargo, white buzz + full beard, snapback, work boots) */
   sal:{top:'#4a5a6e',top2:'#2e3a48',leg:'#4a4236',skin:'#8a5a3c',shoe:'#1e1a16',face:'W'},
   ellis:{top:'#232327',top2:'#e8e4dc',leg:'#232327',skin:'#e6cdb4',shoe:'#111111',face:'W'},
 };
@@ -1026,6 +1026,8 @@ const ITEM_MESH=new Set(Object.values(EQ3D).flat());
    the blazer and field jacket aren't modelled yet, so they show the plain long sleeve (the old sweatshirt left a gap at the new neck).
    Top_collared is in the model but not in the top list yet. Top_hoodie (the old sweatshirt) stays in the model, unused. */
 const LOOKTOP={tee:'Top_tee',tank:'Top_plain',hoodie:'Top_hooded',bomber:'Top_bomber',leather:'Top_leather',track:'Top_track',flannel:'Top_flannel',varsity:'Top_varsity',puffer:'Top_puffer',denim:'Top_denim',hawaii:'Top_hawaii'},SKIN_TOP={tee:'Skin_tee',tank:'Skin_plain',hoodie:'Skin_hooded',bomber:'Skin_bomber',leather:'Skin_leather',track:'Skin_track',flannel:'Skin_flannel',varsity:'Skin_varsity',puffer:'Skin_puffer',denim:'Skin_denim',hawaii:'Skin_hawaii'},EXTRA_TOP=new Set(['tee','plain','longsleeve','collared','flannel','track','hooded','bomber','leather','varsity','puffer','denim','hawaii'].flatMap(k=>['Top_'+k,'Skin_'+k]));
+/* 15 Dec 2026: collared shirt in the top list (Walt wears it; no 2D top maps here, so the player never gets it) */
+LOOKTOP.collared='Top_collared';SKIN_TOP.collared='Skin_collared';
 let EQ=INIT.equip||{};
 /* your look from the game (11 Dec 2026): haircut, facial hair and colours. The 2D styles map to the nearest 3D cut. */
 /* the 7 approved cuts and 5 facial hair styles (12 Dec 2026); looks with no 3D cut of their own show the nearest one */

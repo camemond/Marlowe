@@ -1,17 +1,1 @@
-{
- "keeper": {
-  "top": "collared",
-  "topC": "#4a5038",
-  "legs": "cargo",
-  "legC": "#3a3226",
-  "hair": "buzz",
-  "hairC": "#c8c4bc",
-  "beard": "full",
-  "beardC": "#c8c4bc",
-  "hat": "snap",
-  "hatC": "#4a4238",
-  "skin": "#c99a76",
-  "shoes": "boots",
-  "shoeC": "#2a1e16"
- }
-}
+{}
