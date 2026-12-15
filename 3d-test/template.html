@@ -1548,7 +1548,14 @@ function heldSetup(){const all=[];model.traverse(o=>{if(o.name.startsWith('Held_
   model.updateMatrixWorld(true);HELD_WS=HELD.float&&HELD.float.parent?HELD.float.parent.getWorldScale(HELD_V).x:1;
   for(const k of ['band_slingshot','band_rocket','pouch_slingshot','pouch_rocket','float']){const o=HELD[k];if(!o)continue;scene.add(o);o.position.set(0,0,0);o.quaternion.identity();o.scale.setScalar(HELD_WS);
     if(k!=='float')o.matrixAutoUpdate=false;}
-  for(const k of ['slingshot','rocket'])if(HELD['band_'+k]){const b=HELD['band_'+k].clone();scene.add(b);HELD['band2_'+k]=b;}}
+  for(const k of ['slingshot','rocket'])if(HELD['band_'+k]){const b=HELD['band_'+k].clone();scene.add(b);HELD['band2_'+k]=b;}
+  HOOD.o=model.getObjectByName('Hood_shell');if(HOOD.o)HOOD.q0=HOOD.o.quaternion.clone();}
+/* the welding hood flips down on the nod (15 Dec 2026, Cam): Hood_shell (blender/handgear/hood_hinge.py) hangs from the
+   hood's pivot, its local X along the hinge. It sits up on top of the head (HOOD.up) through WeldStart until frame 16,
+   falls by frame 18 (the nod), and stays down through WeldLoop. Same rule as hood_angle() in hood_hinge.py. */
+const HOOD={o:null,q0:null,up:-90,drop:18,fall:2,q:new THREE.Quaternion(),x:new THREE.Vector3(1,0,0)};
+function hoodAngle(clip,f){if(clip!=='WeldStart'||f>=HOOD.drop)return 0;if(f<=HOOD.drop-HOOD.fall)return HOOD.up;
+  const t=(f-(HOOD.drop-HOOD.fall))/HOOD.fall;return HOOD.up*(1-t*t);}
 function heldFrame(){if(!model||!HELD_BONE.length)return;
   const clip0=cur?cur.getClip().name:'',f0=cur?cur.time*24+1:0,
     pw=clip0!=='Punch'?0:f0<1?0:f0<3.5?(f0-1)/2.5:f0<12?1:f0<18?1-(f0-12)/6:0,pws=pw*pw*(3-2*pw);
@@ -1563,6 +1570,7 @@ function heldFrame(){if(!model||!HELD_BONE.length)return;
   vis.torch=vis.hood=!mv&&!!doing&&doing.k==='weld';vis.spool=!mv&&SK.kind==='fishline';
   {const wh=!!vis.hood&&!!HELD.hood;if(wh!==WELDH){WELDH=wh;const e=wh?Object.assign({},EQ,{head:null}):EQ;applyEquip(model,e);applyLook(model,LOOK,e);}}
   for(const k of HELD_SET)if(HELD[k])HELD[k].visible=!!vis[k];
+  if(HOOD.o&&HOOD.q0)HOOD.o.quaternion.copy(HOOD.q0).multiply(HOOD.q.setFromAxisAngle(HOOD.x,hoodAngle(clip0,f0)*Math.PI/180));
   model.updateMatrixWorld(true);
   for(const k of ['slingshot','rocket']){const p=HELD['pouch_'+k],b1=HELD['band_'+k],b2=HELD['band2_'+k],on=fr===k;if(!p||!b1||!b2)continue;
     p.visible=b1.visible=b2.visible=on;if(!on)continue;

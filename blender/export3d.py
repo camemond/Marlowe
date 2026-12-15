@@ -241,7 +241,12 @@ for o in list(bpy.data.objects):
     if o.type == "ARMATURE" and o is not RIG:
         bpy.data.objects.remove(o)
 items += held
+# 15 Dec 2026 (Cam): the hood's shell hinges up on top of the head and drops onto the face on the nod. hood_hinge.py adds the
+# pivot parts (knobs moved off the head, struts, arms) before the hair is fitted; hood_split.py splits the shell off after it
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "handgear", "hood_hinge.py")).read())
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "handgear", "hood_fit.py")).read())  # welding hood over the hair (15 Dec 2026)
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "handgear", "hood_split.py")).read())
+items.append(bpy.data.objects["Hood_shell"])
 for o in [o for o in PARTS if o.name.startswith("Hair_") and "gone_Hat_visor" in o.keys()]:  # the visor has no crown, but its band presses long hair flat
     sp = scalp_patch(_hd, gone_points(o, "Hat_visor"), THD, "Scalp_visor_" + o.name[5:])
     if sp:

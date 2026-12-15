@@ -19,7 +19,7 @@ PH = PV.pop('_hats', {}); PS = PV.pop('_shoes', {}); PHR = PV.pop('_hairs', {}) 
 st = sys.argv[sys.argv.index('--start') + 1] if '--start' in sys.argv else ''
 npcjs = 'window.NPC_LOOKS={%s};window.NPC_PREVIEW=%s;window.NPC_NAMES=%s;window.START_NPC=%s;window.PREVIEW_HATS=%s;window.PREVIEW_SHOES=%s;window.PREVIEW_HAIRS=%s;' % (','.join('%s:%s' % kv for kv in NL.items()), json.dumps(PV), json.dumps(NAMES), json.dumps(st), json.dumps(PH), json.dumps(PS), json.dumps(PHR))
 open(os.path.join(TD, 'v3_main.js'), 'w').write(m)
-subprocess.check_call(['npx', 'esbuild', 'v3_main.js', '--bundle', '--minify', '--format=iife', '--outfile=v3_bundle.js'], cwd=TD)
+subprocess.check_call([shutil.which('npx') or 'npx', 'esbuild', 'v3_main.js', '--bundle', '--minify', '--format=iife', '--outfile=v3_bundle.js'], cwd=TD)
 h = open(os.path.join(here, 'head.html')).read(); b = open(os.path.join(TD, 'v3_bundle.js')).read()
 emb = ''
 if '--embed' in sys.argv:
