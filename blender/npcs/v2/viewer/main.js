@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 const NAMES={punk:'Street punk',vet:'Yard boss',scrap:'Rail yard scrapper',cscrap:'Camp scrapper',brute:'Scrapper in a gas mask'};
-const VERS={crew:[['790','Top ~780'],['600','Top ~590'],['450','Top ~440'],['old','Old model']],brute:[['lo','Jab (in game)'],['sw','Crowbar swing']],punk:[['hi','Hoodie 587 · hood 684'],['lo','Hoodie 439 · hood 364'],['old','Old model']]};
+const VERS={crew:[['790','Top ~780'],['600','Top ~590'],['450','Top ~440'],['old','Old model']],brute:[['lo','Jab (in game)'],['sw','Crowbar swing']],punk:[['oh','Old hood (696) · hoodie 587'],['hi','New hood 620 · hoodie 587'],['old','Old model']]};
 function vers(){const v=VERS[K]||VERS.crew;if(!v.some(x=>x[0]===T))T=v[K==='brute'?1:K==='punk'?0:1][0];
   const el=document.getElementById('vers');el.innerHTML=v.map(([t,l])=>`<button data-t="${t}">${l}</button>`).join('');
   el.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{T=b.dataset.t;show();});}
@@ -15,7 +15,7 @@ const cv=document.createElement('canvas');cv.width=cv.height=128;const g2=cv.get
 g2.strokeStyle='#57534b';g2.lineWidth=3;g2.strokeRect(1.5,1.5,125,125);for(let i=0;i<500;i++){g2.fillStyle=`rgba(0,0,0,${Math.random()*.07})`;g2.fillRect(Math.random()*128,Math.random()*128,2,2);}
 const tx=new THREE.CanvasTexture(cv);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(16,16);tx.colorSpace=THREE.SRGBColorSpace;
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(18.4,18.4),new THREE.MeshStandardMaterial({map:tx,roughness:1}));ground.rotation.x=-Math.PI/2;sc.add(ground);
-let K='punk',T='hi',mode='Idle',slow=false,VK='three';const cache={},live=[];
+let K='punk',T='oh',mode='Idle',slow=false,VK='three';const cache={},live=[];
 const file=(k,t)=>'npc_'+k+'_'+t+'.txt';
 async function load(k,t){const f=file(k,t);if(cache[f])return cache[f];
   const txt=await (await fetch(f)).text();const buf=Uint8Array.from(atob(txt.trim()),c=>c.charCodeAt(0)).buffer;

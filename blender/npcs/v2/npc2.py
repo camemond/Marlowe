@@ -202,7 +202,7 @@ top.name = 'Top_' + KEY
 if 'Hood_up' in bpy.data.objects:
     hm = bpy.data.objects['Hood_up'].data
     for i, m in enumerate(hm.materials):
-        hm.materials[i] = MM['hoodie'] if m.name.startswith('hoodie') else newmat('hood_in', shadeh(T['hoodie'], .35), .95)
+        hm.materials[i] = newmat('hood_in', shadeh(T['hoodie'], .35), .95) if 'hood_in' in m.name else MM['hoodie']
 if L.get('gloves'):
     g = bpy.data.objects['Gloves_marksman']; m = g.data.materials[0].copy(); g.data.materials[0] = m; m.name = KEY + '_gloves'
     src = [n.image for n in m.node_tree.nodes if n.type == 'TEX_IMAGE'][0]; src.filepath_raw; sp = WD + '/mglove_src.png'
