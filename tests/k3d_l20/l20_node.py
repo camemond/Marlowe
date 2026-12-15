@@ -32,7 +32,7 @@ const base={skin:'#c99a76',hair:'crop',hairC:'#3e2a1e',beard:'none',top:'tee',to
 const keysOf=nm=>{const a={};M.traverse(o=>{if(o.isMesh&&o.morphTargetDictionary&&(o.name===nm||(o.parent&&o.parent.name===nm))){const d=o.morphTargetDictionary;a[o.name]=Object.keys(d).filter(k=>o.morphTargetInfluences[d[k]]===1);}});return a;};
 const anyShown=nm=>{let n=0;M.traverse(o=>{if(o.isMesh&&(o.name===nm||(o.parent&&o.parent.name===nm))&&vis(o))n++;});return n>0;};
 const tris=nm=>{let t=0;M.traverse(o=>{if(o.isMesh&&(o.name===nm||(o.parent&&o.parent.name===nm))&&vis(o))t+=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3;});return t;};
-const TOPS={tee:'tee',tank:'plain',hoodie:'hooded',bomber:'bomber',leather:'leather',track:'track',flannel:'flannel',varsity:'varsity',puffer:'puffer',denim:'denim',plain:'longsleeve',collared:'longsleeve'};
+const TOPS={tee:'tee',tank:'plain',hoodie:'hooded',bomber:'bomber',leather:'leather',track:'track',flannel:'flannel',varsity:'varsity',puffer:'puffer',denim:'denim',plain:'longsleeve',collared:'collared'};
 const only=(kk,k)=>Object.values(kk).length>0&&Object.values(kk).every(a=>a.length===1&&a[0]==='Fit_'+k);
 for(const [t,k] of Object.entries(TOPS)){const E={body:'vest'};applyEquip(M,E);applyLook(M,{...base,top:t},E);
   check(t+': leather vest shows (324)',anyShown('Vest_leather')&&tris('Vest_leather')===324,tris('Vest_leather'));check(t+': top still shows',shown(LOOKTOP[t]||'Top_longsleeve').length>0);

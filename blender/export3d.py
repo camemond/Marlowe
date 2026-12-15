@@ -90,6 +90,22 @@ for o in list(dst.objects) + list(dst2.objects) + list(dst3.objects) + list(dst4
             o.data.materials[i] = bpy.data.materials[m.name.split(".")[0]]
     o.hide_render = False; o.hide_viewport = False; o.hide_set(False)
     PARTS.append(o)
+# long hair (15 Dec 2026, Cam picked shoulder length 274, swept back 270, ponytail 252, bun 228, dreads 604; blender/longhair/):
+# Hair_shoulder/_swept/_pony/_bun/_dreads from "Marlowe player long hair.blend", already carrying Fit_<top>, Vest, Carrier and Hat_<hat> keys
+import json as _json
+with bpy.data.libraries.load(os.path.join(M, "Marlowe player long hair.blend"), link=False) as (src, dstL):
+    dstL.objects = [n for n in src.objects if n.startswith("Hair_")]
+for o in dstL.objects:
+    bpy.context.scene.collection.objects.link(o); o.parent = RIG; o.matrix_parent_inverse.identity()
+    for md in o.modifiers:
+        if md.type == "ARMATURE": md.object = RIG
+    for i, m in enumerate(o.data.materials):
+        if m and "." in m.name and m.name.split(".")[0] in bpy.data.materials: o.data.materials[i] = bpy.data.materials[m.name.split(".")[0]]
+    PARTS.append(o)
+def gone_points(o, key):
+    """long hair keeps its own list of points pressed under the scalp by each hat (for the hair-coloured scalp patch)"""
+    if ("gone_" + key) in o.keys(): return [o.data.vertices[i].co.copy() for i in _json.loads(o["gone_" + key])]
+    return removed_points(o, key)
 # Heavy body for NPCs (13 Dec 2026, Manny): a shape key 'Heavy' with Manny's belly field (blender/story/fatten.py) on what he wears;
 # the page turns it on for an NPC look with heavy:1. Head/hands/shoes stay as they are (the torso under the shirt stays inside it).
 import math as _m
@@ -130,8 +146,8 @@ for h in list(dsth.objects) + list(dstb.objects) + list(dstk.objects) + list(dst
     PARTS.append(h)
     T = hat_bvh(h, h.name == "Hat_back", h.name in ("Hat_snap", "Hat_back", "Hat_mail"))  # the beanie and bucket hat have no bill: all of it counts
     for o in [o for o in PARTS if o.name.startswith("Hair_")]:
-        cut_key(o, T, THD, h.name)
-        sp = scalp_patch(_hd, removed_points(o, h.name), THD, "Scalp_" + h.name[4:] + "_" + o.name[5:])
+        if not (o.data.shape_keys and h.name in o.data.shape_keys.key_blocks): cut_key(o, T, THD, h.name)  # long hair has its own hat keys
+        sp = scalp_patch(_hd, gone_points(o, h.name), THD, "Scalp_" + h.name[4:] + "_" + o.name[5:])
         if sp:
             sp.parent = RIG; sp.modifiers.new("Armature", "ARMATURE").object = RIG
             if "hair" in bpy.data.materials: sp.data.materials[0] = bpy.data.materials["hair"]
@@ -217,6 +233,12 @@ for o in list(bpy.data.objects):
     if o.type == "ARMATURE" and o is not RIG:
         bpy.data.objects.remove(o)
 items += held
+for o in [o for o in PARTS if o.name.startswith("Hair_") and "gone_Hat_visor" in o.keys()]:  # the visor has no crown, but its band presses long hair flat
+    sp = scalp_patch(_hd, gone_points(o, "Hat_visor"), THD, "Scalp_visor_" + o.name[5:])
+    if sp:
+        sp.parent = RIG; sp.modifiers.new("Armature", "ARMATURE").object = RIG
+        if "hair" in bpy.data.materials: sp.data.materials[0] = bpy.data.materials["hair"]
+        PARTS.append(sp)
 BODY = [bpy.data.objects[n] for n in ("Hands", "Top_hoodie", "Shoes")]
 # the story parts: head, face, jeans, every haircut, facial hair and thrift top (the page shows the ones in your look)
 BODY += PARTS

@@ -26,7 +26,7 @@ const g=await new Promise((res,rej)=>new GLTFLoader().parse(buf.buffer.slice(buf
 const M=g.scene,fails=[];const check=(n,ok,i='')=>{console.log((ok?'PASS ':'FAIL ')+n+(i!==''?' '+JSON.stringify(i):''));if(!ok)fails.push(n);};
 const vis=o=>{for(let p=o;p;p=p.parent)if(!p.visible)return false;return true;};
 const shown=pre=>{const a=[];M.traverse(o=>{if(o.isMesh&&o.name.startsWith(pre)&&vis(o))a.push(o.name);});return a;};
-const morph=(k='Hat_snap')=>{const a={};M.traverse(o=>{if(o.isMesh&&o.name.startsWith('Hair_')&&o.morphTargetDictionary){const d=o.morphTargetDictionary;a[o.name]=[o.morphTargetInfluences[d[k]],Object.keys(d).filter(n=>n!==k).every(n=>o.morphTargetInfluences[d[n]]===0)];}});return a;};
+const morph=(k='Hat_snap')=>{const a={};M.traverse(o=>{if(o.isMesh&&o.name.startsWith('Hair_')&&o.morphTargetDictionary){const d=o.morphTargetDictionary;a[o.name]=[o.morphTargetInfluences[d[k]],Object.keys(d).filter(n=>n!==k&&!/^(Fit_|Vest$|Carrier$)/.test(n)).every(n=>o.morphTargetInfluences[d[n]]===0)];}});return a;};
 const base={skin:'#c99a76',hair:'crop',hairC:'#3e2a1e',beard:'none',top:'tee',topC:'#556040',legs:'jeans',legC:'#34425e',hat:'snap',hatC:'#2a7a7a'};
 for(const ht of ['snap','beanie','bucket','mail'])for(const hc of Object.keys(HAIR3D)){const L={...base,hair:hc,hat:ht};applyEquip(M,{});applyLook(M,L,{});
   const hn=HAIR3D[hc].slice(5),m=morph('Hat_'+ht);
@@ -44,6 +44,18 @@ for(const h of ['moto','mh_brass','mask']){const E={head:h};applyEquip(M,E);appl
  applyLook(M,{...base,hat:'bucket',hatC:'#3a4a2a'},{});let bu=null,bb=null;M.traverse(o=>{if(o.isMesh&&o.name.startsWith('Hat_bucket')){if(o.material.name==='bucket')bu='#'+o.material.color.getHexString();if(o.material.name==='bucket_band')bb='#'+o.material.color.getHexString();}});check('bucket hat takes the hat colour, band stays dark',bu==='#3a4a2a'&&bb==='#2a2a2a',[bu,bb]);}
 {applyEquip(M,{});applyLook(M,{...base,hat:'mail',hatC:'#6a5440'},{});const mc={};M.traverse(o=>{if(o.isMesh&&o.name.startsWith('Hat_mail'))mc[o.material.name]='#'+o.material.color.getHexString();});
  check('mail cap: crown takes the hat colour, patch and slide fixed',mc.mcap_crown==='#6a5440'&&mc.mcap_patch==='#e6dcc0'&&mc.mcap_slide==='#b8902e',mc);}
+/* long hair (15 Dec 2026): five cuts; each also turns on the worn top's Fit_ key, and Vest / Carrier over a vest or a plate carrier */
+const fk=(n,k)=>{let v=null;M.traverse(o=>{if(o.isMesh&&(o.name===n||o.name.startsWith(n+'_'))&&o.morphTargetDictionary&&o.morphTargetDictionary[k]!==undefined)v=o.morphTargetInfluences[o.morphTargetDictionary[k]];});return v;};
+for(const [hc,hn] of [['long','Hair_shoulder'],['swept','Hair_swept'],['pony','Hair_pony'],['bun','Hair_bun'],['dreads','Hair_dreads']]){
+  applyEquip(M,{});applyLook(M,{...base,hair:hc,hat:'none',top:'puffer'},{});
+  check(hc+': shows '+hn+' only',JSON.stringify([...new Set(shown('Hair_').map(n=>n.replace(/_[0-9]+$/,'')))])===JSON.stringify([hn]),shown('Hair_'));
+  const pf=fk(hn,'Fit_puffer');check(hc+': Fit_puffer on (or none needed)',pf===null||pf===1,pf);
+  for(const [id,key] of [['wvest','Vest'],['vest','Vest'],['pc_brass','Carrier'],['padding','Carrier']]){const E={body:id};applyEquip(M,E);applyLook(M,{...base,hair:hc,hat:'none',top:'tee'},E);
+    const v=fk(hn,key);check(hc+' + '+id+': '+key+' key on (or none needed)',v===null||v===1,v);}
+  for(const ht of ['snap','visor']){applyEquip(M,{});applyLook(M,{...base,hair:hc,hat:ht,top:'tee'},{});
+    check(hc+' + '+ht+': its hat key on',fk(hn,'Hat_'+ht)===1,fk(hn,'Hat_'+ht));
+    check(hc+' + '+ht+': its scalp patch only',shown('Scalp_').every(n=>n.startsWith('Scalp_'+ht+'_'+hn.slice(5))),shown('Scalp_'));}}
+{applyEquip(M,{head:'mask'});applyLook(M,{...base,hair:'dreads'},{head:'mask'});check('ski mask hides long hair',shown('Hair_').length===0,shown('Hair_'));}
 console.log(fails.length?'FAILED '+fails.length:'ALL PASS');process.exit(fails.length?1:0);
 """ % os.path.join(R, '3d-test', 'player.glb')
 f = os.path.join(TD, 'hats_test.mjs'); open(f, 'w').write(src)

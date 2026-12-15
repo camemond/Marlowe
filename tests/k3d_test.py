@@ -99,7 +99,7 @@ with sync_playwright() as pw:
     fr.evaluate("__dbg.walkToObj(__dbg.PICK.find(p=>p.t==='lou'))"); arrive(); time.sleep(.5); opts(); choose('A haircut.'); time.sleep(.3)
     check("a haircut opens the barber window where you stand", g.q("document.getElementById('lookw').classList.contains('open')&&shopv&&shopv.kind==='barber'&&shopv.inplace===1"))
     g.q("equip.head=null;renderGear();look.hair='long';look.beard='stubble';"); time.sleep(.9)
-    check('the 3D character changes while you choose', vis('Hair_sidepart') is True and vis('Beard_stubble') is True, (g.q("[look.hair,look.beard,equip.head&&equip.head.id,k3dLookT,k3dLookJ.slice(0,60)]"), fr.evaluate("(()=>{const v=[];window.__k3d.model.traverse(o=>{if((o.name.startsWith('Hair_')||o.name.startsWith('Beard_'))&&o.visible)v.push(o.name)});return v})()")))
+    check('the 3D character changes while you choose', vis('Hair_shoulder') is True and vis('Beard_stubble') is True, (g.q("[look.hair,look.beard,equip.head&&equip.head.id,k3dLookT,k3dLookJ.slice(0,60)]"), fr.evaluate("(()=>{const v=[];window.__k3d.model.traverse(o=>{if((o.name.startsWith('Hair_')||o.name.startsWith('Beard_'))&&o.visible)v.push(o.name)});return v})()")))
     cash0 = g.q("countItem('cash')")
     g.q("closeLook(true)"); time.sleep(.4)
     check('Done keeps the cut and Lou finishes up', g.q("!shopv&&look.hair==='long'") and 'Lou finishes up' in g.q("document.getElementById('chat').textContent"))

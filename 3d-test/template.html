@@ -1031,7 +1031,9 @@ LOOKTOP.collared='Top_collared';SKIN_TOP.collared='Skin_collared';
 let EQ=INIT.equip||{};
 /* your look from the game (11 Dec 2026): haircut, facial hair and colours. The 2D styles map to the nearest 3D cut. */
 /* the 7 approved cuts and 5 facial hair styles (12 Dec 2026); looks with no 3D cut of their own show the nearest one */
-const HAIR3D={buzz:'Hair_buzz',crop:'Hair_crop',fade:'Hair_fade',slick:'Hair_slick',spiky:'Hair_spiked',mohawk:'Hair_fade',afro:'Hair_afro',curly:'Hair_afro',dreads:'Hair_afro',cornrows:'Hair_buzz',bun:'Hair_slick',long:'Hair_sidepart'};
+const HAIR3D={buzz:'Hair_buzz',crop:'Hair_crop',fade:'Hair_fade',slick:'Hair_slick',spiky:'Hair_spiked',mohawk:'Hair_fade',afro:'Hair_afro',curly:'Hair_afro',cornrows:'Hair_buzz',
+  /* long hair (15 Dec 2026, Cam's picks): long, bun and dreads get their own cuts; swept back and ponytail are new barber styles */
+  long:'Hair_shoulder',swept:'Hair_swept',pony:'Hair_pony',bun:'Hair_bun',dreads:'Hair_dreads'};
 const BEARD3D={stubble:'Beard_stubble',mustache:'Beard_mustache',goatee:'Beard_goatee',chin:'Beard_full',full:'Beard_full',longb:'Beard_full'};
 const HIDE_HAIR=new Set(['moto','mh_tin','mh_alu','mh_steel','mh_brass','mask']),HIDE_BEARD=new Set([...HIDE_HAIR]) /* 14 Dec 2026: the new gaiter fits over every beard, so the beard stays */;
 /* thrift hats (13 Dec 2026, Cam approved the Snapback and the Beanie): your look's hat picks the mesh; hats not modelled yet show none.
