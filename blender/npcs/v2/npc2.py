@@ -32,6 +32,11 @@ LOOKS = {
    hair='Hair_crop', beard='Beard_full', gaiter='#6a5a48', scale=1.0,
    top=dict(hoodie='#a8561a'),
    cols={'skin': '#b8865e', 'hair': '#3a2e22', 'beard': '#3a2e22', 'brow': '#3a2e22', 'shoe': '#2a221a', 'sole': '#16120e', 'laces': '#2a221a'}),
+  # street punk: a kid in a dirty maroon hoodie with the hood up (the hoodie's lying hood dropped, Hood_up from punk/build_hoodup.py,
+  # env HOODUP), dark jeans, off-white sneakers, buzz cut, no beard
+ 'punk': dict(name='Street punk', fit='Fit_hooded', pants=('thrift pants', 'Bottom_jeans', 'thrift_jeans.png', '#2a2a30'),
+   hair='Hair_buzz', scale=1.0, top=dict(hoodie='#7a2626'),
+   cols={'skin': '#c99a76', 'hair': '#1a1a1a', 'brow': '#1a1a1a', 'shoe': '#b8b2a6', 'sole': '#3a3632', 'laces': '#8a847a'}),
   # the camp brute ("Scrapper in a gas mask"): dark red coveralls (the zip work jacket over double-knee work pants, both in the
   # coverall red), black gloves and boots, a black gas mask with grey lenses and a filter canister, a red crowbar; 1.3 times as big
  'brute': dict(name='Scrapper in a gas mask', fit='Fit_collared', pants=('double-knee pants', 'Pants_dk', 'preview/mdk.png', '#6a2420', True),
@@ -62,6 +67,7 @@ pants = bring(PANTSB, [os.environ.get('PANTSO', 'Pants_padded')])[0] if PANTSB e
 extra = []
 if L.get('gloves'): extra += bring(MD + '/Marlowe player marksman gloves.blend', ['Gloves_marksman'])
 if L.get('gaiter'): extra += bring(MD + '/Marlowe player neck gaiter.blend', ['Neck_gaiter'])
+if os.environ.get('HOODUP'): extra += bring(os.environ['HOODUP'], ['Hood_up'])
 if L.get('mask'):   # gas mask and crowbar from their own builds (env GMASK, CROW: blend files)
     gm = bring(os.environ['GMASK'], ['Gas_mask'])[0]; cb = bring(os.environ['CROW'], ['Crowbar'])[0]
 def tris(o): return sum(len(p.vertices) - 2 for p in o.data.polygons)
@@ -193,6 +199,10 @@ else:
     MM = {'hoodie': mH, 'hoodie_rib': newmat('hoodie_rib', rib, .9)}
     for i, m in enumerate(me.materials): me.materials[i] = MM[m.name.split('.')[0]]
 top.name = 'Top_' + KEY
+if 'Hood_up' in bpy.data.objects:
+    hm = bpy.data.objects['Hood_up'].data
+    for i, m in enumerate(hm.materials):
+        hm.materials[i] = MM['hoodie'] if m.name.startswith('hoodie') else newmat('hood_in', shadeh(T['hoodie'], .35), .95)
 if L.get('gloves'):
     g = bpy.data.objects['Gloves_marksman']; m = g.data.materials[0].copy(); g.data.materials[0] = m; m.name = KEY + '_gloves'
     src = [n.image for n in m.node_tree.nodes if n.type == 'TEX_IMAGE'][0]; src.filepath_raw; sp = WD + '/mglove_src.png'

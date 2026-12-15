@@ -8,5 +8,5 @@ open(os.path.join(O, 'index.html'), 'w').write(open(os.path.join(here, 'head.htm
 for g in [G] + MORE:
     for f in os.listdir(g):
         if f.endswith('.glb'): open(os.path.join(O, f[:-4] + '.txt'), 'w').write(base64.b64encode(open(os.path.join(g, f), 'rb').read()).decode())
-for k in ('vet', 'scrap'): open(os.path.join(O, 'npc_%s_old.txt' % k), 'w').write(base64.b64encode(open(os.path.join(OLD, 'npc_%s.glb' % k), 'rb').read()).decode())
+for k in ('vet', 'scrap', 'punk'): open(os.path.join(O, 'npc_%s_old.txt' % k), 'w').write(base64.b64encode(open(os.path.join(OLD, 'npc_%s.glb' % k), 'rb').read()).decode())
 print('ok', sorted(os.listdir(O)))

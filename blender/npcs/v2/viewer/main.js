@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
-const NAMES={vet:'Yard boss',scrap:'Rail yard scrapper',cscrap:'Camp scrapper',brute:'Scrapper in a gas mask'};
-const VERS={crew:[['790','Top ~780'],['600','Top ~590'],['450','Top ~440'],['old','Old model']],brute:[['hi','Mask 752 · bar 164'],['lo','Mask 432 · bar 106']]};
-function vers(){const v=K==='brute'?VERS.brute:VERS.crew;if(!v.some(x=>x[0]===T))T=v[K==='brute'?0:1][0];
+const NAMES={punk:'Street punk',vet:'Yard boss',scrap:'Rail yard scrapper',cscrap:'Camp scrapper',brute:'Scrapper in a gas mask'};
+const VERS={crew:[['790','Top ~780'],['600','Top ~590'],['450','Top ~440'],['old','Old model']],brute:[['lo','Jab (in game)'],['sw','Crowbar swing']],punk:[['hi','Hoodie 587 · hood 684'],['lo','Hoodie 439 · hood 364'],['old','Old model']]};
+function vers(){const v=VERS[K]||VERS.crew;if(!v.some(x=>x[0]===T))T=v[K==='brute'?1:K==='punk'?0:1][0];
   const el=document.getElementById('vers');el.innerHTML=v.map(([t,l])=>`<button data-t="${t}">${l}</button>`).join('');
   el.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{T=b.dataset.t;show();});}
 const r=new THREE.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.outputColorSpace=THREE.SRGBColorSpace;
@@ -15,7 +15,7 @@ const cv=document.createElement('canvas');cv.width=cv.height=128;const g2=cv.get
 g2.strokeStyle='#57534b';g2.lineWidth=3;g2.strokeRect(1.5,1.5,125,125);for(let i=0;i<500;i++){g2.fillStyle=`rgba(0,0,0,${Math.random()*.07})`;g2.fillRect(Math.random()*128,Math.random()*128,2,2);}
 const tx=new THREE.CanvasTexture(cv);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(16,16);tx.colorSpace=THREE.SRGBColorSpace;
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(18.4,18.4),new THREE.MeshStandardMaterial({map:tx,roughness:1}));ground.rotation.x=-Math.PI/2;sc.add(ground);
-let K='brute',T='hi',mode='Idle',slow=false,VK='three';const cache={},live=[];
+let K='punk',T='hi',mode='Idle',slow=false,VK='three';const cache={},live=[];
 const file=(k,t)=>'npc_'+k+'_'+t+'.txt';
 async function load(k,t){const f=file(k,t);if(cache[f])return cache[f];
   const txt=await (await fetch(f)).text();const buf=Uint8Array.from(atob(txt.trim()),c=>c.charCodeAt(0)).buffer;
@@ -23,11 +23,11 @@ async function load(k,t){const f=file(k,t);if(cache[f])return cache[f];
   g.scene.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.metalness=0;o.frustumCulled=false;
     const n=o.parent&&o.parent.type==='Group'&&o.parent.name?o.parent.name:o.name;const c=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3;tris[n]=(tris[n]||0)+c;tot+=c;}});
   return cache[f]={g,tris,tot};}
-function info(){const lines=[];for(const L of live){const tr=L.d.tris;const pick=Object.entries(tr).filter(([n])=>/^(Top_|Bottom_|Neck_|Gloves_|Hands|Shoes|Head|Gas_mask|Crowbar)/.test(n)).map(([n,c])=>n.replace(/^(Top|Bottom)_.*/,'$1')+' '+c);
+function info(){const lines=[];for(const L of live){const tr=L.d.tris;const pick=Object.entries(tr).filter(([n])=>/^(Top_|Bottom_|Neck_|Gloves_|Hands|Shoes|Head|Gas_mask|Crowbar|Hood_up)/.test(n)).map(([n,c])=>n.replace(/^(Top|Bottom)_.*/,'$1')+' '+c);
   lines.push(NAMES[L.k]+(T==='old'?' (old)':'')+': '+pick.join(' · '));}
   document.getElementById('info').textContent=lines.join('\n');}
 async function show(){vers();document.getElementById('load').style.display='block';
-  if(T==='old'&&K==='cscrap')T='790';const ks=(K==='all'?['scrap','vet','cscrap','brute']:[K]).filter(k=>!(T==='old'&&(k==='cscrap'||k==='brute')));const ds=await Promise.all(ks.map(k=>load(k,K==='all'&&k==='brute'?'hi':T)));
+  if(T==='old'&&K==='cscrap')T='790';const ks=(K==='all'?['scrap','vet','cscrap','brute']:[K]).filter(k=>!(T==='old'&&(k==='cscrap'||k==='brute')));const ds=await Promise.all(ks.map(k=>load(k,K==='all'&&k==='brute'?'sw':T)));
   for(const L of live)sc.remove(L.root);live.length=0;
   ks.forEach((k,i)=>{const d=ds[i];const root=d.g.scene;root.position.set(ks.length>1?(i-(ks.length-1)/2)*1.15:0,0,0);sc.add(root);
     const mx=new THREE.AnimationMixer(root);const clips={};for(const a of d.g.animations)clips[a.name]=a;live.push({k,d,root,mx,clips,act:null});});

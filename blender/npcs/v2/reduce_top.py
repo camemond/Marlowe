@@ -28,12 +28,29 @@ if DROP:
     bm = bmesh.new(); bm.from_mesh(me); MN = [m.name if m else '' for m in me.materials]
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if MN[f.material_index] in DROP], context='FACES')
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS'); bm.to_mesh(me); bm.free()
+def nohood(me):
+    bmh = bmesh.new(); bmh.from_mesh(me); seen = set(); kill = []
+    for f in bmh.faces:
+        if f.index in seen: continue
+        st = [f]; comp = []; seen.add(f.index)
+        while st:
+            g = st.pop(); comp.append(g)
+            for e in g.edges:
+                for h in e.link_faces:
+                    if h.index not in seen: seen.add(h.index); st.append(h)
+        if len(comp) > SMALL and min(v.co.z for g in comp for v in g.verts) > 1.25: kill += comp
+    bmesh.ops.delete(bmh, geom=kill, context='FACES'); bmesh.ops.delete(bmh, geom=[v for v in bmh.verts if not v.link_faces], context='VERTS')
+    bmh.to_mesh(me); bmh.free()
+if os.environ.get('NOHOOD'): nohood(me)   # drop the lying-down hood from the source too, so the set-back follows the shirt, not the hood
 bm0 = bmesh.new(); bm0.from_mesh(me); bm0.verts.ensure_lookup_table(); BV = BVHTree.FromBMesh(bm0)
 def tris(o): return sum(len(p.vertices) - 2 for p in o.data.polygons)
 T0 = tris(ob)
 bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.separate(type='LOOSE'); bpy.ops.object.mode_set(mode='OBJECT')
 parts = [o for o in sc.objects if o.type == 'MESH']
+if os.environ.get('NOHOOD'):   # hood up (street punk): drop the hood lying on the back (big loose parts wholly above z 1.25)
+    for o in list(parts):
+        if tris(o) > SMALL and min(v.co.z for v in o.data.vertices) > 1.25: parts.remove(o); bpy.data.objects.remove(o)
 big = [o for o in parts if tris(o) > SMALL]; small = [o for o in parts if tris(o) <= SMALL]
 HOODW = float(os.environ.get('HOODW', 1))  # weight of parts lying wholly above z 1.25 (a hood lying down) in the share of the budget
 def wt(o): return tris(o) * (HOODW if min(v.co.z for v in o.data.vertices) > 1.25 else 1)
@@ -60,6 +77,7 @@ ob.name = NEW; ob.data.name = NEW; me = ob.data
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.quads_convert_to_tris(); bpy.ops.object.mode_set(mode='OBJECT')
 # weights back from the source
 src = grab(); src.name = '_src'
+if os.environ.get('NOHOOD'): nohood(src.data)
 for m in list(src.modifiers): src.modifiers.remove(m)
 for g in list(ob.vertex_groups): ob.vertex_groups.remove(g)
 for g in src.vertex_groups: ob.vertex_groups.new(name=g.name)

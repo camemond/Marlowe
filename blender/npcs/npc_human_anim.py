@@ -6,11 +6,20 @@ from mathutils import Quaternion as Q,Vector as V
 A=sys.argv[1:];NB,AB,OUTG=A[0],A[1],A[2];TEST=A[3] if len(A)>3 else None
 bpy.ops.wm.open_mainfile(filepath=NB);sc=bpy.context.scene;sc.render.fps=24
 rig=bpy.data.objects['Marlowe_rig']
-with bpy.data.libraries.load(AB) as (src,dst):dst.actions=['Punch','Die']
-P=bpy.data.actions['Punch'];P.name='Attack';DIE=bpy.data.actions['Die']
+import os
+# env ATK: the player's clip used as the Attack (default Punch; the brute swings his crowbar: Swing). env HOLD: a Hold_ clip whose
+# right arm the NPC keeps in Idle, Walk and Hit (the brute carries the crowbar like the player carries the bat: Hold_bat).
+ATK=os.environ.get('ATK','Punch');HOLD=os.environ.get('HOLD')
+with bpy.data.libraries.load(AB) as (src,dst):dst.actions=[ATK,'Die']+([HOLD] if HOLD else [])
+P=bpy.data.actions[ATK];P.name='Attack';DIE=bpy.data.actions['Die']
 REL=bpy.data.actions['Relaxed']
 rig.animation_data.action=REL;sc.frame_set(1)
 Q0={b.name:b.rotation_quaternion.copy() for b in rig.pose.bones}
+RARM=('shoulder.R','upper_arm.R','forearm.R','hand.R')
+if HOLD:
+    rig.animation_data.action=bpy.data.actions[HOLD];sc.frame_set(1)
+    for n in RARM:Q0[n]=rig.pose.bones[n].rotation_quaternion.copy()
+    rig.animation_data.action=REL;sc.frame_set(1)
 L0={b.name:b.location.copy() for b in rig.pose.bones}
 S0={b.name:b.scale.copy() for b in rig.pose.bones}
 X,Y,Z=V((1,0,0)),V((0,1,0)),V((0,0,1))
@@ -61,6 +70,17 @@ if TEST:
     rig.animation_data.action=None
 # NLA tracks -> glb
 WALK=bpy.data.actions['Walk']
+if HOLD:   # the walk keeps the carrying right arm still
+    W0=WALK;W0.name='Walk_src';WALK=W0.copy();WALK.name='Walk'
+    bags=[cb for ly in WALK.layers for st in ly.strips for cb in st.channelbags] if not hasattr(WALK,'fcurves') else [WALK]
+    for cb in bags:
+        for fc in list(cb.fcurves):
+            if any(fc.data_path=='pose.bones["%s"].rotation_quaternion'%n for n in RARM):cb.fcurves.remove(fc)
+    rig.animation_data.action=WALK
+    for n in RARM:
+        b=rig.pose.bones[n];b.rotation_quaternion=Q0[n]
+        for fr in (int(WALK.frame_range[0]),int(WALK.frame_range[1])):b.keyframe_insert('rotation_quaternion',frame=fr)
+    rig.animation_data.action=None
 ad=rig.animation_data
 for t in list(ad.nla_tracks):ad.nla_tracks.remove(t)
 for act in(IDLE,WALK,P,HIT,DIE):

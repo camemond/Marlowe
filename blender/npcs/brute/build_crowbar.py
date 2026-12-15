@@ -19,12 +19,32 @@ proj = [(p - hd).dot(ax) for p in hp]; L = max(proj)
 fist = [p for p, s in zip(hp, proj) if .35 * L < s < .9 * L]
 FC = sum(fist, V()) / len(fist)
 print('fist centre', tuple(round(x, 3) for x in FC), 'hand length', round(L, 3))
+GRIP = os.environ.get('GRIP')   # 'bat': lie along the bat's grip (the player's Hold_bat / Swing), built straight in the rest pose
+if GRIP:
+    from mathutils import Matrix
+    import numpy as np
+    rig.animation_data.action = None; rig.data.pose_position = 'REST'; bpy.context.view_layer.update()
+    with bpy.data.libraries.load(MD + '/Marlowe held items.blend', link=False) as (a_, b_): b_.objects = ['Held_' + GRIP]
+    hb = b_.objects[0]; g = list(hb['grip']); G = Matrix([g[0:4], g[4:8], g[8:12], g[12:16]])
+    l_, r_, _ = (rig.matrix_world @ rig.data.bones['hand.R'].matrix_local).decompose()
+    W = Matrix.Translation(l_) @ r_.to_matrix().to_4x4() @ G
+    P = np.array([tuple(W @ v.co) for v in hb.data.vertices]); c = P.mean(0); _, _, vt = np.linalg.svd(P - c); a = vt[0]; t = (P - c) @ a
+    # the knob end is the thin end: radius near each end
+    def rad(q): m = np.abs(t - q) < .03; return np.linalg.norm((P[m] - c) - np.outer(t[m], a), axis=1).max()
+    if rad(t.min() + .02) > rad(t.max() - .02): a = -a; t = -t
+    hd = rig.data.bones['hand.R']; HM = (rig.matrix_world @ hd.head_local + rig.matrix_world @ hd.tail_local) / 2
+    s0 = float((np.array(HM) - c) @ a); FC = V(tuple(c + a * s0)); D = V(tuple(a))
+    side = (r_.to_matrix() @ V((0, 0, 1))); side = (side - D * side.dot(D)).normalized()
+    UP = side.cross(D).normalized()
+    Mp = Mr = Matrix.Identity(4)   # already in the rest pose
+    print('GRIP', GRIP, 'fist', tuple(round(x, 3) for x in FC), 'dir', tuple(round(x, 3) for x in D))
 # bar direction: through the fist across the hand, forward and tipped down
-side = (Mp.to_3x3() @ V((1, 0, 0))).normalized()
-D = V((0, -1, 0)); D = (D - ax * D.dot(ax)).normalized()                       # forward, square to the hand
-D = (D * math.cos(math.radians(TILT)) + ax * math.sin(math.radians(TILT))).normalized()   # tipped down, carried loosely
-UP = -ax  # the hook curls back up toward the wrist side
-UP = (UP - D * UP.dot(D)).normalized()
+if not GRIP:
+  side = (Mp.to_3x3() @ V((1, 0, 0))).normalized()
+  D = V((0, -1, 0)); D = (D - ax * D.dot(ax)).normalized()                       # forward, square to the hand
+  D = (D * math.cos(math.radians(TILT)) + ax * math.sin(math.radians(TILT))).normalized()   # tipped down, carried loosely
+  UP = -ax  # the hook curls back up toward the wrist side
+  UP = (UP - D * UP.dot(D)).normalized()
 R0 = .0105
 path = []   # (point, radius, material)
 path.append((FC - D * .115 + UP * .016, .0075, 'crow_steel'))   # flat chisel tip, bent a little
