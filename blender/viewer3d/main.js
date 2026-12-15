@@ -136,6 +136,20 @@ $('step').onclick=()=>{paused=true;$('pause').classList.add('on');t=(t+1/24)%Mat
 $('back').onclick=()=>{paused=true;$('pause').classList.add('on');t=(t-1/24+TT)%Math.max(TT,1e-3);pose();};
 $('rand').onclick=()=>{for(const k of ['top','legs','hair','beard','hat']){const L=OPT[k];S[k]=L[Math.floor(Math.random()*L.length)][0];$(k).value=S[k];}
   const pal=['#556040','#2a3a5a','#7a2a24','#3a3a40','#a88a5a','#e0ddd4','#1e1e22','#5a2a4a','#2a5a5a'];S.topC=pal[Math.floor(Math.random()*pal.length)];$('topC').value=S.topC;save();dress();};
+/* skeleton view (Cam, 14 Dec 2026): off / bones drawn over the model / bones with the model see-through. Bones are lines from each
+   joint to its children with a dot on every joint, always drawn on top; the armpit helper bones (pitL / pitR) show in orange. */
+const SKEL={mode:0,helper:null,dots:null,bones:[],mats:new Map()};
+function skelBuild(){const h=new THREE.SkeletonHelper(model);h.material=new THREE.LineBasicMaterial({color:'#ffd24a',depthTest:false,depthWrite:false,transparent:true,toneMapped:false});h.renderOrder=998;h.frustumCulled=false;scene.add(h);SKEL.helper=h;
+  model.traverse(o=>{if(o.isBone)SKEL.bones.push(o);});const g=new THREE.BufferGeometry(),n=SKEL.bones.length,col=new Float32Array(n*3);
+  SKEL.bones.forEach((b,i)=>{const c=new THREE.Color(/^pit/.test(b.name)?'#ff7a2a':'#ffffff');col.set([c.r,c.g,c.b],i*3);});
+  g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('color',new THREE.BufferAttribute(col,3));
+  SKEL.dots=new THREE.Points(g,new THREE.PointsMaterial({size:7,sizeAttenuation:false,vertexColors:true,depthTest:false,depthWrite:false,transparent:true,toneMapped:false}));SKEL.dots.renderOrder=999;SKEL.dots.frustumCulled=false;scene.add(SKEL.dots);}
+function skelSet(m){SKEL.mode=m;if(!SKEL.helper)skelBuild();SKEL.helper.visible=SKEL.dots.visible=m>0;
+  model.traverse(o=>{if(!o.isMesh)return;for(const mt of [].concat(o.material)){if(!SKEL.mats.has(mt))SKEL.mats.set(mt,[mt.transparent,mt.opacity,mt.depthWrite]);const [t,op,dw]=SKEL.mats.get(mt);
+    if(m===2){mt.transparent=true;mt.opacity=.28;mt.depthWrite=false;}else{mt.transparent=t;mt.opacity=op;mt.depthWrite=dw;}mt.needsUpdate=true;}});
+  $('skel').textContent='Skeleton: '+['off','on','see-through'][m];$('skel').classList.toggle('on',m>0);}
+function skelFrame(){if(!SKEL.mode||!SKEL.dots)return;model.updateMatrixWorld(true);const p=SKEL.dots.geometry.attributes.position;SKEL.bones.forEach((b,i)=>{b.getWorldPosition(V3);p.setXYZ(i,V3.x,V3.y,V3.z);});p.needsUpdate=true;}
+$('skel').onclick=()=>skelSet((SKEL.mode+1)%3);
 $('tog').onclick=()=>document.body.classList.toggle('hide');
 let VK='three',follow=null;
 function view(k){VK=k;follow=null;const port=innerWidth<innerHeight*1.1,d=port?5.6:4.2,h=1.15;
@@ -154,7 +168,7 @@ function start(buf){new GLTFLoader().parse(buf,'',g=>{model=g.scene;model.traver
     if(VK==='hand'||VK==='face'){const b=model.getObjectByName(VK==='face'?'head':(S.item.startsWith('sling')||S.item.startsWith('rocket')?'handL':'handR'))||model;model.updateMatrixWorld(true);b.getWorldPosition(V1);
       if(follow!==VK+S.item){const sd=VK==='face'?0:1;cam.position.set(V1.x+.45*sd,V1.y+.08,V1.z+.62);ctl.target.copy(V1);follow=VK+S.item;}
       else{V2.copy(V1).sub(ctl.target);ctl.target.copy(V1);cam.position.add(V2);}}
-    ctl.update();r.render(scene,cam);});},e=>{$('load').textContent='Could not load the player model: '+e;});}
+    ctl.update();skelFrame();r.render(scene,cam);});},e=>{$('load').textContent='Could not load the player model: '+e;});}
 const pct=$('pct');
 (async()=>{if(window.GLB_B64){const s=atob(window.GLB_B64),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);start(a.buffer);return;}
   /* the model is published beside the page as base64 text (player.txt: the host doesn't serve .glb files) */
@@ -199,3 +213,4 @@ window.__who=()=>{const n=window.__count(),gl=r.getContext(),w=gl.drawingBufferW
     const hit=_rc.intersectObjects(ms,false)[0];if(!hit)continue;const p=hit.object.geometry.attributes.position,f=hit.face,key=[f.a,f.b,f.c].join('-');if(seen.has(key))continue;seen.add(key);
     out.push([f.a,f.b,f.c].map(i=>[+p.getX(i).toFixed(3),+(-p.getZ(i)).toFixed(3),+p.getY(i).toFixed(3)].join(' ')));}
   return {n,out};};
+window.__skel=m=>{skelSet(m);skelFrame();r.render(scene,cam);};
