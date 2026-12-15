@@ -43,6 +43,8 @@ const SEQ={walk:[['Walk',1]],jog:[['Jog',1]],punch:[['Punch',1],.5],kick:[['Kick
 const S={top:'longsleeve',legs:'jeans',hair:'crop',beard:'',hat:'',head:'',body:'',legq:'',hands:'',item:'',act:'stand',
  skin:'#c99a76',hairC:'#5e4330',topC:'#556040',top2:'#e8e4dc',legC:'#34425e',shoeC:'#e8e4dc',hatC:'#a8282a'};
 try{Object.assign(S,JSON.parse(localStorage.getItem('marlowe-viewer3d')||'{}'));}catch(e){}
+/* cuts waiting on Cam's pick: the first visit after they appear opens on the first one */
+try{const ph=Object.keys(window.PREVIEW_HAIRS||{});if(ph.length&&localStorage.getItem('marlowe-viewer3d-seen')!==ph.join()){localStorage.setItem('marlowe-viewer3d-seen',ph.join());Object.assign(S,{hair:ph[0],who:'',hat:'',head:'',body:'',act:'stand',item:''});}}catch(e){}
 const save=()=>{try{localStorage.setItem('marlowe-viewer3d',JSON.stringify(S));}catch(e){}};
 
 /* ---------------------------------------------------------------- scene */
@@ -73,6 +75,7 @@ function look(){return {top:S.top,legs:S.legs,hair:S.hair,beard:S.beard,hat:S.ha
    as the game's 3D page dresses them (their LOOKS look objects, pasted in by build.py) plus looks waiting on Cam's OK (PREVIEW) */
 for(const [k,[mesh,label]] of Object.entries(window.PREVIEW_HATS||{})){HAT3D[k]=mesh;OPT.hat.push([k,label+' (preview)']);}
 for(const [k,[mesh,label]] of Object.entries(window.PREVIEW_SHOES||{})){SHOE3D[k]=mesh;OPT.shoes.push([k,label+' (preview)']);}
+for(const [k,[mesh,label]] of Object.entries(window.PREVIEW_HAIRS||{})){HAIR3D[k]=mesh;OPT.hair.push([k,label+' (preview)']);}
 const NPCL=window.NPC_LOOKS||{},PREV=window.NPC_PREVIEW||{};
 const CHARS=[['','Player (your own choices)'],...Object.keys(NPCL).map(k=>[k,(window.NPC_NAMES||{})[k]||k]),...Object.keys(PREV).map(k=>[k,((window.NPC_NAMES||{})[k]||k)+' (preview)'])];
 function setChar(k){S.who=k;const L=NPCL[k]||PREV[k];for(const f of ['beardC','under','chain','shoes'])delete S[f];
@@ -183,11 +186,14 @@ function start(buf){new GLTFLoader().parse(buf,'',g=>{model=g.scene;model.traver
     ctl.update();skelFrame();r.render(scene,cam);});},e=>{$('load').textContent='Could not load the player model: '+e;});}
 const pct=$('pct');
 (async()=>{if(window.GLB_B64){const s=atob(window.GLB_B64),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);start(a.buffer);return;}
-  /* the model is published beside the page as base64 text (player.txt: the host doesn't serve .glb files) */
-  const res=await fetch('player.txt');const n=+res.headers.get('Content-Length')||0,rd=res.body.getReader(),parts=[];let got=0;
-  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;pct.textContent=n?Math.round(got/n*100)+'%':(got/1048576).toFixed(1)+' MB';}
+  /* the model is published beside the page as base64 text (the host doesn't serve .glb files), in pieces under the host's file size limit:
+     player.txt, player2.txt ... (window.GLB_PARTS says how many; each piece is whole base64 of a run of bytes) */
+  const NP=window.GLB_PARTS||1,bufs=[];let got=0,total=0;
+  for(let k=1;k<=NP;k++){const res=await fetch(k===1?'player.txt':'player'+k+'.txt');const n=+res.headers.get('Content-Length')||0,rd=res.body.getReader(),parts=[];let g=0;
+    for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);g+=value.length;got+=value.length;pct.textContent=(got/1048576).toFixed(1)+' MB';}
+    const txt=new TextDecoder().decode(await new Blob(parts).arrayBuffer()).trim(),bin=atob(txt),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);bufs.push(a);total+=a.length;}
   pct.textContent='Building…';await new Promise(r=>setTimeout(r,20));
-  const txt=new TextDecoder().decode(await new Blob(parts).arrayBuffer()).trim(),bin=atob(txt),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);start(a.buffer);})().catch(e=>{$('load').textContent='Could not load the player model: '+e;});
+  const all=new Uint8Array(total);let o=0;for(const a of bufs){all.set(a,o);o+=a.length;}start(all.buffer);})().catch(e=>{$('load').textContent='Could not load the player model: '+e;});
 /* for checking: set any choices and a time, then render */
 window.__set=(o,tt,vw)=>{Object.assign(S,o);for(const k of Object.keys(OPT))$(k).value=S[k];dress();actUI();build();paused=true;t=tt||0;pose();if(vw)view(vw);ctl.update();
   if(VK==='hand'||VK==='face'){const b=model.getObjectByName(VK==='face'?'head':(S.item.startsWith('sling')||S.item.startsWith('rocket')?'handL':'handR'));model.updateMatrixWorld(true);b.getWorldPosition(V1);

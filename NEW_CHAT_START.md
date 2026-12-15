@@ -2,6 +2,9 @@
 
 Read `CLAUDE.md` (standing rules, code map, release workflow, everything built so far) and `3D_HANDOFF.md` (3D plan, Cam's 3D art rules, design docs). Both are in the repo `camemond/Marlowe` (the repo moved there; the old URL redirects).
 
+## 15 Dec 2026
+Latest work: five long hair cuts as previews in the 3D viewer, waiting on Cam's picks (CLAUDE.md, "Long hair, five cuts"). The notes below are from 11 Dec; CLAUDE.md is current.
+
 ## Setup in a new session
 1. Attach and clone `camemond/Marlowe` to `/home/claude/marlowe` (scripts use that path).
 2. Blender: `pip install bpy --break-system-packages` (headless, scripts only). Scripts in `blender/`, models in `models/`.
