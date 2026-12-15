@@ -60,11 +60,11 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(20,20),new THREE.MeshStandar
 /* water for the fishing float, 4.5 m in front of him */
 const WATER=new THREE.Vector3(0,.0,4.5);const pond=new THREE.Mesh(new THREE.CircleGeometry(1.6,40),new THREE.MeshStandardMaterial({color:'#2b4552',roughness:.25,metalness:.1}));
 pond.rotation.x=-Math.PI/2;pond.position.set(WATER.x,.004,WATER.z);scene.add(pond);
-/* a small steel bench for the welding */
-const bench=new THREE.Group();{const m=new THREE.MeshStandardMaterial({color:'#4b4e53',roughness:.6,metalness:.4});const top=new THREE.Mesh(new THREE.BoxGeometry(1.1,.05,.6),m);top.position.y=.88;bench.add(top);
- for(const [x,z] of [[-.5,-.25],[.5,-.25],[-.5,.25],[.5,.25]]){const l=new THREE.Mesh(new THREE.BoxGeometry(.05,.86,.05),m);l.position.set(x,.43,z);bench.add(l);}
- const plate=new THREE.Mesh(new THREE.BoxGeometry(.32,.012,.22),new THREE.MeshStandardMaterial({color:'#8a8c8f',roughness:.4,metalness:.7}));plate.position.set(0,.91,-.05);bench.add(plate);
- bench.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;}});bench.position.set(0,0,.72);bench.visible=false;scene.add(bench);}
+/* a small steel bench for the welding: top at .86 m, front edge 30 cm in front of him, plate on the seam 48 cm out (as the weld was keyed) */
+const bench=new THREE.Group();{const m=new THREE.MeshStandardMaterial({color:'#4b4e53',roughness:.6,metalness:.4});const top=new THREE.Mesh(new THREE.BoxGeometry(1.1,.05,.6),m);top.position.y=.835;bench.add(top);
+ for(const [x,z] of [[-.5,-.25],[.5,-.25],[-.5,.25],[.5,.25]]){const l=new THREE.Mesh(new THREE.BoxGeometry(.05,.81,.05),m);l.position.set(x,.405,z);bench.add(l);}
+ const plate=new THREE.Mesh(new THREE.BoxGeometry(.32,.012,.22),new THREE.MeshStandardMaterial({color:'#8a8c8f',roughness:.4,metalness:.7}));plate.position.set(0,.866,-.12);bench.add(plate);
+ bench.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;}});bench.position.set(0,0,.60);bench.visible=false;scene.add(bench);}
 const spark=new THREE.PointLight('#9fc8ff',0,2.5);scene.add(spark);
 
 /* ---------------------------------------------------------------- the player */
@@ -82,7 +82,7 @@ function setChar(k){S.who=k;const L=NPCL[k]||PREV[k];for(const f of ['beardC','u
   if(L){S.hat='';Object.assign(S,{hair:L.hair||'',beard:L.beard||'',hairC:L.hairC||S.hairC},L);for(const f of ['head','body','legq','hands','item'])S[f]='';}
   for(const q of Object.keys(OPT))if($(q))$(q).value=S[q]||'';for(const q of ['skin','hairC','topC','top2','legC','shoeC','hatC'])if($(q)&&S[q])$(q).value=S[q];save();dress();if(typeof build==='function')build();}
 function equip(){const it=ITEM[S.item]||{},e={};if(S.head)e.head=S.head;if(S.body)e.body=S.body;if(S.legq)e.legs=S.legq;if(S.hands)e.hands=S.hands;if(it.w)e.weapon=it.w;if(it.a)e.ammo=it.a;return e;}
-function dress(){if(!model)return;EQ=equip();LOOK=look();applyEquip(model,EQ);applyLook(model,LOOK,EQ);}
+function dress(){if(!model)return;WELDH=false;EQ=equip();LOOK=look();applyEquip(model,EQ);applyLook(model,LOOK,EQ);}
 
 /* ---------------------------------------------------------------- timeline */
 let TL=[],TT=0,t=0,paused=false,slow=false;
@@ -125,7 +125,7 @@ function pose(){if(!model||!TL.length)return;const s=seg(t),cl=CLIP[s.c],a=ACT[s
   else if(fly){scene.remove(fly.m);fly=null;}
   /* welding: the bench in front, and a flickering blue light at the torch tip once he's working */
   bench.visible=act==='weld';const arc=act==='weld'&&(s.c==='WeldLoop'||lt>18/24);
-  if(arc&&HELD.torch){HELD.torch.getWorldPosition(spark.position);spark.position.z+=.12;spark.intensity=1.5+Math.sin(t*61)*.8+Math.sin(t*23)*.6;}else spark.intensity=0;
+  if(arc&&HELD.torch){HELD.torch.localToWorld(spark.position.set(.205,-.10,0));spark.intensity=1.5+Math.sin(t*61)*.8+Math.sin(t*23)*.6;}else spark.intensity=0;
   pond.visible=fishing;
   /* the ground slides under him when he walks or jogs (the clips walk on the spot) */
   if(player.moving){gtx.offset.y=(t*(act==='jog'?2.6:1.45)/1)%1;}
@@ -198,6 +198,8 @@ const pct=$('pct');
 window.__set=(o,tt,vw)=>{Object.assign(S,o);for(const k of Object.keys(OPT))$(k).value=S[k];dress();actUI();build();paused=true;t=tt||0;pose();if(vw)view(vw);ctl.update();
   if(VK==='hand'||VK==='face'){const b=model.getObjectByName(VK==='face'?'head':(S.item.startsWith('sling')||S.item.startsWith('rocket')?'handL':'handR'));model.updateMatrixWorld(true);b.getWorldPosition(V1);
     cam.position.set(V1.x+.45*(VK==='face'?0:1),V1.y+.08,V1.z+.62);ctl.target.copy(V1);follow=VK+S.item;ctl.update();}r.render(scene,cam);return {TT,TL:TL.map(s=>[s.c,s.t0,s.d])};};
+/* checks: names of the visible meshes starting with a prefix, and their morph targets that are on */
+window.__visible=pre=>{const o=[];model.traverse(x=>{if(x.name.startsWith(pre)){let v=true,y=x;while(y){if(!y.visible)v=false;y=y.parent;}if(v)o.push(x.name+(x.morphTargetDictionary?' '+Object.keys(x.morphTargetDictionary).filter(k=>x.morphTargetInfluences[x.morphTargetDictionary[k]]>0).join(','):''));}});return o;};
 window.__cam=(p,tg)=>{cam.position.set(...p);ctl.target.set(...tg);ctl.update();follow=null;VK='free';r.render(scene,cam);};
 window.__bone=n=>{const b=model.getObjectByName(n);if(!b)return null;model.updateMatrixWorld(true);return b.getWorldPosition(new THREE.Vector3()).toArray();};
 window.__pit=()=>pitBones(model).map(b=>[b.sd,Math.round(b.ang),+b.f.toFixed(2)]);

@@ -1053,9 +1053,12 @@ const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),toh=a=>'#'+a.map(v=>Math
 const mixc=(a,b,t)=>{a=hx(a);b=hx(b);return toh(a.map((v,i)=>v+(b[i]-v)*t));},shc=(a,k)=>{a=hx(a);return toh(a.map(v=>v*k));};
 /* work boots (15 Dec 2026, for the storyline NPCs whose 2D look has boots): look shoes -> mesh; Shoes (the sneakers) hide while they show */
 const SHOE3D={boots:'Boots_work'};
+/* welding hood (15 Dec 2026): while it shows, the hair takes its key Hat_hood and the scalp under pressed hair its patch
+   Scalp_hood_<cut>; a worn hat, helmet or mask comes off for the weld (heldFrame sets WELDH) */
+let WELDH=false;
 function applyLook(root,L,eq){if(!L)return;const head=eq&&eq.head;
   const hairN=HIDE_HAIR.has(head)?null:HAIR3D[L.hair]||null,beardN=HIDE_BEARD.has(head)?null:BEARD3D[L.beard]||null;
-  const hatN=head&&head!=='gaiter'?null:HAT3D[L.hat]||null,hc=L.hatC||'#a8282a',scalpN=hatN&&hairN?'Scalp_'+hatN.slice(4)+'_'+hairN.slice(5):null;
+  const hatN=WELDH&&root===model?'Hat_hood':head&&head!=='gaiter'?null:HAT3D[L.hat]||null,hc=L.hatC||'#a8282a',scalpN=hatN&&hairN?'Scalp_'+hatN.slice(4)+'_'+hairN.slice(5):null;
   const sk=L.skin||'#c99a76',h=L.hairC||'#8a6a4a',b=L.beardC||h,top=L.topC||'#556040',leg=L.legC||'#34425e',sh=L.shoeC||'#e8e4dc';
   const C={hair:h,hair_2side:h,brow:shc(h,.68),buzz:mixc(sk,h,.55),stubble:mixc(sk,h,.45),beard:mixc(b,shc(b,.55),.35),beard_stubble:mixc(sk,b,.42),
     beard_mouth:mixc(mixc(b,shc(b,.55),.35),'#1a100c',.55),skin:sk,lip:mixc(sk,'#2e1814',.7),hoodie:top,hoodie_rib:shc(top,.84),jeans:leg,jeans_seam:shc(leg,.82),ripped:leg,rip_fray:mixc(leg,'#e8e2d6',.8),cargo_twill:leg,trackp_poly:leg,trackp_stripe:mixc(leg,'#f2efe8',.85),chino_twill:leg,shorts_canvas:leg,...hatCols(hc),
@@ -1319,10 +1322,10 @@ const SK={st:null,spotJ:'',spots:[],act:null,akey:'',kind:null,t0:0,endT:-1e9,do
 var skPend=null;
 const skPost=m=>{if(INIT.ui)try{parent.postMessage(m,'*');}catch(e){}};
 const SK_LSP=new Set(['lcab','ldrawer','lnight','lbox','lward','ldesk']),SK_LK=new Set(['wreck','mbox','shed']);
-for(const q of PICK){if(SK_LK.has(q.t)&&q.lk)q.act='lk';else if(SK_LSP.has(q.t))q.act='lsp';}
+for(const q of PICK){if(SK_LK.has(q.t)&&q.lk)q.act='lk';else if(SK_LSP.has(q.t))q.act='lsp';else if(q.t==='workbench')q.act='bench';}  /* Sal's workbench: Fabrication (15 Dec 2026) */
 const skKey=q=>q.t+','+q.x1+','+q.y1;
 const skDone=q=>!!(SK.st&&SK.st.lsp&&SK.st.lsp.includes(q.x1+','+q.y1));
-function skVerb(q){if(q.act==='fish')return 'Catch ';if(q.act==='foe')return 'Attack ';if(q.act==='take')return 'Take ';
+function skVerb(q){if(q.act==='fish')return 'Catch ';if(q.act==='bench')return 'Use ';if(q.act==='foe')return 'Attack ';if(q.act==='take')return 'Take ';
   if(q.act==='lsp')return skDone(q)?'Examine ':q.t==='lbox'?'Pick-lock ':'Search ';
   const L=SK.st&&SK.st.lk&&SK.st.lk[skKey(q)];return L?L[L.length-1][0]+' ':'Examine ';}
 function skGo(q,pend){skPend=pend;walkToObj(q);}
@@ -1330,6 +1333,7 @@ function skOpts(q){const o=[];
   if(q.act==='foe'){if(!q.foe.dead)o.push(['Attack ',q.name,'ye',()=>ftAttack(q)]);}
   else if(q.act==='take')o.push(['Take ',q.name,'or',()=>ftTake(q)]);
   else if(q.act==='fish')o.push(['Catch ',q.fish,'cy',()=>skGo(q,null)]);
+  else if(q.act==='bench')o.push(['Use ',q.name,'cy',()=>skGo(q,null)]);
   else if(q.act==='lsp'){if(!skDone(q))o.push([skVerb(q),q.name,'cy',()=>skGo(q,null)]);}
   else{const L=SK.st.lk&&SK.st.lk[skKey(q)];if(L)for(const v of L.slice(0,-1))o.push([v[0]+' ',q.name,'cy',()=>skGo(q,{p:v[1],a:v[2]})]);}
   return o;}
@@ -1344,6 +1348,7 @@ function skArrive(t){if(!SK.st)return false;const pos=[player.x,player.y];
   if(!t.act)return false;const pend=skPend;skPend=null;
   if(t.act==='take'){skPost({marlowe3dDo:{k:'take',id:t.id,x:t.x1,y:t.y1,pos}});return true;}
   if(t.act==='fish')skPost({marlowe3dDo:{k:'fish',x:t.x1,y:t.y1,pos}});
+  else if(t.act==='bench')skPost({marlowe3dDo:{k:'bench',x:t.x1,y:t.y1,pos}});
   else if(t.act==='lk')skPost({marlowe3dDo:{k:'lk',t:t.t,x:t.x1,y:t.y1,p:pend&&pend.p,a:pend&&pend.a,pos}});
   else if(t.act==='lsp'){if(skDone(t))chat(t.ex||t.name,'ex');else skPost({marlowe3dDo:{k:'lsp',x:t.x1,y:t.y1,pos}});}
   return true;}
@@ -1369,11 +1374,16 @@ function skState(st){if(!st||typeof st!=='object')return;SK.st=st;
     setTimeout(()=>{if(!player.path.length&&!player.moving&&player.x===b.doorTile[0]&&player.y===b.doorTile[1]){const [ix,iy]=skIn(b);walkTo(ix,iy);}},700);}
   skAnim(st.act||null);ftState(st);}
 function skAnim(act){const key=act?act.type+':'+JSON.stringify(act.at)+(act.rod?'r':''):'';if(key===SK.akey)return;SK.akey=key;SK.act=act;
-  const kind=!act?null:act.type==='fish'?(act.rod?'fish':'fishline'):act.type==='lpick'||act.type==='lock'||act.type==='lsearch'&&act.box?'pick':null;
+  const kind=!act?null:act.type==='weld'?'weld':act.type==='fish'?(act.rod?'fish':'fishline'):act.type==='lpick'||act.type==='lock'||act.type==='lsearch'&&act.box?'pick':null;
   if(kind){const a=act.at||[];if(a.length>=2){const fx=(a[0]+(a.length>2?a[2]:a[0])+1)/2,fy=(a[1]+(a.length>2?a[3]:a[1])+1)/2;player.face=Math.atan2(fx-(player.x+.5),fy-(player.y+.5));}
+    /* welding (15 Dec 2026): the weld was keyed with the bench top 30 cm in front of him, so he steps up to it from his tile */
+    SK.wofs=null;if(kind==='weld'&&a.length>=4){const hx=((a[2]-a[0]+1)*S-.15)/2,hz=.35,dx=(a[0]+a[2]+1)/2-(player.x+.5),dz=(a[1]+a[3]+1)/2-(player.y+.5);
+      const sx=Math.abs(dx)>=Math.abs(dz),e=sx?Math.abs(dx)*S-hx:Math.abs(dz)*S-hz,st=Math.max(0,e-.30);
+      SK.wofs=new THREE.Vector3(sx?Math.sign(dx)*st:0,0,sx?0:Math.sign(dz)*st);player.face=sx?Math.sign(dx)*Math.PI/2:(dz>0?0:Math.PI);}
     if(!player.moving&&!player.path.length&&kind!==SK.kind)doAct(kind);SK.kind=kind;SK.t0=performance.now();SK.fl=null;return;}
   if(SK.kind==='pick'&&!player.moving&&!player.path.length&&doing&&doing.k==='pick'){doAct('pickend');SK.endT=performance.now();}
   else if((SK.kind==='fish'||SK.kind==='fishline')&&doing&&(doing.k==='fish'||doing.k==='fishline'))stopAct();
+  else if(SK.kind==='weld'&&doing&&doing.k==='weld')stopAct();
   SK.kind=null;}
 /* props: plain shapes for items the game already has (fishing rod, hand line, float, bobby pins) */
 function skMakeProps(){const hand=model.getObjectByName('handR')||model.getObjectByName('hand.R');if(!hand)return null;
@@ -1396,6 +1406,8 @@ function skMakeProps(){const hand=model.getObjectByName('handR')||model.getObjec
   return {hand,rod,tip,pins,line,flo,N};}
 const SK_V1=new THREE.Vector3(),SK_V2=new THREE.Vector3(),SK_V3=new THREE.Vector3();
 function skFrame(dt,now){
+  if(model&&(SK.kind==='weld'||SK.wOn)&&!player.moving&&!player.path.length){const b=SK_V1.set((player.x+.5)*S,posH(player.x,player.y,player.fl),(player.y+.5)*S);
+    if(SK.kind==='weld'&&SK.wofs)b.add(SK.wofs);model.position.lerp(b,Math.min(1,dt*5));SK.wOn=SK.kind==='weld'||model.position.distanceTo(b)>.005;}
   for(const s0 of SK.spots)for(const r of s0.rs){const k=((now/2200)+r.userData.ph)%1;r.scale.setScalar(.6+k*1.6);r.material.opacity=.5*(1-k);}
   if(!SK.props){if(!SK.kind)return;SK.props=skMakeProps();if(!SK.props)return;}
   const P=SK.props,moving=player.moving||player.path.length>0,fishing=!moving&&(SK.kind==='fish'||SK.kind==='fishline'),rodOn=fishing&&SK.kind==='fish';
@@ -1529,7 +1541,9 @@ function heldSetup(){const all=[];model.traverse(o=>{if(o.name.startsWith('Held_
   /* Held_<melee>_punch: an empty at the weapon's old grip, eased to during the Punch (block with a weapon), where the new
      grip would run the weapon through his left arm and chest */
   for(const o of all.filter(o=>/_punch$/.test(o.name))){const t=all.find(x=>x.name===o.name.slice(0,-6));if(t)t.userData.m1=o.matrix.clone();o.visible=false;}
-  for(const o of all){const k=o.name.slice(5);if(/_punch$/.test(k))continue;HELD[k]=o;if(k==='wraps')continue;o.visible=false;
+  /* Held_torch_weld (15 Dec 2026): the torch's welding grip, nozzle down on the seam; used while welding */
+  for(const o of all.filter(o=>/_weld$/.test(o.name))){const t=all.find(x=>x.name===o.name.slice(0,-5));if(t)t.userData.mw=o.matrix.clone();o.visible=false;}
+  for(const o of all){const k=o.name.slice(5);if(/_punch$|_weld$/.test(k))continue;HELD[k]=o;if(k==='wraps')continue;o.visible=false;
     if(o.parent&&o.parent.isBone){o.userData.m0=o.matrix.clone();o.matrixAutoUpdate=false;HELD_BONE.push(o);}}
   model.updateMatrixWorld(true);HELD_WS=HELD.float&&HELD.float.parent?HELD.float.parent.getWorldScale(HELD_V).x:1;
   for(const k of ['band_slingshot','band_rocket','pouch_slingshot','pouch_rocket','float']){const o=HELD[k];if(!o)continue;scene.add(o);o.position.set(0,0,0);o.quaternion.identity();o.scale.setScalar(HELD_WS);
@@ -1538,7 +1552,7 @@ function heldSetup(){const all=[];model.traverse(o=>{if(o.name.startsWith('Held_
 function heldFrame(){if(!model||!HELD_BONE.length)return;
   const clip0=cur?cur.getClip().name:'',f0=cur?cur.time*24+1:0,
     pw=clip0!=='Punch'?0:f0<1?0:f0<3.5?(f0-1)/2.5:f0<12?1:f0<18?1-(f0-12)/6:0,pws=pw*pw*(3-2*pw);
-  for(const o of HELD_BONE){const s=o.parent.scale;o.matrix.copy(o.userData.m0);
+  for(const o of HELD_BONE){const s=o.parent.scale;o.matrix.copy(o.userData.mw&&/^Weld/.test(clip0)?o.userData.mw:o.userData.m0);
     if(pws>0&&o.userData.m1){const P=HELD_P;o.userData.m0.decompose(P[0],P[1],P[2]);o.userData.m1.decompose(P[3],P[4],P[5]);
       o.matrix.compose(P[0].lerp(P[3],pws),P[1].slerp(P[4],pws),P[2]);}if(s.x!==1||s.y!==1||s.z!==1)o.matrix.premultiply(HELD_M.makeScale(1/s.x,1/s.y,1/s.z));o.matrixWorldNeedsUpdate=true;}
   const w=EQ.weapon||null,clip=cur?cur.getClip().name:'',t=cur?cur.time:0,mv=player.moving||player.path.length>0;
@@ -1547,6 +1561,7 @@ function heldFrame(){if(!model||!HELD_BONE.length)return;
   const fr=!sk&&(w==='slingshot'||w==='rocket')&&HELD[w]?w:null,draw=!!fr&&clip==='Slingshot'&&t>=8/24&&t<26/24;
   if(fr){vis[fr]=1;const am=EQ.ammo;if((draw||clip==='Hold_'+am)&&am&&(am!=='bearings'||fr==='rocket'))vis[am]=1;}
   vis.torch=vis.hood=!mv&&!!doing&&doing.k==='weld';vis.spool=!mv&&SK.kind==='fishline';
+  {const wh=!!vis.hood&&!!HELD.hood;if(wh!==WELDH){WELDH=wh;const e=wh?Object.assign({},EQ,{head:null}):EQ;applyEquip(model,e);applyLook(model,LOOK,e);}}
   for(const k of HELD_SET)if(HELD[k])HELD[k].visible=!!vis[k];
   model.updateMatrixWorld(true);
   for(const k of ['slingshot','rocket']){const p=HELD['pouch_'+k],b1=HELD['band_'+k],b2=HELD['band2_'+k],on=fr===k;if(!p||!b1||!b2)continue;
@@ -1575,7 +1590,7 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
 const leaveB=document.getElementById('leave');function leave(){try{parent.postMessage({marlowe3d:'leave'},'*');}catch(e){}}
 if(INIT.embedded){leaveB.style.display='';leaveB.onclick=leave;addEventListener('keydown',e=>{if(e.key==='Escape')leave();});}
 /* messages from the game: equipment changed, roof setting changed */
-addEventListener('message',e=>{const d=e.data||{};if(d.marlowe3dState)skState(d.marlowe3dState);if(d.marlowe3dEnemy)enemyAct(d.marlowe3dEnemy.i,d.marlowe3dEnemy.a);if(typeof d.marlowe3dAct==='string'){if(d.marlowe3dAct==='stop')stopAct();else doAct(d.marlowe3dAct);}if(d.marlowe3dLook)LOOK=d.marlowe3dLook;if(typeof d.marlowe3dRun==='boolean')setRun(d.marlowe3dRun,true);if(d.marlowe3dWalk&&!SK.kind){const w=d.marlowe3dWalk;if(model&&!FT.dead){player.target=null;walkTo(w.x|0,w.y|0);}}if(d.marlowe3dKey){const m={arrowleft:'rl',arrowright:'rr',arrowup:'tu',arrowdown:'td'}[String(d.marlowe3dKey.k).toLowerCase()];if(m)hold[m]=d.marlowe3dKey.d?1:0;}if(d.marlowe3dEquip){EQ=d.marlowe3dEquip;if(model){applyEquip(model,EQ);applyLook(model,LOOK,EQ);}}
+addEventListener('message',e=>{const d=e.data||{};if(d.marlowe3dState)skState(d.marlowe3dState);if(d.marlowe3dEnemy)enemyAct(d.marlowe3dEnemy.i,d.marlowe3dEnemy.a);if(typeof d.marlowe3dAct==='string'){if(d.marlowe3dAct==='stop')stopAct();else doAct(d.marlowe3dAct);}if(d.marlowe3dLook)LOOK=d.marlowe3dLook;if(typeof d.marlowe3dRun==='boolean')setRun(d.marlowe3dRun,true);if(d.marlowe3dWalk&&!SK.kind){const w=d.marlowe3dWalk;if(model&&!FT.dead){player.target=null;walkTo(w.x|0,w.y|0);}}if(d.marlowe3dKey){const m={arrowleft:'rl',arrowright:'rr',arrowup:'tu',arrowdown:'td'}[String(d.marlowe3dKey.k).toLowerCase()];if(m)hold[m]=d.marlowe3dKey.d?1:0;}if(d.marlowe3dEquip){EQ=d.marlowe3dEquip;WELDH=false;if(model){applyEquip(model,EQ);applyLook(model,LOOK,EQ);}}
   if('marlowe3dNoRoofs' in d){NOROOFS=!!d.marlowe3dNoRoofs;insideB=undefined;updateInside();}});
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')hold.rl=1;if(k==='arrowright'||k==='d')hold.rr=1;if(k==='arrowup'||k==='w')hold.tu=1;if(k==='arrowdown'||k==='s')hold.td=1;if(k==='r')setRun(!player.run);});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')hold.rl=0;if(k==='arrowright'||k==='d')hold.rr=0;if(k==='arrowup'||k==='w')hold.tu=0;if(k==='arrowdown'||k==='s')hold.td=0;});

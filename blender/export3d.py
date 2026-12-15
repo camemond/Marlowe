@@ -221,6 +221,14 @@ for o in dst.objects:
             if md.type == "ARMATURE": md.object = RIG
     o.hide_render = False; o.hide_viewport = False; o.hide_set(False)
     held.append(o)
+    if "grip_weld" in o:
+        # 15 Dec 2026 (Cam: "go ahead"): the torch has its own grip while welding, nozzle down on the seam as the weld was keyed;
+        # the standing hold keeps the approved grip. An empty the page swaps to during WeldStart/WeldLoop.
+        g = list(o["grip_weld"]); loc = Matrix([g[0:4], g[4:8], g[8:12], g[12:16]])
+        e = bpy.data.objects.new(o.name + "_weld", None); bpy.context.scene.collection.objects.link(e)
+        e.parent = RIG; e.parent_type = "BONE"; e.parent_bone = o["bone"]; bpy.context.view_layer.update()
+        e.matrix_world = Matrix.Translation(l) @ r.to_matrix().to_4x4() @ loc
+        held.append(e)
     if "grip_punch" in o:
         # bat/pipe/rebar: an empty at the old grip; the page eases the weapon to it during the Punch (block with a weapon)
         g = list(o["grip_punch"]); loc = Matrix([g[0:4], g[4:8], g[8:12], g[12:16]])
@@ -233,6 +241,7 @@ for o in list(bpy.data.objects):
     if o.type == "ARMATURE" and o is not RIG:
         bpy.data.objects.remove(o)
 items += held
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "handgear", "hood_fit.py")).read())  # welding hood over the hair (15 Dec 2026)
 for o in [o for o in PARTS if o.name.startswith("Hair_") and "gone_Hat_visor" in o.keys()]:  # the visor has no crown, but its band presses long hair flat
     sp = scalp_patch(_hd, gone_points(o, "Hat_visor"), THD, "Scalp_visor_" + o.name[5:])
     if sp:

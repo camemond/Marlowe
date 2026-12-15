@@ -30,7 +30,7 @@ const morph=(k='Hat_snap')=>{const a={};M.traverse(o=>{if(o.isMesh&&o.name.start
 const base={skin:'#c99a76',hair:'crop',hairC:'#3e2a1e',beard:'none',top:'tee',topC:'#556040',legs:'jeans',legC:'#34425e',hat:'none'};
 const vkeys=()=>{const a={};M.traverse(o=>{if(o.isMesh&&o.morphTargetDictionary&&(o.name.startsWith('Vest_worn')||(o.parent&&o.parent.name==='Vest_worn'))){const d=o.morphTargetDictionary;a[o.name]=Object.keys(d).filter(k=>o.morphTargetInfluences[d[k]]===1);}});return a;};
 const vshown=()=>{let n=0;M.traverse(o=>{if(o.isMesh&&(o.name.startsWith('Vest_worn')||(o.parent&&o.parent.name==='Vest_worn'))&&vis(o))n++;});return n;};
-const TOPS={tee:'tee',tank:'plain',hoodie:'hooded',bomber:'bomber',leather:'leather',track:'track',flannel:'flannel',varsity:'varsity',puffer:'puffer',denim:'denim',plain:'longsleeve',collared:'longsleeve'};
+const TOPS={tee:'tee',tank:'plain',hoodie:'hooded',bomber:'bomber',leather:'leather',track:'track',flannel:'flannel',varsity:'varsity',puffer:'puffer',denim:'denim',plain:'longsleeve',collared:'collared'};  // collared is its own 3D top since Walt's shirt (15 Dec)
 const E={body:'wvest'};
 for(const [t,k] of Object.entries(TOPS)){applyEquip(M,E);applyLook(M,{...base,top:t},E);const kk=vkeys();
   check(t+': vest shows',vshown()>0);check(t+': its top still shows',shown(LOOKTOP[t]||'Top_longsleeve').length>0);
