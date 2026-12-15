@@ -26,17 +26,20 @@ const M=g.scene,fails=[];const check=(n,ok,i='')=>{console.log((ok?'PASS ':'FAIL
 const vis=o=>{for(let p=o;p;p=p.parent)if(!p.visible)return false;return true;};
 const shown=pre=>{const a=[];M.traverse(o=>{if(o.isMesh&&o.name.startsWith(pre)&&vis(o))a.push(o.name);});return a;};
 const morph=(k='Hat_snap')=>{const a={};M.traverse(o=>{if(o.isMesh&&o.name.startsWith('Hair_')&&o.morphTargetDictionary){const d=o.morphTargetDictionary;a[o.name]=[o.morphTargetInfluences[d[k]],Object.keys(d).filter(n=>n!==k).every(n=>o.morphTargetInfluences[d[n]]===0)];}});return a;};
+const sneak=()=>{let v=false;M.traverse(o=>{if(o.name==='Shoes')v=vis(o);});return v;};
 const tris=n=>{let t=0;M.traverse(o=>{if(o.isMesh&&o.name.startsWith(n))t+=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3;});return t;};
 check('chain is 318 triangles',tris('Chain_gold')===318,tris('Chain_gold'));
 const manny=%s;applyEquip(M,{});applyLook(M,manny,{});
 check('Manny: chain shows',shown('Chain_gold').length>0,shown('Chain_gold'));check('Manny: moustache shows',shown('Beard_mustache').length>0,shown('Beard_'));
 {const dl=%s;applyLook(M,dl,{});check('Dale: visor shows (160 tris)',shown('Hat_visor').length>0&&tris('Hat_visor')===160,[shown('Hat_'),tris('Hat_visor')]);check('Dale: no other hat, no scalp patch',shown('Hat_').every(n=>n.startsWith('Hat_visor'))&&shown('Scalp_').length===0,shown('Scalp_'));
  check('Dale: graphic tee and chinos',shown('Top_tee').length>0&&shown('Bottom_chinos').length>0);}
+{const gl=%s;applyLook(M,gl,{});check('Gus: work boots show (308 tris), sneakers hidden',shown('Boots_work').length>0&&tris('Boots_work')===308&&!sneak(),[shown('Boots_'),sneak(),tris('Boots_work')]);check('Gus: puffer, cargo, snapback',shown('Top_puffer').length>0&&shown('Bottom_cargo').length>0&&shown('Hat_snap').length>0);}
+{applyLook(M,{skin:'#c99a76',hair:'crop',top:'tee',legs:'jeans'},{});check('no boots in the look: sneakers, no boots',shown('Boots_').length===0&&sneak(),[shown('Boots_'),sneak()]);}
 const p={skin:'#c99a76',hair:'crop',hairC:'#3e2a1e',beard:'',top:'tee',topC:'#556040',legs:'jeans',legC:'#34425e'};
 applyLook(M,p,{});check('player: no chain',shown('Chain_gold').length===0);
 applyLook(M,{...p,chain:1},{});check('player with the 2D chain option: no chain (built for Manny only)',shown('Chain_gold').length===0);
 applyLook(M,{...manny,top:'tee'},{});check('heavy look in another shirt: no chain',shown('Chain_gold').length===0);
 console.log(fails.length?'FAILED '+fails.length:'ALL PASS');process.exit(fails.length?1:0);
-""" % (os.path.join(R, '3d-test', 'player.glb'), re.search(r"manny:\{[^\n]*?look:(\{[^}]*\})", mod).group(1), re.search(r"dale:\{[^\n]*?look:(\{[^}]*\})", mod).group(1))
+""" % (os.path.join(R, '3d-test', 'player.glb'), re.search(r"manny:\{[^\n]*?look:(\{[^}]*\})", mod).group(1), re.search(r"dale:\{[^\n]*?look:(\{[^}]*\})", mod).group(1), re.search(r"gus:\{[^\n]*?look:(\{[^}]*\})", mod).group(1))
 f = os.path.join(TD, 'chain_test.mjs'); open(f, 'w').write(src)
 sys.exit(subprocess.call(['node', f], cwd=TD))

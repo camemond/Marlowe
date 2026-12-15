@@ -68,10 +68,10 @@
   "beardC": "#9a9a94",
   "skin": "#d8a882",
   "shoe": "#3a2a1e",
-  "gaps": [
-   "snapback",
-   "boots"
-  ]
+  "gaps": [],
+  "hat": "snap",
+  "hatC": "#c8b878",
+  "shoes": "boots"
  },
  "lenny": {
   "name": "Lenny",

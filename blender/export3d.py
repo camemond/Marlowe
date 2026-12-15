@@ -165,6 +165,8 @@ SRC = {
     "Marlowe player manny chain.blend": ["Chain_gold"],
     # 15 Dec 2026, Cam picked the 160-tri version: Dale's Kwik Stop visor (teal, baked logo patch; open top, no hair key)
     "Marlowe player dale visor.blend": ["Hat_visor"],
+    # 15 Dec 2026, Cam approved the work boots and picked the 308-tri version (flat top with a curve up the ankle) for looks with shoes:'boots'
+    "Marlowe player work boots.blend": ["Boots_work"],
 }
 items = []
 for f, names in SRC.items():
