@@ -1,13 +1,12 @@
 {
  "keeper": {
-  "top": "denim",
+  "top": "collared",
   "topC": "#4a5038",
-  "under": "#3a4030",
   "legs": "cargo",
   "legC": "#3a3226",
   "hair": "buzz",
   "hairC": "#c8c4bc",
-  "beard": "stubble",
+  "beard": "full",
   "beardC": "#c8c4bc",
   "hat": "snap",
   "hatC": "#4a4238",
