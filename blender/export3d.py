@@ -161,6 +161,8 @@ SRC = {
     "Marlowe player padded jacket.blend": ["Top_padded_jacket"],
     # ski mask = new knit balaclava on the bare head (252 tris), Fit_<top> keys; hair and beards are hidden while worn
     "Marlowe player ski mask knit.blend": ["Ski_mask"],
+    # 15 Dec 2026, Cam picked the rope chain + gold coin at 318 tris: Manny's chain, under his Hawaiian shirt on the heavy body (Manny only)
+    "Marlowe player manny chain.blend": ["Chain_gold"],
 }
 items = []
 for f, names in SRC.items():
