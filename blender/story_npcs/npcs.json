@@ -51,9 +51,9 @@
   "beardC": "#4a2e1a",
   "skin": "#e0b48e",
   "shoe": "#e8e4dc",
-  "gaps": [
-   "snapback"
-  ]
+  "gaps": [],
+  "hat": "visor",
+  "hatC": "#2a7a7a"
  },
  "gus": {
   "name": "Gus",

@@ -163,6 +163,8 @@ SRC = {
     "Marlowe player ski mask knit.blend": ["Ski_mask"],
     # 15 Dec 2026, Cam picked the rope chain + gold coin at 318 tris: Manny's chain, under his Hawaiian shirt on the heavy body (Manny only)
     "Marlowe player manny chain.blend": ["Chain_gold"],
+    # 15 Dec 2026, Cam picked the 160-tri version: Dale's Kwik Stop visor (teal, baked logo patch; open top, no hair key)
+    "Marlowe player dale visor.blend": ["Hat_visor"],
 }
 items = []
 for f, names in SRC.items():

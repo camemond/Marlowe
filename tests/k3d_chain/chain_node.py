@@ -1,4 +1,4 @@
-"""Node check of Manny's gold chain in 3D (15 Dec 2026) without a browser: loads 3d-test/player.glb with three.js, runs the
+"""Node check of the storyline NPC looks in 3D: Manny's gold chain and Dale's visor (15 Dec 2026) without a browser: loads 3d-test/player.glb with three.js, runs the
 page's look code and checks Chain_gold (318 tris) shows for Manny's look and nowhere else, and that he has his moustache.
 Needs node and an npm install of three@0.170.0 (path in THREE_DIR, default /tmp/bld).
 Run: python3 -I tests/k3d_chain/chain_node.py"""
@@ -30,11 +30,13 @@ const tris=n=>{let t=0;M.traverse(o=>{if(o.isMesh&&o.name.startsWith(n))t+=(o.ge
 check('chain is 318 triangles',tris('Chain_gold')===318,tris('Chain_gold'));
 const manny=%s;applyEquip(M,{});applyLook(M,manny,{});
 check('Manny: chain shows',shown('Chain_gold').length>0,shown('Chain_gold'));check('Manny: moustache shows',shown('Beard_mustache').length>0,shown('Beard_'));
+{const dl=%s;applyLook(M,dl,{});check('Dale: visor shows (160 tris)',shown('Hat_visor').length>0&&tris('Hat_visor')===160,[shown('Hat_'),tris('Hat_visor')]);check('Dale: no other hat, no scalp patch',shown('Hat_').every(n=>n.startsWith('Hat_visor'))&&shown('Scalp_').length===0,shown('Scalp_'));
+ check('Dale: graphic tee and chinos',shown('Top_tee').length>0&&shown('Bottom_chinos').length>0);}
 const p={skin:'#c99a76',hair:'crop',hairC:'#3e2a1e',beard:'',top:'tee',topC:'#556040',legs:'jeans',legC:'#34425e'};
 applyLook(M,p,{});check('player: no chain',shown('Chain_gold').length===0);
 applyLook(M,{...p,chain:1},{});check('player with the 2D chain option: no chain (built for Manny only)',shown('Chain_gold').length===0);
 applyLook(M,{...manny,top:'tee'},{});check('heavy look in another shirt: no chain',shown('Chain_gold').length===0);
 console.log(fails.length?'FAILED '+fails.length:'ALL PASS');process.exit(fails.length?1:0);
-""" % (os.path.join(R, '3d-test', 'player.glb'), re.search(r"manny:\{[^\n]*?look:(\{[^}]*\})", mod).group(1))
+""" % (os.path.join(R, '3d-test', 'player.glb'), re.search(r"manny:\{[^\n]*?look:(\{[^}]*\})", mod).group(1), re.search(r"dale:\{[^\n]*?look:(\{[^}]*\})", mod).group(1))
 f = os.path.join(TD, 'chain_test.mjs'); open(f, 'w').write(src)
 sys.exit(subprocess.call(['node', f], cwd=TD))

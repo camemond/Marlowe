@@ -16,7 +16,7 @@ const OPT={
  legs:[['jeans','Jeans'],['ripped','Ripped jeans'],['cargo','Cargo pants'],['trackp','Track pants'],['chinos','Chinos'],['shorts','Shorts']],
  hair:[['','Bald'],['buzz','Buzz cut'],['crop','Textured crop'],['fade','Fade'],['slick','Swept back'],['spiky','Spiked'],['afro','Afro'],['long','Side part']],
  beard:[['','Clean shaven'],['stubble','Stubble'],['mustache','Moustache'],['stache','Moustache and stubble'],['goatee','Goatee'],['full','Full beard']],
- hat:[['','No hat'],['snap','Snapback'],['beanie','Beanie'],['bucket','Bucket hat'],['mail','Mail carrier cap']],
+ hat:[['','No hat'],['snap','Snapback'],['beanie','Beanie'],['bucket','Bucket hat'],['mail','Mail carrier cap'],['visor','Kwik Stop visor (Dale)']],
  head:[['','Nothing'],['gaiter','Neck gaiter'],['mask','Ski mask'],['moto','Motorcycle helmet'],['mh_tin','Tin-plated helmet'],['mh_alu','Aluminium-plated helmet'],['mh_steel','Steel-plated helmet'],['mh_brass','Brass-plated helmet']],
  body:[['','Nothing'],['cjacket','Canvas work jacket'],['jacket','Padded jacket'],['wvest','Worn leather vest'],['vest','Leather vest'],['padding','Cardboard plate carrier'],['pc_tin','Tin plate carrier'],
   ['pc_alu','Aluminium plate carrier'],['pc_steel','Steel plate carrier'],['pc_brass','Brass plate carrier']],
