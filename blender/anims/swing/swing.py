@@ -237,6 +237,11 @@ def at(fr):
             return p
 rig.animation_data_create();rig.animation_data.action=None
 ACTS={}
+if MODE=='only' and 'Swing' in bpy.data.actions:
+    # remake: the Swing already in the blend is kept as Swing_old (not exported); only the first one ever is kept
+    o_=bpy.data.actions['Swing']
+    if 'Swing_old' in bpy.data.actions:bpy.data.actions.remove(o_)
+    else:o_.name='Swing_old';o_.use_fake_user=True
 act=bpy.data.actions.new('Swing');rig.animation_data.action=act
 PREVQ=None
 for fr in range(1,KEYS[-1][0]+1):
@@ -251,6 +256,11 @@ ACTS['Swing']=act
 for it,hp in HOLDS.items():
     a=bpy.data.actions.new('Hold_'+it);rig.animation_data.action=a;apply(hp);key(1);ACTS['Hold_'+it]=a
 rig.animation_data.action=None
+if MODE=='only':
+    # mode only (env KEYS=<keys file>): write just the Swing into the animations blend OUT; holds, grips and items untouched
+    for n_,a_ in list(ACTS.items()):
+        if n_!='Swing':bpy.data.actions.remove(a_)
+    act.use_fake_user=True;bpy.ops.wm.save_as_mainfile(filepath=OUT);print('saved Swing only',OUT);sys.exit()
 def unscaled(M):l,r,_=M.decompose();return Matrix.Translation(l)@r.to_matrix().to_4x4()
 # what each hold shows (the page uses the same table)
 SHOW={'bat':['bat'],'pipe':['pipe'],'rebar':['rebar'],'wraps':['wraps'],'slingshot':['slingshot'],'rocket':['rocket'],
