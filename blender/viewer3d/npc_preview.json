@@ -1,4 +1,19 @@
 {
+ "lenny": {
+  "top": "puffer",
+  "topC": "#4a4a3a",
+  "top2": "#3a3a2e",
+  "legs": "cargo",
+  "legC": "#3a3226",
+  "hair": "long",
+  "hairC": "#6a6a64",
+  "beard": "longb",
+  "beardC": "#7a7670",
+  "skin": "#c99a76",
+  "shoeC": "#5a5248",
+  "hat": "beanie",
+  "hatC": "#5a2a24"
+ },
  "wen": {
   "top": "track",
   "topC": "#e9e5da",
