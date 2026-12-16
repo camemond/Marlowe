@@ -12,6 +12,7 @@ from mathutils.bvhtree import BVHTree as BVH
 from mathutils.kdtree import KDTree
 MD, TEX, OUT = sys.argv[-3:]
 LEV = os.environ.get('LEVEL', 'hi'); NAME = os.environ.get('NAME', 'Chain_neck')
+FOLD = {'collared', 'flannel', 'leather', 'denim', 'hooded'}; STAND = {'track', 'puffer', 'bomber', 'varsity'}
 TOPS = ['longsleeve', 'plain', 'tee', 'collared', 'flannel', 'track', 'hooded', 'bomber', 'leather', 'varsity', 'puffer', 'denim']
 bpy.ops.wm.open_mainfile(filepath=MD + '/Marlowe player rigged.blend')
 RIG = bpy.data.objects['Marlowe_rig']
@@ -30,6 +31,31 @@ N = 96; ZF = float(os.environ.get('ZF', '1.365')); RB, RS = .074, .092; FA = mat
 def path(top):
     HV = [v.co.copy() for v in kb['Fit_' + top].data]
     t = TOPO[top]; TV = [v.co.copy() for v in t.data.vertices]; TF = [list(p.vertices) for p in t.data.polygons]
+    # collars and the hood (16 Dec, Cam: "can the chain go under collars and hoods?"): collar cloth = points on the neck bone, the hood =
+    # the hoodie's loose parts lying wholly above z 1.25. FOLD tops (fold-down collars, the hood): that cloth is left out, so the chain
+    # lies on the shirt under it. STAND tops (stand-up collars): the chain runs round the outside of the collar's base.
+    gi = t.vertex_groups.get('neck'); gi = gi.index if gi else -1
+    col = set(v.index for v in t.data.vertices if any(g.group == gi and g.weight > .1 for g in v.groups))
+    if top in FOLD:   # a collar or hood built as its own loose piece: every loose part lying wholly above ZC
+        ZC = 1.25 if top == 'hooded' else 1.40
+        bmh = bmesh.new(); bmh.from_mesh(t.data); bmh.verts.ensure_lookup_table(); seen = set()
+        for v0 in bmh.verts:
+            if v0.index in seen: continue
+            isl = [v0]; seen.add(v0.index); k = 0
+            while k < len(isl):
+                for e in isl[k].link_edges:
+                    o2 = e.other_vert(isl[k])
+                    if o2.index not in seen: seen.add(o2.index); isl.append(o2)
+                k += 1
+            if min(v.co.z for v in isl) > ZC: col |= set(v.index for v in isl)
+        bmh.free()
+    CR = {}
+    if top in FOLD: TF = [f for f in TF if not all(i in col for i in f)]
+    elif top in STAND:
+        for i in col:
+            c = TV[i]; a = math.atan2(c.x, -(c.y - AXY)); b = round(a / (2 * math.pi) * 48) % 48
+            CR[b] = max(CR.get(b, 0), math.hypot(c.x, c.y - AXY))
+    print('  %s: %d collar/hood points, %s' % (top, len(col), 'under' if top in FOLD else 'outside' if top in STAND else 'none'))
     SURF = [BVH.FromPolygons(HV, HF), BVH.FromPolygons(TV, TF)]
     def down(x, y):
         best = None
@@ -59,6 +85,8 @@ def path(top):
         a = 2 * math.pi * i / N; a = a if a <= math.pi else a - 2 * math.pi
         if abs(a) >= FA:
             tt = (abs(a) - FA) / (math.pi - FA); r = RS + (RB - RS) * sm(tt)
+            if CR:
+                b = round(a / (2 * math.pi) * 48) % 48; r = max(r, max(CR.get((b + d) % 48, 0) for d in (-1, 0, 1)) + .008)
             q = down(math.sin(a) * r, AXY - math.cos(a) * r); P[i] = q + V((0, 0, GAP))
     k = int(N * FA / (2 * math.pi)) + 1; zs = (P[k].z + P[N - k].z) / 2
     for i in range(N):
