@@ -2,7 +2,7 @@
 Pastes the game's own 3D code from 3d-test/template.html (look/equipment tables, applyLook/applyEquip, the arm set,
 held items) into main.js, bundles three 0.170 from /tmp/bld with esbuild. --embed puts player.glb inside (local tests)."""
 import base64, os, re, shutil, subprocess, sys
-here = os.path.dirname(os.path.abspath(__file__)); repo = os.path.dirname(os.path.dirname(here)); TD = '/tmp/bld'
+here = os.path.dirname(os.path.abspath(__file__)); repo = os.path.dirname(os.path.dirname(here)); TD = os.environ.get('THREE_DIR', '/tmp/bld')
 T = open(os.path.join(repo, '3d-test', 'template.html')).read()
 def cut(a, b):
     i = T.index(a); j = T.index(b, i); return T[i:j]

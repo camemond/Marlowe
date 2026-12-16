@@ -1,1 +1,28 @@
-﻿{}
+{
+ "wen": {
+  "top": "track",
+  "topC": "#e9e5da",
+  "top2": "#5a1712",
+  "legs": "chinos",
+  "legC": "#2b2b30",
+  "hair": "wen",
+  "hairC": "#8d8d8a",
+  "beard": "",
+  "skin": "#c79a72",
+  "shoeC": "#1a1a1a"
+ },
+ "_hairs": {
+  "wen": [
+   "Hair_wen",
+   "Mr. Wen: receded, 502 triangles"
+  ],
+  "wenB": [
+   "Hair_wenB",
+   "Mr. Wen: receded, 312 triangles"
+  ],
+  "wenC": [
+   "Hair_wenC",
+   "Mr. Wen: receded, 186 triangles"
+  ]
+ }
+}
