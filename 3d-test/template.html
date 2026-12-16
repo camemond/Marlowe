@@ -756,8 +756,9 @@ const LOOKS={
   /* storyline NPCs on the new body and clothes (13 Dec 2026, Cam approved Ray: "Put him in"): an NPC with a look wears it through applyLook like the player */
   ray:{top:'#8a7458',top2:'#c8d4dc',leg:'#5e4a38',skin:'#b88a66',shoe:'#1a1a1a',face:'S',look:{top:'denim',topC:'#8a7458',under:'#c8d4dc',legs:'chinos',legC:'#5e4a38',hair:'buzz',hairC:'#b8b6b0',beard:'mustache',beardC:'#b8b6b0',skin:'#b88a66',shoeC:'#1a1a1a',hat:'mail',hatC:'#6a5440'}},
   keeper:{top:'#4a5038',top2:'#3a4030',leg:'#3a3226',skin:'#c99a76',shoe:'#2a1e16',face:'S',hat:'snap',hatC:'#4a4238',look:{top:'collared',topC:'#4a5038',legs:'cargo',legC:'#3a3226',hair:'buzz',hairC:'#c8c4bc',beard:'full',beardC:'#c8c4bc',hat:'snap',hatC:'#4a4238',skin:'#c99a76',shoes:'boots',shoeC:'#2a1e16'}},/* 15 Dec 2026, Cam: Walt on the new clothes (olive collared shirt, cargo, white buzz + full beard, snapback, work boots) */
-  sal:{top:'#4a5a6e',top2:'#2e3a48',leg:'#4a4236',skin:'#8a5a3c',shoe:'#1e1a16',face:'W'},
-  ellis:{top:'#232327',top2:'#e8e4dc',leg:'#232327',skin:'#e6cdb4',shoe:'#111111',face:'W'},
+  sal:{top:'#4a5a6e',top2:'#2e3a48',leg:'#4a4236',skin:'#8a5a3c',shoe:'#1e1a16',face:'W',look:{top:'denim',topC:'#4a5a6e',top2:'#2e3a48',legs:'cargo',legC:'#4a4236',hair:'buzz',hairC:'#1a1a1a',beard:'goatee',beardC:'#1a1a1a',hat:'none',hatC:'#c8682a',skin:'#8a5a3c',shoes:'boots',shoeC:'#1e1a16'}},
+  ellis:{top:'#232327',top2:'#e8e4dc',leg:'#232327',skin:'#e6cdb4',shoe:'#111111',face:'W',look:{top:'collared',topC:'#232327',top2:'#e8e4dc',legs:'jeans',legC:'#232327',hair:'slick',hairC:'#141414',beard:'none',beardC:'#141414',hat:'none',hatC:'#111111',skin:'#e6cdb4',shoes:'boots',shoeC:'#111111'}},
+  augie:{top:'#7a7a76',top2:'#45454a',leg:'#2e3a4a',skin:'#b8865e',shoe:'#2a1e16',face:'S',look:{top:'flannel',topC:'#7a7a76',top2:'#45454a',legs:'jeans',legC:'#2e3a4a',hair:'buzz',hairC:'#6a645c',beard:'full',beardC:'#5a524a',hat:'beanie',hatC:'#4a3a2a',skin:'#b8865e',shoes:'boots',shoeC:'#2a1e16'}},
 };
 const NPCS=[];
 for(const p of MAP.props){
@@ -944,7 +945,7 @@ if(CAL2){
     for(const [px,h,c2] of [[17.4,.44,'#8a7a62'],[18.0,.36,'#6e6e6a']]){bx('f2',px*S,F2+1.3,z-.012,.32,h,.025,'#2a2220');bx('f2',px*S,F2+1.33,z-.028,.24,h-.08,.01,c2);}}
   {const x=X0+T2+.2,z=ZS-T2-.2;cy('f2',x,F2+.06,z,.014,.014,1.3,6,'#8a6a42',0,.14);bx('f2',x+.01,F2,z,.3,.1,.07,'#a8884a',.8);bx('f2',x+.25,F2,z-.1,.26,.02,.22,'#3a4a3a',.5);}
   /* ---------------- Lou */
-  LOOKS.lou={top:'#e8e4dc',top2:'#e8e4dc',leg:'#1e1e22',skin:'#5e3a24',shoe:'#2a2420',face:'E',hair:'Hair_fade',hairC:'#141210',beard:'Beard_full'};
+  LOOKS.lou={top:'#e8e4dc',top2:'#e8e4dc',leg:'#1e1e22',skin:'#5e3a24',shoe:'#2a2420',face:'E',hair:'Hair_fade',hairC:'#141210',beard:'Beard_full',look:{top:'tee',topC:'#e8e4dc',top2:'#e8e4dc',legs:'chinos',legC:'#1e1e22',hair:'fade',hairC:'#141210',beard:'full',beardC:'#141210',hat:'none',hatC:'#1e1e22',skin:'#5e3a24',shoes:'boots',shoeC:'#2a2420'}};
   NPCS.push({t:'lou',x1:15,y1:36,x2:15,y2:36,fl:1,name:'Lou',talk:['Sit still. Tell me what you want.'],ex:'Lou. He has cut hair on this floor for twenty-two years.'});setBlk(15,36,1,1);
   pick2('Lou','Lou. He has cut hair on this floor for twenty-two years.',15,36,15,36,1.85);Object.assign(PICK[PICK.length-1],{npc:true,t:'lou',say:'Lou: Sit still. Tell me what you want.'});
 
@@ -1349,7 +1350,7 @@ function play(name){const a=ACT[name];if(!a||a===cur)return;a.setLoop(THREE.Loop
    are not called from play yet. The game can start one with postMessage({marlowe3dAct:'fish'}). */
 const ACTSEQ={punch:[['Punch',1]],swing:[['Swing',1]],throw:[['Throw',1]],kick:[['Kick',1]],sling:[['Slingshot',1]],
   fish:[['FishCastRod',1],['FishWaitRod',0]],fishline:[['FishCastLine',1],['FishWaitLine',0]],
-  weld:[['WeldStart',1],['WeldLoop',0]],sit:[['SitStart',1],['SitLoop',0]],work:[['WorkLoop',0]],pickup:[['PickUp',0]],dig:[['DigLoop',0]],rummage:[['RummageLoop',0]],grab:[['PickUp',1]],pick:[['PickStart',1],['PickLoop',0]],pickend:[['PickEnd',1]],die:[['Die','hold']]};
+  weld:[['WeldStart',1],['WeldLoop',0]],sit:[['SitStart',1],['SitLoop',0]],work:[['WorkLoop',0]],pickup:[['PickUp',0]],dig:[['DigLoop',0]],rummage:[['RummageLoop',0]],grab:[['PickUp',1]],cook:[['CookLoop',0]],sew:[['SewLoop',0]],lower:[['LowerLoop',0]],retort:[['RetortLoop',0]],pick:[['PickStart',1],['PickLoop',0]],pickend:[['PickEnd',1]],die:[['Die','hold']]};
 let doing=null;
 /* idle holds (12 Dec 2026, Cam approved): standing still with an item in hand plays Hold_<item> instead of Relaxed. A slingshot
    with washers or nuts, or a wrist-rocket with bearings, uses that ammo's hold (one piece pinched in the right hand);
@@ -1517,7 +1518,7 @@ function skState(st){if(!st||typeof st!=='object')return;SK.st=st;
     setTimeout(()=>{if(!player.path.length&&!player.moving&&player.x===b.doorTile[0]&&player.y===b.doorTile[1]){const [ix,iy]=skIn(b);walkTo(ix,iy);}},700);}
   skAnim(st.act||null);ftState(st);objState(st);}
 /* work motions (p25): the shovel is laid along the hands while digging */
-const WORKK=new Set(['work','pickup','dig','rummage']);let SHOV=null;
+const WORKK=new Set(['work','pickup','dig','rummage','cook','sew','lower','retort']);let SHOV=null;
 function digFrame(){if(WORKK.has(SK.kind)&&model&&!player.moving&&!player.path.length&&!(doing&&doing.k===SK.kind)&&!(LK&&LK.on)){const a=SK.act&&SK.act.at;if(a&&a.length>=2){const fx=(a[0]+(a.length>2?a[2]:a[0])+1)/2,fy=(a[1]+(a.length>2?a[3]:a[1])+1)/2;player.face=Math.atan2(fx-(player.x+.5),fy-(player.y+.5));}doAct(SK.kind);}
   const on=!!(doing&&doing.k==='dig'&&model);if(!SHOV){if(!on)return;const M=c=>new THREE.MeshStandardMaterial({color:c,roughness:.9,flatShading:true});
     SHOV={g:new THREE.Group(),s:new THREE.Mesh(new THREE.CylinderGeometry(.016,.016,1,6),M('#8a6a3e')),b:new THREE.Mesh(new THREE.BoxGeometry(.2,.26,.012),M('#5a5e62')),h:new THREE.Mesh(new THREE.BoxGeometry(.12,.02,.02),M('#2a2a2a')),L:model.getObjectByName('handL'),R:model.getObjectByName('handR')};
