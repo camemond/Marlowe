@@ -37,7 +37,7 @@ def inside_walkin(x, y):
     return None
 
 walls, doors, props, rails = [], [], [], []
-SKIP = {'gwall', 'widoor', 'wiwall', 'gslab', 'stair2', 'dgrave', 'lennyg', 'mess', 'augie', 'augiew'}   # augie*: story-only
+SKIP = {'gwall', 'widoor', 'wiwall', 'gslab', 'stair2', 'dgrave', 'lennyg', 'mess'}   # Gus Marsh (augie, augiew) is placed since 15 Dec 2026: the story shows and hides him (K3SV, p22)
 
 def in_park(x, y):          # Marlowe Park is in 3D since 15 Dec 2026 (was left out)
     return False
