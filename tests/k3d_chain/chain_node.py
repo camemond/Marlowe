@@ -67,6 +67,13 @@ for(const [nm,L,want] of [['Sal',%s,['Top_denim','Bottom_cargo','Beard_goatee','
 /* 16 Dec 2026: backwards cap (the snapback turned round, 274 tris): players and Sal */
 {applyLook(M,{skin:'#c99a76',hair:'crop',top:'tee',legs:'jeans',hat:'back',hatC:'#c8682a'},{});
   check('player in the backwards cap: Hat_back (274 tris) alone, crop with its Hat_back key',shown('Hat_').every(n=>n.startsWith('Hat_back'))&&shown('Hat_back').length>0&&tris('Hat_back')===274&&shown('Hair_crop').length>0,[shown('Hat_'),tris('Hat_back'),shown('Hair_'),shown('Scalp_')]);}
+/* 16 Dec 2026: bandana (worn item, headband 72 tris), bandana wrap (hat, 102 tris), work gloves (250 tris) */
+{applyEquip(M,{head:'bandana',hands:'gloves'});applyLook(M,{skin:'#c99a76',hair:'crop',top:'tee',legs:'jeans',hat:'snap'},{head:'bandana',hands:'gloves'});
+  check('worn bandana: Hat_bandana (72 tris) alone in place of the look hat, hair still shows',shown('Hat_').every(n=>n.startsWith('Hat_bandana'))&&shown('Hat_bandana').length>0&&tris('Hat_bandana')===72&&shown('Hair_crop').length>0,[shown('Hat_'),tris('Hat_bandana'),shown('Hair_')]);
+  check('work gloves: Gloves_work (250 tris), bare hands hidden',shown('Gloves_work').length>0&&tris('Gloves_work')===250&&!shown('Hands').length&&!shown('Gloves_marksman').length,[shown('Gloves_'),tris('Gloves_work'),shown('Hands')]);
+  applyEquip(M,{});applyLook(M,{skin:'#c99a76',hair:'long',top:'tee',legs:'jeans',hat:'bandw'},{});
+  check('bandana wrap as a hat: Hat_bandwrap (102 tris) alone, no gloves, hands back',shown('Hat_').every(n=>n.startsWith('Hat_bandwrap'))&&shown('Hat_bandwrap').length>0&&tris('Hat_bandwrap')===102&&!shown('Gloves_work').length&&shown('Hands').length>0,[shown('Hat_'),tris('Hat_bandwrap'),shown('Gloves_'),shown('Hands')]);
+  applyLook(M,{skin:'#c99a76',hair:'crop',top:'tee',legs:'jeans'},{});check('no bandana worn: both hidden',!shown('Hat_band').length,shown('Hat_'));}
 /* 16 Dec 2026: slides (200 tris, with their own bare foot) */
 {applyLook(M,{skin:'#c99a76',hair:'crop',top:'tee',legs:'shorts',shoes:'slides',shoeC:'#1e1e22'},{});
   check('player in slides: slides (200 tris) alone, sneakers and other shoes hidden',shown('Boots_').every(n=>n.startsWith('Boots_slide'))&&shown('Boots_slide').length>0&&tris('Boots_slide')===200&&!sneak(),[shown('Boots_'),tris('Boots_slide'),sneak()]);}

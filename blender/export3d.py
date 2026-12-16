@@ -152,7 +152,13 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "thrift_hats"
 from mathutils.bvhtree import BVHTree as _BVH
 _hd = [o for o in PARTS if o.name == "Head"][0]
 THD = _BVH.FromPolygons([v.co.copy() for v in _hd.data.vertices], [list(p.vertices) for p in _hd.data.polygons])
-for h in list(dsth.objects) + list(dstb.objects) + list(dstk.objects) + list(dstm.objects) + list(dstc.objects) + list(dstbk.objects):
+# 16 Dec 2026: the bandana (item, folded headband, 72 tris) and the bandana head wrap (hat, 102 tris)
+dstbn = []
+for _f, _n in (("Marlowe player bandana.blend", "Hat_bandana"), ("Marlowe player bandana wrap.blend", "Hat_bandwrap")):
+    with bpy.data.libraries.load(os.path.join(M, _f), link=False) as (src, _d):
+        _d.objects = [_n]
+    dstbn += _d.objects
+for h in list(dsth.objects) + list(dstb.objects) + list(dstk.objects) + list(dstm.objects) + list(dstc.objects) + list(dstbk.objects) + dstbn:
     bpy.context.scene.collection.objects.link(h); h.parent = RIG; h.matrix_parent_inverse.identity()
     for md in h.modifiers:
         if md.type == "ARMATURE": md.object = RIG
@@ -206,6 +212,7 @@ SRC = {
     "Marlowe player high-tops.blend": ["Boots_hitop"],
     # 16 Dec 2026, Cam picked the 204 slides, rebuilt seamless at the ankle (200 tris; 2D shoes 'slides'; carries the bare foot)
     "Marlowe player slides.blend": ["Boots_slide"],
+    "Marlowe player work gloves.blend": ["Gloves_work"],   # 16 Dec 2026, item `gloves`
     "Marlowe player sunglasses.blend": ["Shades"],   # 16 Dec 2026, Cam picked the 98 with ear hooks (114 tris)
     "Marlowe player chain.blend": ["Chain_neck"],   # 16 Dec 2026, Cam picked 144 tris; worn over the top, Fit_<top> keys
 
