@@ -54,6 +54,9 @@ for(const [nm,L,want] of [['Sal',%s,['Top_denim','Bottom_cargo','Beard_goatee','
 {applyLook(M,{top:'denim',topC:'#4a6a92',top2:'#e8e4dc',under:'#e8e4dc',legs:'jeans',legC:'#1e1e22',hair:'long',hairC:'#141210',beard:'',skin:'#8a5a3a',shoes:'hightops',shoeC:'#a8282a',fem:1},{});
   check('Ida: high-tops (194 tris) alone, sneakers and work boots hidden',shown('Boots_').every(n=>n.startsWith('Boots_hitop'))&&shown('Boots_hitop').length>0&&tris('Boots_hitop')===194&&!sneak(),[shown('Boots_'),tris('Boots_hitop'),sneak()]);
   check('Ida: denim jacket, jeans, long hair, no hat or beard',shown('Top_denim').length>0&&shown('Bottom_jeans').length>0&&shown('Hair_shoulder').length>0&&shown('Hat_').length===0&&shown('Beard_').length===0,[shown('Top_'),shown('Hair_'),shown('Hat_')]);}
+/* 16 Dec 2026: slides (200 tris, with their own bare foot) */
+{applyLook(M,{skin:'#c99a76',hair:'crop',top:'tee',legs:'shorts',shoes:'slides',shoeC:'#1e1e22'},{});
+  check('player in slides: slides (200 tris) alone, sneakers and other shoes hidden',shown('Boots_').every(n=>n.startsWith('Boots_slide'))&&shown('Boots_slide').length>0&&tris('Boots_slide')===200&&!sneak(),[shown('Boots_'),tris('Boots_slide'),sneak()]);}
 /* 16 Dec 2026: the blazer (793 tris): Ruth; the body under it wears Fit_collared; a regular-body player gets it from the 2D blazer */
 {const fitOn=()=>{let r=null;M.traverse(o=>{if(o.parent&&o.parent.name==='Head'&&o.morphTargetDictionary&&o.morphTargetDictionary.Fit_collared!==undefined)r=o.morphTargetInfluences[o.morphTargetDictionary.Fit_collared];});return r;};
   applyLook(M,{top:'blazer',topC:'#5a5a60',top2:'#e8e4dc',legs:'chinos',legC:'#3a3a40',hair:'long',hairC:'#3a3a40',beard:'',skin:'#d8b8a0',shoes:'boots',shoeC:'#1a1a1a',hat:'beanie',hatC:'#3a3a40',fem:1},{});
