@@ -161,7 +161,7 @@ for h in list(dsth.objects) + list(dstb.objects) + list(dstk.objects) + list(dst
     for o in [o for o in PARTS if o.name.startswith("Hair_")]:
         if not (o.data.shape_keys and h.name in o.data.shape_keys.key_blocks):  # long hair has its own hat keys
             cut_key(o, T, THD, h.name)
-            if h.name == "Hat_back": press_clear(o, h.name, h, THD)  # 16 Dec: the bill lies in the nape hair; no cut has a fitted key for this cap
+            press_clear(o, h.name, h, THD)  # 16 Dec: hair faces that still cut the hat between their pulled-in corners (afro through the beanie, nape hair through the backwards cap's bill)
         sp = scalp_patch(_hd, gone_points(o, h.name) + sunk_points(o, h.name, THD), THD, "Scalp_" + h.name[4:] + "_" + o.name[5:], hair=o, that=T)
         if sp:
             sp.parent = RIG; sp.modifiers.new("Armature", "ARMATURE").object = RIG

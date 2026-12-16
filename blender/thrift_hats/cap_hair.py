@@ -47,12 +47,13 @@ def sunk_points(o, key, THD):
     W = [(1/3, 1/3, 1/3), (.6, .2, .2), (.2, .6, .2), (.2, .2, .6), (.5, .5, 0), (0, .5, .5), (.5, 0, .5)]
     for p in o.data.polygons:
         vs = [kb.data[i].co for i in p.vertices]
+        if not any((kb.data[i].co - o.data.vertices[i].co).length > 1e-5 for i in p.vertices): continue   # only faces the hat moved
         for a in range(1, len(vs) - 1):
             for w in W:
                 c = vs[0] * w[0] + vs[a] * w[1] + vs[a + 1] * w[2]; d = c - CC; r = d.length
                 if r < 1e-6: continue
                 d = d / r; h = THD.ray_cast(CC + d * .4, -d, .5)
-                if h[0] and r < (h[0] - CC).length + .0015: out.append(c.copy())
+                if h[0] and r < (h[0] - CC).length + .0005: out.append(c.copy())
     return out
 def press_clear(o, key, hat, THD, step=.003, passes=14, deep=.022):
     """Hair faces that still cut the hat (bill and strap included) after cut_key are drawn `step` closer to the head centre,
@@ -77,33 +78,43 @@ def scalp_patch(head, pts, THD, name, reach=.014, lift=.0015, hair=None, that=No
     faces near the removed hair, lifted 1.5 mm, with material 'hair' (so it takes the hair colour), weighted to the
     head bone. Returns the new object (or None when nothing was removed)."""
     from mathutils.kdtree import KDTree
-    sp = []
+    sp = []; hitf = set()
     for p in pts:
         d = (p - CC).normalized(); h = THD.ray_cast(CC + d * .4, -d, .5)
-        if h[0]: sp.append(h[0])
+        if h[0]: sp.append(h[0]); hitf.add(h[2])
     if not sp: return None
     kd = KDTree(len(sp))
     for i, p in enumerate(sp): kd.insert(p, i)
     kd.balance()
     bm = bmesh.new(); bm.from_mesh(head.data)
-    keep = {f for f in bm.faces if kd.find(f.calc_center_median())[2] < reach or any(kd.find(v.co)[2] < reach * .7 for v in f.verts)}
-    if hair is not None:
-        # Cam, 16 Dec: "the players sideburns extend down their face" with a hat on. The head's faces at the temple are long
-        # triangles that run down the cheek, so the patch showed as dark spikes below the hat. Keep a face only when every
-        # corner is under the haircut itself (its rest shape) or under the hat.
-        from mathutils.bvhtree import BVHTree
-        THR = BVHTree.FromPolygons([v.co.copy() for v in hair.data.vertices], [list(q.vertices) for q in hair.data.polygons])
-        def under(co):
-            d = (co - CC).normalized()
-            if THR.ray_cast(co - d * .004, d, .08)[0]: return True
-            # under hair that hangs (long cuts at the nape and behind the ears): straight out from the head's upright axis
-            hz = Vector((co.x, co.y, 0))
-            if hz.length > 1e-4 and THR.ray_cast(co - hz.normalized() * .004, hz.normalized(), .08)[0]: return True
-            return bool(that and that.ray_cast(co, d, .08)[0])
-        ok = {v: under(v.co) or kd.find(v.co)[2] < reach * .7 for f in keep for v in f.verts}   # ... or right at a pressed point
-        keep = {f for f in keep if all(ok[v] for v in f.verts)}
-        if not keep: bm.free(); return None
+    bm.faces.ensure_lookup_table()
+    keep = {f for f in bm.faces if f.index in hitf or kd.find(f.calc_center_median())[2] < reach or any(kd.find(v.co)[2] < reach * .7 for v in f.verts)}   # hitf: THD is built from this head's polygons, same indices
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if f not in keep], context='FACES')
+    # Cam, 16 Dec: "the players sideburns extend down their face" with a hat on, then holes at the nape under the beanie.
+    # The head's faces at the hairline are long triangles (down the cheek, down the neck): kept whole they showed as dark
+    # spikes, dropped whole they left skin showing. So the faces at the patch's edge (a corner further than `reach` from any
+    # pressed point) are cut into 16 and only the small pieces within `edge` of a pressed point stay.
+    edge = reach * .75
+    bnd = [f for f in bm.faces if any(kd.find(v.co)[2] > reach for v in f.verts)]
+    if bnd:
+        ed = list({e for f in bnd for e in f.edges})
+        bmesh.ops.subdivide_edges(bm, edges=ed, cuts=3, use_grid_fill=True)
+        bmesh.ops.triangulate(bm, faces=bm.faces[:])
+        under = lambda co: True
+        if hair is not None:   # ... and that lie under the haircut's own rest shape (or under the hat), so the edge is the hairline
+            from mathutils.bvhtree import BVHTree
+            THR = BVHTree.FromPolygons([v.co.copy() for v in hair.data.vertices], [list(q.vertices) for q in hair.data.polygons])
+            def under(co):
+                d = (co - CC).normalized()
+                if THR.ray_cast(co - d * .004, d, .08)[0]: return True
+                hz = Vector((co.x, co.y, 0))   # hair that hangs: straight out from the head's upright axis
+                if hz.length > 1e-4 and THR.ray_cast(co - hz.normalized() * .004, hz.normalized(), .08)[0]: return True
+                return bool(that and that.ray_cast(co, d, .08)[0])
+        def drop(f):
+            if not any(kd.find(v.co)[2] > reach for v in f.verts): return False
+            c = f.calc_center_median(); return kd.find(c)[2] > edge or not under(c)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if drop(f)], context='FACES')
+        if not bm.faces: bm.free(); return None
     bm.normal_update()
     for v in bm.verts: v.co += v.normal * lift
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
