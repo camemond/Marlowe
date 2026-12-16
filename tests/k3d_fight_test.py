@@ -24,6 +24,7 @@ with sync_playwright() as pw:
     errs = []; g.page.on('pageerror', lambda e: errs.append(str(e)))
     g.q("tutDone=true;save();")
     g.q("open3d()")
+    g.q("for(const k in xp)xp[k]=XPT[MAXLV];for(const k in LVC)delete LVC[k];for(const k in STFIN)if(story[k])story[k].st=STFIN[k];try{applyStoryVis();}catch(e){}k3dKit();for(const id of K3D_ITEMS){if(!ITEMS[id]||countItem(id)||bank.some(b=>b.id===id)||Object.values(equip).some(e=>e&&e.id===id))continue;if(freeSlots()<=8||!addItem(id,1))bankAdd(id,1);}hp=lvl('health');nv=lvl('nerve');renderInv();renderBars();renderSkillsNow();renderGear();")   # test setup (p28): the old test character's levels and kit
     fr = None
     PUMP = "(()=>{const q=window.__raf||[];window.__raf=[];const t=performance.now();for(const cb of q)cb(t);return q.length})()"
     log = []

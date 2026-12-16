@@ -22,16 +22,16 @@ with sync_playwright() as pw:
     # real rAF for the 3D page: the harness only fakes it in the top page, the iframe has its own window
     real_before = g.page.evaluate("localStorage.getItem('marlowe-save-0.22')")
     g.q("open3d()")
-    check('test character: every skill 99', g.q("Object.keys(xp).every(k=>lvl(k)===99)"))
-    check('test character: every storyline finished', g.q("Object.keys(STFIN).every(k=>story[k].st===STFIN[k])"))
-    check('test character: full health and nerve', g.q("hp===lvl('health')&&nv===lvl('nerve')"))
+    check('3D view plays your own character (levels unchanged)', g.q("Object.keys(xp).every(k=>xp[k]===XPT[50])") and not g.q("k3dChar"))
+    check('3D view remembers the 3D choice', g.page.evaluate("JSON.parse(localStorage.getItem('marlowe-settings')||'{}').v2d") == 0)
+    g.q("for(const k in xp)xp[k]=XPT[MAXLV];for(const k in LVC)delete LVC[k];for(const k in STFIN)if(story[k])story[k].st=STFIN[k];try{applyStoryVis();}catch(e){}k3dKit();for(const id of K3D_ITEMS){if(!ITEMS[id]||countItem(id)||bank.some(b=>b.id===id)||Object.values(equip).some(e=>e&&e.id===id))continue;if(freeSlots()<=8||!addItem(id,1))bankAdd(id,1);}hp=lvl('health');nv=lvl('nerve');renderInv();renderBars();renderSkillsNow();renderGear();")   # test setup (p28): every skill 99, every storyline, every 3D item, as the old test character had
     n3 = g.q("K3D_ITEMS.length")
     have = g.q("K3D_ITEMS.filter(id=>countItem(id)||bank.some(b=>b.id===id)).length")
     check('test character has every 3D item (pack first, then bank, 8 pack slots left for fish)', have == n3 and g.q("freeSlots()") == 8, (have, n3, g.q("freeSlots()")))
     kit = g.q("K3D_KIT.filter(([id])=>!(countItem(id)||bank.some(b=>b.id===id))).map(k=>k[0])")
     check('test character has every held item (bat, pipe, rebar, wraps, slingshot, wrist-rocket, thrown items, ammo, rod, line, pins)', not kit and all(i in g.q("K3D_KIT.map(k=>k[0])") for i in ['bat','pipe','rebar','wraps','rocket','nuts','bearings']), kit)
     g.q("save()")
-    check('real save untouched while in the 3D test', g.page.evaluate("localStorage.getItem('marlowe-save-0.22')") == real_before)
+    check('saves go to your real save', g.page.evaluate("localStorage.getItem('marlowe-save-0.22')") != real_before and not g.page.evaluate("localStorage.getItem('marlowe-save-0.22-3dtest')"))
     fr = None
     for _ in range(120):
         time.sleep(0.5)
@@ -122,10 +122,10 @@ with sync_playwright() as pw:
         check("Manny's shop opens from 3D", g.q("shopOpen&&shop===SHOPS.pawn"), o)
         g.q("closeShop()")
     shot = '/home/claude/work/k3d_ui.png'; g.page.screenshot(path=shot)
-    # Leave goes back to your own character (the page reloads from the real save)
+    # the 2D view button: same character, the 3D view closes and the choice is remembered (p28)
     fr.evaluate("parent.postMessage({marlowe3d:'leave'},'*')")
-    time.sleep(2); g.page.wait_for_function('typeof window.__qa==="function"', timeout=60000); time.sleep(3.2)
-    check('Leave brings back your own character', g.q("lvl('attack')") < 99 and g.page.evaluate("localStorage.getItem('marlowe-save-0.22')") == real_before)
+    time.sleep(1)
+    check('2D view button keeps your character and remembers 2D', g.q("lvl('attack')") == 99 and g.page.evaluate("JSON.parse(localStorage.getItem('marlowe-settings')||'{}').v2d") == 1)
     check('2D world shows again', g.q("!document.getElementById('k3dw')&&document.getElementById('c').style.visibility===''"))
     errs = [e for e in g.errors if 'favicon' not in e]
     check('no page errors', not errs, errs[:3])

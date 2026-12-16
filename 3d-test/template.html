@@ -36,7 +36,7 @@
 <div id="hover"></div>
 <div id="menu"></div>
 <div id="hud">
-  <div class="row"><button id="leave" style="display:none">Leave</button><button id="run">Run</button><button id="lights" class="on">Lights</button></div>
+  <div class="row"><button id="leave" style="display:none">2D view</button><button id="run">Run</button><button id="lights" class="on">Lights</button></div>
 </div>
 <div id="chat"><div></div><div></div><div></div><div></div></div>
 
@@ -1778,7 +1778,7 @@ if(INIT.ui){runB.remove();if(typeof INIT.run==='boolean')setRun(INIT.run,true);}
 /* the browser's own right-click menu never opens over the page (the game's menu does) */
 document.addEventListener('contextmenu',e=>e.preventDefault());
 const leaveB=document.getElementById('leave');function leave(){try{parent.postMessage({marlowe3d:'leave'},'*');}catch(e){}}
-if(INIT.embedded){leaveB.style.display='';leaveB.onclick=leave;addEventListener('keydown',e=>{if(e.key==='Escape')leave();});}
+if(INIT.embedded){leaveB.style.display='';leaveB.onclick=leave;}   /* p28: Esc no longer leaves the 3D view (it is the game now) */
 /* messages from the game: equipment changed, roof setting changed */
 addEventListener('message',e=>{const d=e.data||{};if(d.marlowe3dState)skState(d.marlowe3dState);if(d.marlowe3dEnemy)enemyAct(d.marlowe3dEnemy.i,d.marlowe3dEnemy.a);if(typeof d.marlowe3dAct==='string'){if(d.marlowe3dAct==='stop')stopAct();else doAct(d.marlowe3dAct);}if(d.marlowe3dLook)LOOK=d.marlowe3dLook;if(typeof d.marlowe3dRun==='boolean')setRun(d.marlowe3dRun,true);if(d.marlowe3dWalk&&!SK.kind&&!CH.on){const w=d.marlowe3dWalk;if(model&&!FT.dead){player.target=null;walkTo(w.x|0,w.y|0);}}if(d.marlowe3dKey){const m={arrowleft:'rl',arrowright:'rr',arrowup:'tu',arrowdown:'td'}[String(d.marlowe3dKey.k).toLowerCase()];if(m)hold[m]=d.marlowe3dKey.d?1:0;}if(d.marlowe3dEquip){EQ=d.marlowe3dEquip;WELDH=false;if(model){applyEquip(model,EQ);applyLook(model,LOOK,EQ);}}
   if('marlowe3dNoRoofs' in d){NOROOFS=!!d.marlowe3dNoRoofs;insideB=undefined;updateInside();}});
