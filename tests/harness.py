@@ -71,7 +71,7 @@ class Game:
 
     def no3d(self):
         # the game opens the 3D view by itself (p29); these checks drive the game's rules through its 2D picture, so close it
-        self.q("(()=>{const w=document.getElementById('k3dw');if(w){w.remove();document.getElementById('c').style.visibility='';}})()")
+        self.q("(()=>{const w=document.getElementById('k3dw');window.K3D_FORCE2D=true;if(w){w.remove();document.getElementById('c').style.visibility='';}})()")
 
     def reload(self):
         self.page.reload()
