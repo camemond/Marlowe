@@ -39,7 +39,7 @@ def removed_points(o, key):
     for i, v in enumerate(o.data.vertices):
         if (kb.data[i].co - v.co).length > 1e-5: out.append(v.co.copy())
     return out
-def scalp_patch(head, pts, THD, name, reach=.014, lift=.0015):
+def scalp_patch(head, pts, THD, name, reach=.014, lift=.0015, hair=None, that=None):
     """Cam, 13 Dec: where a hat removes hair, the scalp there turns the hair colour. A thin copy of the head's
     faces near the removed hair, lifted 1.5 mm, with material 'hair' (so it takes the hair colour), weighted to the
     head bone. Returns the new object (or None when nothing was removed)."""
@@ -54,6 +54,19 @@ def scalp_patch(head, pts, THD, name, reach=.014, lift=.0015):
     kd.balance()
     bm = bmesh.new(); bm.from_mesh(head.data)
     keep = {f for f in bm.faces if kd.find(f.calc_center_median())[2] < reach or any(kd.find(v.co)[2] < reach * .7 for v in f.verts)}
+    if hair is not None:
+        # Cam, 16 Dec: "the players sideburns extend down their face" with a hat on. The head's faces at the temple are long
+        # triangles that run down the cheek, so the patch showed as dark spikes below the hat. Keep a face only when every
+        # corner is under the haircut itself (its rest shape) or under the hat.
+        from mathutils.bvhtree import BVHTree
+        THR = BVHTree.FromPolygons([v.co.copy() for v in hair.data.vertices], [list(q.vertices) for q in hair.data.polygons])
+        def under(co):
+            d = (co - CC).normalized()
+            if THR.ray_cast(co - d * .004, d, .08)[0]: return True
+            return bool(that and that.ray_cast(co, d, .08)[0])
+        ok = {v: under(v.co) for f in keep for v in f.verts}
+        keep = {f for f in keep if all(ok[v] for v in f.verts)}
+        if not keep: bm.free(); return None
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if f not in keep], context='FACES')
     bm.normal_update()
     for v in bm.verts: v.co += v.normal * lift
