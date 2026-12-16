@@ -8,17 +8,19 @@ the forehead, with a turned-in edge at the bottom. Three styles:
 each at three sizes (columns x rows): 1 = 13 x 6, 2 = 9 x 5, 3 = 7 x 5. Objects Hair_fr<A|B|C><1|2|3>.
 Keys: the fringe does not move in the Fit_/Vest/Carrier keys; in every Hat_ key it folds away to nothing on the hair under the hat
 (each point goes to the nearest old hair point's place in that key), so hats hide it.
-Usage: python3 -I build_fringe.py <models dir> <out.blend>"""
-import bpy, bmesh, sys, math
+Usage: python3 -I build_fringe.py <models dir> <out.blend>   env CUTS (shoulder,pony,swept; default shoulder), LEVS (default 123)
+Other cuts are named Hair_<cut>fr<A|B|C><level>."""
+import bpy, bmesh, sys, math, os
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 MD, OUT = sys.argv[-2:]
 AX = (0, -.008); AMAX = 54
 bpy.ops.wm.open_mainfile(filepath=MD + '/Marlowe player long hair.blend')
-RIG = bpy.data.objects['Marlowe_rig']; SRC = bpy.data.objects['Hair_shoulder']
+RIG = bpy.data.objects['Marlowe_rig']; CUTS = os.environ.get('CUTS', 'shoulder').split(','); LEVS = os.environ.get('LEVS', '123')
+SRCS = {c: bpy.data.objects['Hair_' + c] for c in CUTS}
 for o in list(bpy.data.objects):
-    if o.type == 'MESH' and o is not SRC: bpy.data.objects.remove(o)
+    if o.type == 'MESH' and o not in SRCS.values(): bpy.data.objects.remove(o)
 with bpy.data.libraries.load(MD + '/Marlowe player story parts.blend', link=False) as (s, d): d.objects = ['Head', 'Face']
 hb = bmesh.new()
 for ob in d.objects:
@@ -27,7 +29,6 @@ HEAD = BVHTree.FromBMesh(hb)
 for ob in d.objects: bpy.data.objects.remove(ob)
 for a in list(bpy.data.objects):
     if a.type == 'ARMATURE' and a is not RIG: bpy.data.objects.remove(a)
-sb = bmesh.new(); sb.from_mesh(SRC.data); SHELL = BVHTree.FromBMesh(sb)
 def dirv(a): return Vector((math.sin(math.radians(a)), -math.cos(math.radians(a)), 0))
 def rad(t, a, z):
     d = dirv(a); o = Vector((AX[0], AX[1], z)); h = t.ray_cast(o + d * .3, -d, .3)
@@ -40,9 +41,10 @@ STY = {  # where each column ends (height by angle; the brows are at about z 1.6
     'C': (lambda a: float(np.interp(abs(a), [0, 6, 25, 40, 54], [1.720, 1.710, 1.672, 1.645, 1.620])), lambda a: math.copysign(8., a) if a else 0.),
 }
 LEV = {'1': (13, 3), '2': (9, 2), '3': (7, 2)}
-def build(sty, lev):
-    zend, sweep = STY[sty]; NC, NH = LEV[lev]
-    ob = SRC.copy(); ob.data = SRC.data.copy(); ob.name = ob.data.name = 'Hair_fr' + sty + lev
+def build(cut, sty, lev):
+    zend, sweep = STY[sty]; NC, NH = LEV[lev]; SRC = SRCS[cut]
+    sb = bmesh.new(); sb.from_mesh(SRC.data); SHELL = BVHTree.FromBMesh(sb)
+    ob = SRC.copy(); ob.data = SRC.data.copy(); ob.name = ob.data.name = 'Hair_' + ('' if cut == 'shoulder' else cut) + 'fr' + sty + lev
     bpy.context.scene.collection.objects.link(ob)
     bm = bmesh.new(); bm.from_mesh(ob.data); bm.verts.ensure_lookup_table()
     old = list(bm.verts); dl = bm.verts.layers.deform.verify(); SK = {k: bm.verts.layers.shape[k] for k in bm.verts.layers.shape.keys()}
@@ -81,7 +83,8 @@ def build(sty, lev):
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
     bm.to_mesh(ob.data); bm.free()
     print('FRINGE', ob.name, 'tris', sum(len(p.vertices) - 2 for p in ob.data.polygons), 'added', (NC - 1) * (NH + 2) * 2)
-for s_ in 'ABC':
-    for l_ in '123': build(s_, l_)
-bpy.data.objects.remove(SRC)
+for c_ in CUTS:
+    for s_ in 'ABC':
+        for l_ in LEVS: build(c_, s_, l_)
+for o in SRCS.values(): bpy.data.objects.remove(o)
 bpy.ops.wm.save_as_mainfile(filepath=OUT)

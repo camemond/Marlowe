@@ -1,6 +1,6 @@
 {
- "_hairs": {"frA1": ["Hair_frA1", "Fringe: straight across, 394 triangles"], "frA2": ["Hair_frA2", "Fringe: straight across, 338 triangles"], "frA3": ["Hair_frA3", "Fringe: straight across, 322 triangles"],
-            "frB1": ["Hair_frB1", "Fringe: side-swept, 394 triangles"], "frB2": ["Hair_frB2", "Fringe: side-swept, 338 triangles"], "frB3": ["Hair_frB3", "Fringe: side-swept, 322 triangles"],
-            "frC1": ["Hair_frC1", "Fringe: curtain, 394 triangles"], "frC2": ["Hair_frC2", "Fringe: curtain, 338 triangles"], "frC3": ["Hair_frC3", "Fringe: curtain, 322 triangles"]},
- "June": {"top": "puffer", "topC": "#3a4a5a", "top2": "#6a9ab0", "legs": "trackp", "legC": "#5a8aa0", "hair": "frA1", "hairC": "#6a4a2a", "beard": "", "skin": "#e0bc9a", "shoeC": "#e8e4dc", "fem": 1}
+ "_hairs": {"frA3": ["Hair_frA3", "Shoulder length + straight fringe, 322 triangles"], "frB3": ["Hair_frB3", "Shoulder length + side-swept fringe, 322 triangles"], "frC3": ["Hair_frC3", "Shoulder length + curtain fringe, 322 triangles"],
+            "ponyfrA3": ["Hair_ponyfrA3", "Ponytail + straight fringe, 300 triangles"], "ponyfrB3": ["Hair_ponyfrB3", "Ponytail + side-swept fringe, 300 triangles"], "ponyfrC3": ["Hair_ponyfrC3", "Ponytail + curtain fringe, 300 triangles"],
+            "sweptfrA3": ["Hair_sweptfrA3", "Swept back + straight fringe, 318 triangles"], "sweptfrB3": ["Hair_sweptfrB3", "Swept back + side-swept fringe, 318 triangles"], "sweptfrC3": ["Hair_sweptfrC3", "Swept back + curtain fringe, 318 triangles"]},
+ "June": {"top": "puffer", "topC": "#3a4a5a", "top2": "#6a9ab0", "legs": "trackp", "legC": "#5a8aa0", "hair": "ponyfrA3", "hairC": "#6a4a2a", "beard": "", "skin": "#e0bc9a", "shoeC": "#e8e4dc", "fem": 1}
 }
