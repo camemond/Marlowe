@@ -13,7 +13,7 @@ src = """
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import fs from 'fs';
-const INIT={};
+const INIT={};globalThis.window=globalThis;{const D=new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?()=>0:D,apply:()=>D,set:()=>true});globalThis.document=D;globalThis.addEventListener??=()=>{};globalThis.performance??={now:()=>0};}   /* the church block (p18) writes window.__ch */
 """ + mod[i:j] + """
 let buf=fs.readFileSync(%r);
 /* node has no image decoding: drop the textures from the glb's JSON (colours and shapes are what's checked) */

@@ -1349,7 +1349,7 @@ function play(name){const a=ACT[name];if(!a||a===cur)return;a.setLoop(THREE.Loop
    are not called from play yet. The game can start one with postMessage({marlowe3dAct:'fish'}). */
 const ACTSEQ={punch:[['Punch',1]],swing:[['Swing',1]],throw:[['Throw',1]],kick:[['Kick',1]],sling:[['Slingshot',1]],
   fish:[['FishCastRod',1],['FishWaitRod',0]],fishline:[['FishCastLine',1],['FishWaitLine',0]],
-  weld:[['WeldStart',1],['WeldLoop',0]],sit:[['SitStart',1],['SitLoop',0]],pick:[['PickStart',1],['PickLoop',0]],pickend:[['PickEnd',1]],die:[['Die','hold']]};
+  weld:[['WeldStart',1],['WeldLoop',0]],sit:[['SitStart',1],['SitLoop',0]],work:[['WorkLoop',0]],pickup:[['PickUp',0]],dig:[['DigLoop',0]],rummage:[['RummageLoop',0]],grab:[['PickUp',1]],pick:[['PickStart',1],['PickLoop',0]],pickend:[['PickEnd',1]],die:[['Die','hold']]};
 let doing=null;
 /* idle holds (12 Dec 2026, Cam approved): standing still with an item in hand plays Hold_<item> instead of Relaxed. A slingshot
    with washers or nuts, or a wrist-rocket with bearings, uses that ammo's hold (one piece pinched in the right hand);
@@ -1516,8 +1516,17 @@ function skState(st){if(!st||typeof st!=='object')return;SK.st=st;
   if(SK.door&&st.doors&&st.doors[SK.door.name]){const b=SK.door;SK.door=null;   // the lock gave: go in once the hands come down
     setTimeout(()=>{if(!player.path.length&&!player.moving&&player.x===b.doorTile[0]&&player.y===b.doorTile[1]){const [ix,iy]=skIn(b);walkTo(ix,iy);}},700);}
   skAnim(st.act||null);ftState(st);objState(st);}
+/* work motions (p25): the shovel is laid along the hands while digging */
+const WORKK=new Set(['work','pickup','dig','rummage']);let SHOV=null;
+function digFrame(){if(WORKK.has(SK.kind)&&model&&!player.moving&&!player.path.length&&!(doing&&doing.k===SK.kind)&&!(LK&&LK.on)){const a=SK.act&&SK.act.at;if(a&&a.length>=2){const fx=(a[0]+(a.length>2?a[2]:a[0])+1)/2,fy=(a[1]+(a.length>2?a[3]:a[1])+1)/2;player.face=Math.atan2(fx-(player.x+.5),fy-(player.y+.5));}doAct(SK.kind);}
+  const on=!!(doing&&doing.k==='dig'&&model);if(!SHOV){if(!on)return;const M=c=>new THREE.MeshStandardMaterial({color:c,roughness:.9,flatShading:true});
+    SHOV={g:new THREE.Group(),s:new THREE.Mesh(new THREE.CylinderGeometry(.016,.016,1,6),M('#8a6a3e')),b:new THREE.Mesh(new THREE.BoxGeometry(.2,.26,.012),M('#5a5e62')),h:new THREE.Mesh(new THREE.BoxGeometry(.12,.02,.02),M('#2a2a2a')),L:model.getObjectByName('handL'),R:model.getObjectByName('handR')};
+    SHOV.g.add(SHOV.s,SHOV.b,SHOV.h);scene.add(SHOV.g);}
+  SHOV.g.visible=on&&!!SHOV.L;if(!SHOV.g.visible)return;const A=SHOV.L.getWorldPosition(new THREE.Vector3()),B=SHOV.R.getWorldPosition(new THREE.Vector3()),d=B.clone().sub(A).normalize(),U=new THREE.Vector3(0,1,0);
+  const top=A.clone().addScaledVector(d,-.08),end=A.clone().addScaledVector(d,1.15),q=new THREE.Quaternion().setFromUnitVectors(U,d);
+  SHOV.s.position.copy(top).add(end).multiplyScalar(.5);SHOV.s.quaternion.copy(q);SHOV.s.scale.set(1,top.distanceTo(end),1);SHOV.b.position.copy(end).addScaledVector(d,.1);SHOV.b.quaternion.copy(q);SHOV.h.position.copy(top);SHOV.h.quaternion.copy(q);}
 function skAnim(act){const key=act?act.type+':'+JSON.stringify(act.at)+(act.rod?'r':''):'';if(key===SK.akey)return;SK.akey=key;SK.act=act;
-  const kind=!act?null:act.type==='weld'?'weld':act.type==='fish'?(act.rod?'fish':'fishline'):act.type==='lpick'||act.type==='lock'||act.type==='lsearch'&&act.box?'pick':null;
+  const kind=!act?null:act.type==='weld'?'weld':act.type==='fish'?(act.rod?'fish':'fishline'):act.type==='lpick'||act.type==='lock'||act.type==='lsearch'&&act.box?'pick':WORKK.has(act.type)?act.type:null;
   if(kind){const a=act.at||[];if(a.length>=2){const fx=(a[0]+(a.length>2?a[2]:a[0])+1)/2,fy=(a[1]+(a.length>2?a[3]:a[1])+1)/2;player.face=Math.atan2(fx-(player.x+.5),fy-(player.y+.5));}
     /* welding (15 Dec 2026): the weld was keyed with the bench top 30 cm in front of him, so he steps up to it from his tile */
     SK.wofs=null;if(kind==='weld'&&a.length>=4){const hx=((a[2]-a[0]+1)*S-.15)/2,hz=.35,dx=(a[0]+a[2]+1)/2-(player.x+.5),dz=(a[1]+a[3]+1)/2-(player.y+.5);
@@ -1527,6 +1536,7 @@ function skAnim(act){const key=act?act.type+':'+JSON.stringify(act.at)+(act.rod?
   if(SK.kind==='pick'&&!player.moving&&!player.path.length&&doing&&doing.k==='pick'){doAct('pickend');SK.endT=performance.now();}
   else if((SK.kind==='fish'||SK.kind==='fishline')&&doing&&(doing.k==='fish'||doing.k==='fishline'))stopAct();
   else if(SK.kind==='weld'&&doing&&doing.k==='weld')stopAct();
+  else if(WORKK.has(SK.kind)&&doing&&doing.k===SK.kind)stopAct();
   SK.kind=null;}
 /* props: plain shapes for items the game already has (fishing rod, hand line, float, bobby pins) */
 function skMakeProps(){const hand=model.getObjectByName('handR')||model.getObjectByName('hand.R');if(!hand)return null;
@@ -1838,7 +1848,7 @@ function frame(){
     }
     let dr=player.face-model.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));model.rotation.y+=dr*Math.min(1,dt*14);
     armPre(model);for(const m of NPCMIX)armPre(m.getRoot());
-    mixer.update(dt);for(const m of NPCMIX)m.update(dt);armPost(model);pitPost(model);for(const m of NPCMIX)armPost(m.getRoot());enemiesFrame(dt,now);skFrame(dt,now);heldFrame();ftFrame(dt,now);
+    mixer.update(dt);for(const m of NPCMIX)m.update(dt);armPost(model);pitPost(model);for(const m of NPCMIX)armPost(m.getRoot());enemiesFrame(dt,now);skFrame(dt,now);heldFrame();digFrame();ftFrame(dt,now);
     cam.yaw+=((hold.rr?1:0)-(hold.rl?1:0))*dt*1.9;cam.pitch=THREE.MathUtils.clamp(cam.pitch+((hold.tu?1:0)-(hold.td?1:0))*dt*1.1,.3,1.35);
     cam.dist=THREE.MathUtils.clamp(cam.dist*(1+((hold.zo?1:0)-(hold.zi?1:0))*dt*1.2),5,30);
     if(LK.on&&model)lkFrame(dt);else if(CN.on)cnCam(dt);else cam.ty.lerp(model.position.clone().add(new THREE.Vector3(0,1.0,0)),Math.min(1,dt*8));

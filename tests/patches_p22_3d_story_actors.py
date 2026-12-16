@@ -18,10 +18,10 @@ def patch(P, pairs):
 patch("index.html", [
     ('const set=(sc,type,hid)=>{const S=SC[sc];', "const set=(sc,type,hid)=>{if(sc==='world')(window.K3SV=window.K3SV||{})[type]=hid?1:0;   /* the story's own hides, for 3D (p22) */const S=SC[sc];"),
     ("const K3C=new WeakSet();",
-     "/* story people and things in 3D (p22) */ let k3dSyJ='';setInterval(()=>{const f=document.querySelector('#k3dw iframe');if(!f||!f.contentWindow||!SC.world){k3dSyJ='';return;}\n"
+     "/* story people and things in 3D (p22) */ let k3dStoryJ='';setInterval(()=>{const f=document.querySelector('#k3dw iframe');if(!f||!f.contentWindow||!SC.world){k3dStoryJ='';return;}\n"
      " const W=SC.world.objs,SV=window.K3SV||{},hid=Object.keys(SV).filter(k=>SV[k]),td=W.find(o=>o.type==='trapdoor'),act=[];\n"
      " if(RAYF.out&&scene==='world'){const al=RAYF.leave?Math.max(0,Math.min(1,(9000-(performance.now()-RAYF.lt))/1800)):1;act.push(['ray',+RAYF.x.toFixed(2),+RAYF.y.toFixed(2),RAYF.mv?1:0,+al.toFixed(2)]);}\n"
-     " const d={hid,act,td:td?[td.open?1:0,td.mat||0]:null},j=JSON.stringify(d);if(j===k3dSyJ)return;k3dSyJ=j;try{f.contentWindow.postMessage({marlowe3dStory:d},'*');}catch(e){}},100);\n"
+     " const d={hid,act,td:td?[td.open?1:0,td.mat||0]:null},j=JSON.stringify(d);if(j===k3dStoryJ)return;k3dStoryJ=j;try{f.contentWindow.postMessage({marlowe3dStory:d},'*');}catch(e){}},100);\n"
      "const K3C=new WeakSet();"),
 ])
 
