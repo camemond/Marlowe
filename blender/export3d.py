@@ -159,8 +159,10 @@ for h in list(dsth.objects) + list(dstb.objects) + list(dstk.objects) + list(dst
     PARTS.append(h)
     T = hat_bvh(h, h.name == "Hat_back", h.name in ("Hat_snap", "Hat_mail"))  # the beanie and bucket hat have no bill: all of it counts; the backwards cap's bill lies over the nape hair, so it counts too
     for o in [o for o in PARTS if o.name.startswith("Hair_")]:
-        if not (o.data.shape_keys and h.name in o.data.shape_keys.key_blocks): cut_key(o, T, THD, h.name)  # long hair has its own hat keys
-        sp = scalp_patch(_hd, gone_points(o, h.name), THD, "Scalp_" + h.name[4:] + "_" + o.name[5:], hair=o, that=T)
+        if not (o.data.shape_keys and h.name in o.data.shape_keys.key_blocks):  # long hair has its own hat keys
+            cut_key(o, T, THD, h.name)
+            if h.name == "Hat_back": press_clear(o, h.name, h, THD)  # 16 Dec: the bill lies in the nape hair; no cut has a fitted key for this cap
+        sp = scalp_patch(_hd, gone_points(o, h.name) + sunk_points(o, h.name, THD), THD, "Scalp_" + h.name[4:] + "_" + o.name[5:], hair=o, that=T)
         if sp:
             sp.parent = RIG; sp.modifiers.new("Armature", "ARMATURE").object = RIG
             if "hair" in bpy.data.materials: sp.data.materials[0] = bpy.data.materials["hair"]
@@ -267,7 +269,7 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "handgear", "
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "handgear", "hood_split.py")).read())
 items.append(bpy.data.objects["Hood_shell"])
 for o in [o for o in PARTS if o.name.startswith("Hair_") and "gone_Hat_visor" in o.keys()]:  # the visor has no crown, but its band presses long hair flat
-    sp = scalp_patch(_hd, gone_points(o, "Hat_visor"), THD, "Scalp_visor_" + o.name[5:], hair=o)
+    sp = scalp_patch(_hd, gone_points(o, "Hat_visor") + sunk_points(o, "Hat_visor", THD), THD, "Scalp_visor_" + o.name[5:], hair=o)
     if sp:
         sp.parent = RIG; sp.modifiers.new("Armature", "ARMATURE").object = RIG
         if "hair" in bpy.data.materials: sp.data.materials[0] = bpy.data.materials["hair"]

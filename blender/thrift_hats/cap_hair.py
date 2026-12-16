@@ -39,6 +39,39 @@ def removed_points(o, key):
     for i, v in enumerate(o.data.vertices):
         if (kb.data[i].co - v.co).length > 1e-5: out.append(v.co.copy())
     return out
+def sunk_points(o, key, THD):
+    """Cam, 16 Dec: shoulder-length hair showed skin under hats. A hat key presses the hair's big faces down, and between their
+    corners they dip under the scalp where no pressed point is near, so the hair-coloured patch missed them. These are points
+    on the hair's faces (in the key's shape) that lie under the scalp; add them to the patch's points."""
+    kb = o.data.shape_keys.key_blocks[key]; out = []
+    W = [(1/3, 1/3, 1/3), (.6, .2, .2), (.2, .6, .2), (.2, .2, .6), (.5, .5, 0), (0, .5, .5), (.5, 0, .5)]
+    for p in o.data.polygons:
+        vs = [kb.data[i].co for i in p.vertices]
+        for a in range(1, len(vs) - 1):
+            for w in W:
+                c = vs[0] * w[0] + vs[a] * w[1] + vs[a + 1] * w[2]; d = c - CC; r = d.length
+                if r < 1e-6: continue
+                d = d / r; h = THD.ray_cast(CC + d * .4, -d, .5)
+                if h[0] and r < (h[0] - CC).length + .0015: out.append(c.copy())
+    return out
+def press_clear(o, key, hat, THD, step=.003, passes=14, deep=.022):
+    """Hair faces that still cut the hat (bill and strap included) after cut_key are drawn `step` closer to the head centre,
+    pass after pass, until none does (never more than `deep` under the scalp). For hats a cut has no fitted key for."""
+    from mathutils.bvhtree import BVHTree
+    kb = o.data.shape_keys.key_blocks[key]
+    TH_ = BVHTree.FromPolygons([v.co.copy() for v in hat.data.vertices], [list(q.vertices) for q in hat.data.polygons])
+    polys = [list(q.vertices) for q in o.data.polygons]; n = 0
+    for _ in range(passes):
+        T2 = BVHTree.FromPolygons([d.co.copy() for d in kb.data], polys)
+        hit = {i for a, b in T2.overlap(TH_) for i in polys[a]}
+        if not hit: break
+        for i in hit:
+            p = kb.data[i].co; d = p - CC; r = d.length
+            if r < 1e-6: continue
+            d = d / r; h = THD.ray_cast(CC + d * .4, -d, .5)
+            lo = (h[0] - CC).length - deep if h[0] else r - step
+            kb.data[i].co = CC + d * max(lo, r - step); n += 1
+    return n
 def scalp_patch(head, pts, THD, name, reach=.014, lift=.0015, hair=None, that=None):
     """Cam, 13 Dec: where a hat removes hair, the scalp there turns the hair colour. A thin copy of the head's
     faces near the removed hair, lifted 1.5 mm, with material 'hair' (so it takes the hair colour), weighted to the
@@ -63,8 +96,11 @@ def scalp_patch(head, pts, THD, name, reach=.014, lift=.0015, hair=None, that=No
         def under(co):
             d = (co - CC).normalized()
             if THR.ray_cast(co - d * .004, d, .08)[0]: return True
+            # under hair that hangs (long cuts at the nape and behind the ears): straight out from the head's upright axis
+            hz = Vector((co.x, co.y, 0))
+            if hz.length > 1e-4 and THR.ray_cast(co - hz.normalized() * .004, hz.normalized(), .08)[0]: return True
             return bool(that and that.ray_cast(co, d, .08)[0])
-        ok = {v: under(v.co) for f in keep for v in f.verts}
+        ok = {v: under(v.co) or kd.find(v.co)[2] < reach * .7 for f in keep for v in f.verts}   # ... or right at a pressed point
         keep = {f for f in keep if all(ok[v] for v in f.verts)}
         if not keep: bm.free(); return None
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if f not in keep], context='FACES')
