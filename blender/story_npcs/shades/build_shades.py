@@ -103,7 +103,7 @@ else:
     B = [bm.verts.new(q[1] + dz), bm.verts.new(q[1] - dz), bm.verts.new(q[1] - dz + back), bm.verts.new(q[1] + dz + back)]
     F((A[0], B[0], B[1], A[1])); F((A[3], B[3], B[0], A[0])); F((A[1], B[1], B[2], A[2]))
 # arms: hinge -> top of the ear (-> hook down behind it), outside the side of the head
-EAR = V((0, .004, 1.657)); HOOK = V((0, .024, 1.628))
+EAR = V((0, .008, 1.658)); HOOK = V((0, .030, 1.626))
 for s in (1, -1):
     H = HINGE[s].copy()
     path = [H]
@@ -115,7 +115,7 @@ for s in (1, -1):
         y = H.y + (EAR.y - H.y) * t; z = H.z + (EAR.z - H.z) * t
         x = max(abs(H.x) + (xe - abs(H.x)) * min(1, t / ts[0]), clear(t))
         path.append(V((s * x, y, z)))
-    if LEV == 'hi': path.append(V((s * (side(HOOK.y, HOOK.z) + GAPS), HOOK.y, HOOK.z)))
+    if LEV != 'lo': path.append(V((s * (side(HOOK.y, HOOK.z) + GAPS), HOOK.y, HOOK.z)))   # hook down behind the ear (mid too: Cam, 16 Dec)
     hs = [.0055] + [.0055 - .002 * min(1, k / 2) for k in range(1, len(path))]
     if LEV == 'lo':
         R = [(bm.verts.new(p + V((0, 0, hh / 2))), bm.verts.new(p - V((0, 0, hh / 2)))) for p, hh in zip(path, hs)]
@@ -124,7 +124,7 @@ for s in (1, -1):
     else:
         W = .0022; R = []
         for k, (p, hh) in enumerate(zip(path, hs)):
-            up = V((0, 0, hh / 2)) if k < len(path) - 1 or LEV != 'hi' else (path[k] - path[k - 1]).normalized().cross(V((s, 0, 0))) * (hh / 2) * s
+            up = V((0, 0, hh / 2)) if k < len(path) - 1 else (path[k] - path[k - 1]).normalized().cross(V((s, 0, 0))) * (hh / 2) * s
             ox = V((s * W, 0, 0))
             R.append([bm.verts.new(p + up), bm.verts.new(p + up + ox), bm.verts.new(p - up + ox), bm.verts.new(p - up)])
         for k in range(len(R) - 1):

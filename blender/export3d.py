@@ -204,6 +204,9 @@ SRC = {
     "Marlowe player high-tops.blend": ["Boots_hitop"],
     # 16 Dec 2026, Cam picked the 204 slides, rebuilt seamless at the ankle (200 tris; 2D shoes 'slides'; carries the bare foot)
     "Marlowe player slides.blend": ["Boots_slide"],
+    "Marlowe player sunglasses.blend": ["Shades"],   # 16 Dec 2026, Cam picked the 98 with ear hooks (114 tris)
+    "Marlowe player chain.blend": ["Chain_neck"],   # 16 Dec 2026, Cam picked 144 tris; worn over the top, Fit_<top> keys
+
 }
 items = []
 for f, names in SRC.items():

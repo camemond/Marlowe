@@ -54,6 +54,16 @@ for(const [nm,L,want] of [['Sal',%s,['Top_denim','Bottom_cargo','Beard_goatee','
 {applyLook(M,{top:'denim',topC:'#4a6a92',top2:'#e8e4dc',under:'#e8e4dc',legs:'jeans',legC:'#1e1e22',hair:'long',hairC:'#141210',beard:'',skin:'#8a5a3a',shoes:'hightops',shoeC:'#a8282a',fem:1},{});
   check('Ida: high-tops (194 tris) alone, sneakers and work boots hidden',shown('Boots_').every(n=>n.startsWith('Boots_hitop'))&&shown('Boots_hitop').length>0&&tris('Boots_hitop')===194&&!sneak(),[shown('Boots_'),tris('Boots_hitop'),sneak()]);
   check('Ida: denim jacket, jeans, long hair, no hat or beard',shown('Top_denim').length>0&&shown('Bottom_jeans').length>0&&shown('Hair_shoulder').length>0&&shown('Hat_').length===0&&shown('Beard_').length===0,[shown('Top_'),shown('Hair_'),shown('Hat_')]);}
+/* 16 Dec 2026: the player's chain (144 tris, over the top with its Fit_ key) and sunglasses (114 tris) */
+{const fit=()=>{const a=[];M.traverse(o=>{if(o.isMesh&&o.name.startsWith('Chain_neck')&&o.morphTargetDictionary)for(const [k,i] of Object.entries(o.morphTargetDictionary))if(o.morphTargetInfluences[i])a.push(k);});return a;};
+  applyLook(M,{skin:'#c99a76',hair:'crop',top:'hoodie',legs:'jeans',chain:1,shades:1},{});
+  check('player with chain and sunglasses: Chain_neck (144) on Fit_hooded, Shades (114), no Chain_gold',shown('Chain_neck').length>0&&tris('Chain_neck')===144&&fit().join()==='Fit_hooded'&&shown('Shades').length>0&&tris('Shades')===114&&!shown('Chain_gold').length,[shown('Chain_'),tris('Chain_neck'),fit(),shown('Shades'),tris('Shades')]);
+  applyLook(M,{skin:'#c99a76',hair:'crop',top:'tee',legs:'jeans',chain:1,shades:1},{body:'wvest',head:'mask'});
+  check('under a vest and ski mask: no chain, no sunglasses',!shown('Chain_neck').length&&!shown('Shades').length,[shown('Chain_'),shown('Shades')]);
+  applyLook(M,{skin:'#c99a76',hair:'crop',top:'tee',legs:'jeans'},{});
+  check('no chain or sunglasses in the look: both hidden',!shown('Chain_neck').length&&!shown('Shades').length,[shown('Chain_'),shown('Shades')]);
+  applyLook(M,{top:'tee',topC:'#e8e4dc',legs:'chinos',hair:'fade',beard:'full',skin:'#5e3a24',shoes:'boots',chain:1},{});check('Lou wears the chain',shown('Chain_neck').length>0&&!shown('Chain_gold').length,shown('Chain_'));
+  applyLook(M,{top:'hawaii',heavy:1,chain:1,legs:'jeans',skin:'#c89a72'},{});check('Manny keeps his own chain only',shown('Chain_gold').length>0&&!shown('Chain_neck').length,shown('Chain_'));}
 /* 16 Dec 2026: backwards cap (the snapback turned round, 274 tris): players and Sal */
 {applyLook(M,{skin:'#c99a76',hair:'crop',top:'tee',legs:'jeans',hat:'back',hatC:'#c8682a'},{});
   check('player in the backwards cap: Hat_back (274 tris) alone, crop with its Hat_back key',shown('Hat_').every(n=>n.startsWith('Hat_back'))&&shown('Hat_back').length>0&&tris('Hat_back')===274&&shown('Hair_crop').length>0,[shown('Hat_'),tris('Hat_back'),shown('Hair_'),shown('Scalp_')]);}
