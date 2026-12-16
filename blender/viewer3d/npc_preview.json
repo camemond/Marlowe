@@ -1,4 +1,1 @@
-{
- "_tops": {"blazer": ["Top_blazer", "Blazer, 1,225 triangles"], "blazerB": ["Top_blazerB", "Blazer, 961 triangles"], "blazerC": ["Top_blazerC", "Blazer, 793 triangles"]},
- "Ruth": {"top": "blazer", "topC": "#5a5a60", "top2": "#e8e4dc", "legs": "chinos", "legC": "#3a3a40", "hair": "long", "hairC": "#3a3a40", "beard": "", "skin": "#d8b8a0", "shoes": "boots", "shoeC": "#1a1a1a", "hat": "beanie", "hatC": "#3a3a40", "fem": 1}
-}
+{}

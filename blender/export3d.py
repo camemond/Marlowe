@@ -174,6 +174,8 @@ SRC = {
     # 14 Dec 2026, Cam picked the field cargo (design A) at the lower triangle count: Marksmanship Cargo pants on the new base
     "Marlowe player marksman cargo.blend": ["Pants_cargo"],
     "Marlowe player canvas jacket.blend": ["Top_canvas_jacket"],
+    # 16 Dec 2026, Cam picked the 793-tri blazer: the collared shirt's shape (body on Fit_collared), for Ruth, Ellis and the thrift store
+    "Marlowe player blazer.blend": ["Top_blazer"],
     # 14 Dec 2026, Cam approved: Marksman's gloves = the slim hands unchanged in brown stitched leather (replaces the old gloves)
     "Marlowe player marksman gloves.blend": ["Gloves_marksman"],
     # 14 Dec 2026, Cam picked design B (rag wrap) at 192 tris: the neck gaiter on the new head/body, with a Fit_<top> key per thrift top
