@@ -70,6 +70,11 @@ for(const [nm,L,want] of [['Sal',%s,['Top_denim','Bottom_cargo','Beard_goatee','
 /* 16 Dec 2026: slides (200 tris, with their own bare foot) */
 {applyLook(M,{skin:'#c99a76',hair:'crop',top:'tee',legs:'shorts',shoes:'slides',shoeC:'#1e1e22'},{});
   check('player in slides: slides (200 tris) alone, sneakers and other shoes hidden',shown('Boots_').every(n=>n.startsWith('Boots_slide'))&&shown('Boots_slide').length>0&&tris('Boots_slide')===200&&!sneak(),[shown('Boots_'),tris('Boots_slide'),sneak()]);}
+/* 16 Dec 2026: the field jacket (866 tris): a player whose 2D top is Field jacket; the body under it wears Fit_collared */
+{const fitOn=()=>{let r=null;M.traverse(o=>{if(o.parent&&o.parent.name==='Head'&&o.morphTargetDictionary&&o.morphTargetDictionary.Fit_collared!==undefined)r=o.morphTargetInfluences[o.morphTargetDictionary.Fit_collared];});return r;};
+  applyLook(M,{top:'field',topC:'#4a5038',top2:'#3a4030',legs:'cargo',hair:'crop',beard:'',skin:'#c99a76'},{});
+  check('player in the field jacket: Top_field (866 tris) alone, body on Fit_collared',shown('Top_').every(n=>n.startsWith('Top_field'))&&shown('Top_field').length>0&&tris('Top_field')===866&&fitOn()===1,[shown('Top_'),tris('Top_field'),fitOn()]);
+  applyLook(M,{top:'tee',legs:'jeans',hair:'crop',beard:'',skin:'#c99a76'},{});check('not worn: field jacket hidden',!shown('Top_field').length,shown('Top_'));}
 /* 16 Dec 2026: the blazer (793 tris): Ruth; the body under it wears Fit_collared; a regular-body player gets it from the 2D blazer */
 {const fitOn=()=>{let r=null;M.traverse(o=>{if(o.parent&&o.parent.name==='Head'&&o.morphTargetDictionary&&o.morphTargetDictionary.Fit_collared!==undefined)r=o.morphTargetInfluences[o.morphTargetDictionary.Fit_collared];});return r;};
   applyLook(M,{top:'blazer',topC:'#5a5a60',top2:'#e8e4dc',legs:'chinos',legC:'#3a3a40',hair:'long',hairC:'#3a3a40',beard:'',skin:'#d8b8a0',shoes:'boots',shoeC:'#1a1a1a',hat:'beanie',hatC:'#3a3a40',fem:1},{});

@@ -12,7 +12,7 @@ LOOKTOP.collared='Top_collared';LOOKTOP.longsleeve='Top_longsleeve';SKIN_TOP.col
 /* ---------------------------------------------------------------- choices */
 const OPT={
  top:[['longsleeve','Long sleeve'],['tee','Graphic tee'],['tank','Plain tee'],['collared','Collared button-up'],['flannel','Flannel'],['hoodie','Hoodie'],['track','Track jacket'],
-  ['bomber','Bomber'],['leather','Leather jacket'],['varsity','Varsity jacket'],['puffer','Puffer'],['denim','Denim jacket'],['blazer','Blazer'],['hawaii','Hawaiian (heavy NPC body)']],
+  ['bomber','Bomber'],['leather','Leather jacket'],['varsity','Varsity jacket'],['puffer','Puffer'],['denim','Denim jacket'],['blazer','Blazer'],['field','Field jacket'],['hawaii','Hawaiian (heavy NPC body)']],
  legs:[['jeans','Jeans'],['ripped','Ripped jeans'],['cargo','Cargo pants'],['trackp','Track pants'],['chinos','Chinos'],['shorts','Shorts']],
  hair:[['','Bald'],['buzz','Buzz cut'],['crop','Textured crop'],['fade','Fade'],['slick','Swept back'],['spiky','Spiked'],['afro','Afro'],['long','Long: shoulder length'],['swept','Long: swept back'],['longA','Long: shoulder length + straight fringe'],['longB','Long: shoulder length + side-swept fringe'],['longC','Long: shoulder length + curtain fringe'],['ponyA','Long: ponytail + straight fringe'],['ponyB','Long: ponytail + side-swept fringe'],['ponyC','Long: ponytail + curtain fringe'],['sweptA','Long: swept back + straight fringe'],['sweptB','Long: swept back + side-swept fringe'],['sweptC','Long: swept back + curtain fringe'],['pony','Long: ponytail'],['bun','Long: low bun'],['dreads','Long: dreads']],
  beard:[['','Clean shaven'],['stubble','Stubble'],['mustache','Moustache'],['stache','Moustache and stubble'],['goatee','Goatee'],['full','Full beard']],

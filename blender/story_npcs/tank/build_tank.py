@@ -87,14 +87,66 @@ sm = lambda t: (lambda x: x * x * (3 - 2 * x))(max(0, min(1, t)))
 for v in sk:
     ax = abs(v.co.x)
     if ax < .15: v.co -= v.normal * IN; continue
-    o = Vector((v.co.x, AY, AZ)); dv = v.co - o; L = dv.length; h = hit(v) if ax > .31 else None
-    r = h[3] + IN if h else L * (1 + (K - 1) * sm((ax - .15) / .13))
-    if dv.z < 0 and ax < .30: r = L                # the underside by the armpit stays with the cloth
+    o = Vector((v.co.x, AY, AZ)); dv = v.co - o; L = dv.length; h = hit(v)
+    r = h[3] + IN if h and h[3] < L else L * (1 + (K - 1) * sm((ax - .15) / .13))
     v.co = o + dv / L * min(L, r)
-bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index == 1 and min(abs(v.co.x) for v in f.verts) > XE], context='FACES')
+# seamless joins (16 Dec, Cam: "the arms and neck connection need to be seamless"): the tank's own skin stays only where the body
+# has none (the cut-away shoulder tops). Everywhere the body's skin lies right under it (the neck and chest in the scoops, the arm
+# past the shoulder, the side under the arm) the tank's skin is dropped and the real body shows; the points left on the open edge
+# are put ON the body's surface with the body's own weights and normals, so the two skins meet with no step and move as one.
+import mathutils
+hb = bmesh.new()
+for c in HV: hb.verts.new(c)
+hb.verts.ensure_lookup_table()
+for pl in hd.data.polygons:
+    try: hb.faces.new([hb.verts[k] for k in pl.vertices])
+    except ValueError: pass
+bmesh.ops.triangulate(hb, faces=hb.faces[:]); hb.normal_update(); hb.faces.ensure_lookup_table()
+HB = BVHTree.FromBMesh(hb)
+NEAR = float(os.environ.get('NEAR', '.008'))
+dist = {v: (HB.find_nearest(v.co, .05)[3] or 9) for v in bm.verts}
+kill = [f for f in bm.faces if f.material_index == 1 and (abs(f.calc_center_median().x) < .105 or all(dist[v] < NEAR for v in f.verts))]
+bmesh.ops.delete(bm, geom=kill, context='FACES')
 bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+# small islands of skin left alone in the middle of the body go too
+seen = set()
+for f0 in [f for f in bm.faces if f.material_index == 1]:
+    if f0 in seen: continue
+    st = [f0]; isl = []; seen.add(f0)
+    while st:
+        g = st.pop(); isl.append(g)
+        for e in g.edges:
+            for h2 in e.link_faces:
+                if h2 not in seen and h2.material_index == 1: seen.add(h2); st.append(h2)
+    if len(isl) < 6 and not any(l.material_index == 0 for f in isl for v in f.verts for l in v.link_faces): bmesh.ops.delete(bm, geom=isl, context='FACES')
+bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+names = {g.index: g.name for g in hd.vertex_groups}
+JOIN = {}
+for v in bm.verts:
+    if not v.is_boundary or not all(f.material_index == 1 for f in v.link_faces): continue
+    c, n, fi, dd = HB.find_nearest(v.co, .08)
+    if c is None: continue
+    f = hb.faces[fi]; w3 = mathutils.interpolate.poly_3d_calc([q.co for q in f.verts], c)
+    nn = sum((q.normal * w for q, w in zip(f.verts, w3)), Vector()).normalized()
+    acc = {}
+    for q, w in zip(f.verts, w3):
+        for g in hd.data.vertices[q.index].groups:
+            if names[g.group] in RIG.data.bones: acc[names[g.group]] = acc.get(names[g.group], 0) + g.weight * w
+    v.co = c; JOIN[v] = (nn, sorted(acc.items(), key=lambda a: -a[1])[:4])
+print('skin points joined to the body:', len(JOIN))
+hb.free()
+bm.normal_update(); bm.verts.index_update()
+JI = {v.index: d for v, d in JOIN.items()}
 bpy.data.objects.remove(hd)
-bm.normal_update(); bm.to_mesh(me); bm.free()
+bm.to_mesh(me); bm.free()
 for p in me.polygons: p.use_smooth = True
+for i_, (nn, ws) in JI.items():
+    for g in list(me.vertices[i_].groups): ob.vertex_groups[g.group].remove([i_])
+    tot = sum(w for _, w in ws)
+    for nm, w in ws: (ob.vertex_groups.get(nm) or ob.vertex_groups.new(name=nm)).add([i_], w / tot, 'REPLACE')
+me.update()
+nrm = [v.normal.copy() for v in me.vertices]
+for i_, (nn, ws) in JI.items(): nrm[i_] = nn
+me.normals_split_custom_set_from_vertices([tuple(n) for n in nrm])
 print('TANK tris', sum(len(p.vertices) - 2 for p in me.polygons), 'cloth', sum(len(p.vertices) - 2 for p in me.polygons if p.material_index == 0), 'skin', sum(len(p.vertices) - 2 for p in me.polygons if p.material_index == 1))
 bpy.ops.wm.save_as_mainfile(filepath=OUT)
