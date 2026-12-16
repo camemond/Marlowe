@@ -58,6 +58,14 @@ for(const [nm,L,want] of [['Sal',%s,['Top_denim','Bottom_cargo','Beard_goatee','
   applyLook(M,{top:'blazer',topC:'#5a5a60',top2:'#e8e4dc',legs:'chinos',legC:'#3a3a40',hair:'long',hairC:'#3a3a40',beard:'',skin:'#d8b8a0',shoes:'boots',shoeC:'#1a1a1a',hat:'beanie',hatC:'#3a3a40',fem:1},{});
   check('Ruth: blazer (793 tris) alone, chinos, beanie, boots, body on Fit_collared',shown('Top_').every(n=>n.startsWith('Top_blazer'))&&shown('Top_blazer').length>0&&tris('Top_blazer')===793&&shown('Bottom_chinos').length>0&&shown('Hat_beanie').length>0&&shown('Boots_work').length>0&&fitOn()===1,[shown('Top_'),tris('Top_blazer'),fitOn()]);
   applyLook(M,{top:'blazer',legs:'jeans',hair:'crop',beard:'',skin:'#c99a76'},{});check('player in the 2D blazer: Top_blazer alone, body on Fit_collared',shown('Top_').every(n=>n.startsWith('Top_blazer'))&&shown('Top_blazer').length>0&&fitOn()===1,[shown('Top_'),fitOn()]);}
+/* 16 Dec 2026: fringes: each of the nine shows alone, folds under a hat (its Hat_ key on), and June wears the side-swept one */
+{const FR={longA:'Hair_shoulderfrA',longB:'Hair_shoulderfrB',longC:'Hair_shoulderfrC',ponyA:'Hair_ponyfrA',ponyB:'Hair_ponyfrB',ponyC:'Hair_ponyfrC',sweptA:'Hair_sweptfrA',sweptB:'Hair_sweptfrB',sweptC:'Hair_sweptfrC'},T={shoulder:322,pony:300,swept:318};let ok=true,bad=[];
+  for(const [k,m] of Object.entries(FR)){applyLook(M,{top:'tee',legs:'jeans',hair:k,beard:'',skin:'#c99a76'},{});const sh=shown('Hair_'),t=tris(m),want=T[m.slice(5).replace(/fr[ABC]$/,'')];
+    applyLook(M,{top:'tee',legs:'jeans',hair:k,beard:'',skin:'#c99a76',hat:'beanie'},{});let hk=0;M.traverse(o=>{if((o.name===m||(o.parent&&o.parent.name===m))&&o.morphTargetDictionary&&o.morphTargetDictionary.Hat_beanie!==undefined)hk=Math.max(hk,o.morphTargetInfluences[o.morphTargetDictionary.Hat_beanie]);});
+    if(!(sh.length&&sh.every(n=>n===m||n.startsWith(m+'_'))&&t===want&&hk===1)){ok=false;bad.push([k,sh,t,hk]);}}
+  check('the nine fringe cuts: each alone, right size, beanie key on',ok,bad);
+  applyLook(M,{top:'puffer',topC:'#3a4a5a',legs:'trackp',legC:'#5a8aa0',hair:'longB',hairC:'#6a4a2a',beard:'',skin:'#e0bc9a',shoeC:'#e8e4dc',fem:1},{});
+  check('June: puffer, track pants, long hair with the side-swept fringe',shown('Top_puffer').length>0&&shown('Bottom_track').length>0&&shown('Hair_').every(n=>n.startsWith('Hair_shoulderfrB'))&&shown('Hair_').length>0,[shown('Top_'),shown('Hair_')]);}
 /* 16 Dec 2026: female body: key Female on the body, hands and clothes, on only for looks with fem */
 {const fem=L=>{applyLook(M,L,{});let n=0,on=0;M.traverse(o=>{const d=o.morphTargetDictionary;if(o.isMesh&&d&&d.Female!==undefined){n++;if(o.morphTargetInfluences[d.Female]===1)on++;}});return [n,on];};
   const a=fem({top:'collared',legs:'chinos',hair:'long',skin:'#d8b48a',fem:1}),b=fem({top:'tee',legs:'jeans',hair:'crop',skin:'#c99a76'});

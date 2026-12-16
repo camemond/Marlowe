@@ -96,7 +96,9 @@ import json as _json
 # 16 Dec 2026: Mr. Wen's own haircut Hair_wen (186 tris, blender/story_npcs/wen/build_wenhair.py; gets the hat keys below like the short cuts)
 # and the long beard Beard_long (278 tris, rigid, its own Fit_<top> keys; blender/story_npcs/beard/build_longbeard.py), both Cam's picks
 _LH = []
-for _f, _pre in (("Marlowe player long hair.blend", "Hair_"), ("Marlowe player wen hair.blend", "Hair_"), ("Marlowe player long beard.blend", "Beard_")):
+# 16 Dec 2026, Cam: fringes (bangs) on the shoulder-length, ponytail and swept-back cuts, three styles each (straight, side-swept, curtain;
+# blender/story_npcs/fringe/build_fringe.py, +48 tris on each cut; they carry the cut's own keys and fold away under hats)
+for _f, _pre in (("Marlowe player long hair.blend", "Hair_"), ("Marlowe player fringe hair.blend", "Hair_"), ("Marlowe player wen hair.blend", "Hair_"), ("Marlowe player long beard.blend", "Beard_")):
     with bpy.data.libraries.load(os.path.join(M, _f), link=False) as (src, dstL):
         dstL.objects = [n for n in src.objects if n.startswith(_pre)]
     _LH += dstL.objects

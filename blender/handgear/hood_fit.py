@@ -47,6 +47,8 @@ RIG.data.pose_position = "POSE"
 # how far pressed hair stays off the scalp: the long cuts' crowns are a few big faces that dip under the curved scalp
 # between their corners (skin showed through at 1 mm), the short cuts are dense
 FLOOR = {'Hair_shoulder': .005, 'Hair_swept': .008, 'Hair_pony': .005, 'Hair_bun': .005}
+for _c in ('shoulder', 'swept', 'pony'):  # the fringe cuts (16 Dec 2026) are those cuts with bangs added
+    for _s in 'ABC': FLOOR['Hair_%sfr%s' % (_c, _s)] = FLOOR['Hair_' + _c]
 HAIRS = [o for o in PARTS if o.name.startswith("Hair_")]
 for o in HAIRS:
     if not (o.data.shape_keys and "Hat_hood" in o.data.shape_keys.key_blocks): cut_key(o, TH, THD, "Hat_hood")
