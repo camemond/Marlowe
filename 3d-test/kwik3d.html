@@ -1502,6 +1502,22 @@ function styFrame(dt){const d=STY.d;if(!d||!GLTF0)return;const on=new Set();
     A.n.visible=al>.25;A.mx.update(dt);}
   for(const k in STY.act)if(!on.has(k))STY.act[k].n.visible=false;}
 addEventListener('message',e=>{const d=e.data||{};if('marlowe3dStory' in d)styMsg(d.marlowe3dStory);});
+/* ------------------------------------------------------------------ try-on and the barber's chair (15 Dec 2026, p23)
+   marlowe3dTryOn {kind, turn}: walk to the spot, face it, close-up camera from the front with the player left of centre. */
+const LK={on:false,d:null,save:null,sit:0};
+function lkMsg(d){if(!d){if(LK.on){LK.on=false;Object.assign(cam,LK.save);if(LK.near!=null){camera.near=LK.near;camera.updateProjectionMatrix();LK.near=null;}if(LK.sit){doing=null;play('Relaxed');}const b=LK.d&&LK.d.kind==='barber';player.fl=b?1:0;player.x=b?14:15;player.y=36;LK.sit=0;placePlayer();}return;}
+  if(!LK.on){LK.on=true;LK.save={yaw:cam.yaw,pitch:cam.pitch,dist:cam.dist};LK.fl0=player.fl;player.path=[];player.target=null;if(marker)marker.visible=false;}
+  LK.d=d;const b=d.kind==='barber';player.fl=b?1:0;player.x=b?14:15;player.y=b?35:36;if(typeof f2Vis==='function')f2Vis();}
+function lkSpot(b,P){return b?new THREE.Vector3(14.5*S,F2+.08,35.5*S-.30):new THREE.Vector3((P.x??15.5)*S,tileH(15,36),(P.y??36.5)*S);}
+function lkFrame(dt){const d=LK.d,P=d.p||{},b=d.kind==='barber',g=lkSpot(b,P),v=g.clone().sub(model.position);
+  if(v.length()>2.5)model.position.copy(g);else model.position.add(v.multiplyScalar(Math.min(1,dt*6)));
+  player.face=(P.face??(b?Math.PI:.5))+(d.turn||0)*Math.PI/2;   /* the frame loop turns the model toward player.face */
+  if(b&&!LK.sit){LK.sit=1;doAct('sit');}if(!b&&!doing)play('Relaxed');
+  const yaw=P.yaw??(b?Math.PI+.42:.5),k=Math.min(1,dt*3),c=Math.cos(yaw),s=Math.sin(yaw),off=innerWidth>innerHeight?.62:0;
+  const tgt=model.position.clone().add(new THREE.Vector3(c*off,b?.78:1.0,-s*off));
+  let dy=yaw-cam.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));cam.yaw+=dy*k;cam.pitch+=((P.pitch??(b?.2:.42))-cam.pitch)*k;cam.dist+=((P.dist??(b?2.5:3.6))-cam.dist)*k;cam.ty.lerp(tgt,k);
+  if(LK.near==null)LK.near=camera.near;camera.near=Math.max(LK.near,cam.dist-1.05);camera.updateProjectionMatrix();}   /* cut away the wall, mirror counter or rack between the camera and you */
+addEventListener('message',e=>{const d=e.data||{};if('marlowe3dTryOn' in d)lkMsg(d.marlowe3dTryOn);});   /* marlowe3dLook is the game's look itself */
 const CV={inno:null,mx:null,acts:{},cur:null,atk:0,punch:0,bar:null,fx:[],dead:0};
 const caveSend=m=>{try{parent.postMessage({marlowe3dCave:m},'*');}catch(e){}};
 function chTap(cx,cy){if(!CH.d||!CH.d.walk)return;mouse.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(mouse,camera);
@@ -1725,7 +1741,7 @@ function walkToObj(o){
   if(!p&&o.npc){const home=walkinAt(o.x1,o.y1);const n2=near(2);p=findPath(player.x,player.y,(x,y,f)=>walkinAt(x,y)===home&&n2(x,y,f),player.fl);}   // talk over a counter, from inside the same building
   if(p){player.path=p;player.target=o;marker.visible=false;if(!p.length)gameTick();}else chat("You can't reach that.");
 }
-function onTap(...a){if(CN.on)return;if(CH.on){if(CH.d&&CH.d.walk)chTap(...a);return;}return onTap0(...a);} function onTap0(cx,cy){if(!model||FT.dead)return;const {obj,ground,gfl}=pickAt(cx,cy);if(obj){skPend=null;walkToObj(obj);return;}
+function onTap(...a){if(CN.on||LK.on)return;if(CH.on){if(CH.d&&CH.d.walk)chTap(...a);return;}return onTap0(...a);} function onTap0(cx,cy){if(!model||FT.dead)return;const {obj,ground,gfl}=pickAt(cx,cy);if(obj){skPend=null;walkToObj(obj);return;}
   if(ground){player.target=null;const tx=Math.floor(ground.x/S),ty=Math.floor(ground.z/S);walkTo(tx,ty,CAL2&&tx===22&&ty===34?1:gfl);}}
 /* everything under the cursor, nearest first (the same floor and inside rules as a left click) */
 function picksAt(cx,cy){mouse.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(mouse,camera);const out=[],pt=new THREE.Vector3(),inside=walkinAt(player.x,player.y);
@@ -1735,7 +1751,7 @@ function picksAt(cx,cy){mouse.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.s
 /* right click / long press: open the menu and do nothing else (like OSRS); an option is picked with a click */
 const menuEl=document.getElementById('menu');
 function closeMenu(){menuEl.style.display='none';}
-function openMenu(...a){if(CH.on||CN.on)return;return openMenu0(...a);} function openMenu0(cx,cy,got){if(!model||FT.dead)return;closeMenu();const hits=picksAt(cx,cy),{ground,gfl}=pickAt(cx,cy),opts=[];
+function openMenu(...a){if(CH.on||CN.on||LK.on)return;return openMenu0(...a);} function openMenu0(cx,cy,got){if(!model||FT.dead)return;closeMenu();const hits=picksAt(cx,cy),{ground,gfl}=pickAt(cx,cy),opts=[];
   if(!got&&objAsk(hits,cx,cy))return;
   for(const p of hits){const ok=p.act==='obj'?objKey(p):p.building&&objBld(p.building)?'b,'+p.building.name:null;
     if(ok&&got){const L=got.get(ok)||[];L.forEach(([v,n,c],i)=>opts.push([v,n||p.name,c||'cy',()=>objClick(ok,i,v)]));continue;}
@@ -2142,7 +2158,7 @@ function frame(){
     mixer.update(dt);for(const m of NPCMIX)m.update(dt);armPost(model);pitPost(model);for(const m of NPCMIX)armPost(m.getRoot());enemiesFrame(dt,now);skFrame(dt,now);heldFrame();ftFrame(dt,now);
     cam.yaw+=((hold.rr?1:0)-(hold.rl?1:0))*dt*1.9;cam.pitch=THREE.MathUtils.clamp(cam.pitch+((hold.tu?1:0)-(hold.td?1:0))*dt*1.1,.3,1.35);
     cam.dist=THREE.MathUtils.clamp(cam.dist*(1+((hold.zo?1:0)-(hold.zi?1:0))*dt*1.2),5,30);
-    if(CN.on)cnCam(dt);else cam.ty.lerp(model.position.clone().add(new THREE.Vector3(0,1.0,0)),Math.min(1,dt*8));
+    if(LK.on&&model)lkFrame(dt);else if(CN.on)cnCam(dt);else cam.ty.lerp(model.position.clone().add(new THREE.Vector3(0,1.0,0)),Math.min(1,dt*8));
     camera.position.set(cam.ty.x+Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist,cam.ty.y+Math.sin(cam.pitch)*cam.dist,cam.ty.z+Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist);
     camera.lookAt(cam.ty);sun.position.set(cam.ty.x-14,24,cam.ty.z-8);sun.target.position.copy(cam.ty);
     fadeOccluders();LEAF_U.uCam.value.copy(camera.position);LEAF_U.uHead.value.copy(model.position).y+=1.0;
