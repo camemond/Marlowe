@@ -1,1 +1,6 @@
-{}
+{
+ "sal": {"skin":"#8a5a3c","hair":"buzz","hairC":"#1a1a1a","beard":"goatee","beardC":"#1a1a1a","top":"denim","topC":"#4a5a6e","top2":"#2e3a48","legs":"cargo","legC":"#4a4236","shoes":"boots","shoeC":"#1e1a16","hat":"none","hatC":"#c8682a"},
+ "ellis": {"skin":"#e6cdb4","hair":"slick","hairC":"#141414","beard":"none","beardC":"#141414","top":"collared","topC":"#232327","top2":"#e8e4dc","legs":"jeans","legC":"#232327","shoes":"boots","shoeC":"#111111","hat":"none","hatC":"#111111"},
+ "lou": {"skin":"#5e3a24","hair":"fade","hairC":"#141210","beard":"full","beardC":"#141210","top":"tee","topC":"#e8e4dc","top2":"#e8e4dc","legs":"chinos","legC":"#1e1e22","shoes":"boots","shoeC":"#2a2420","hat":"none","hatC":"#1e1e22"},
+ "augie": {"skin":"#b8865e","hair":"buzz","hairC":"#6a645c","beard":"full","beardC":"#5a524a","top":"flannel","topC":"#7a7a76","top2":"#45454a","legs":"jeans","legC":"#2e3a4a","shoes":"boots","shoeC":"#2a1e16","hat":"beanie","hatC":"#4a3a2a"}
+}
