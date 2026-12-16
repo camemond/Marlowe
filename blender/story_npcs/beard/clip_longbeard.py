@@ -29,7 +29,7 @@ def armset():
         ps = RIG.pose.bones['shoulder.' + sd]; M = ps.matrix.copy(); M.translation.x += sg * .01; ps.matrix = M; bpy.context.view_layer.update()
         pu = RIG.pose.bones['upper_arm.' + sd]; M = pu.matrix.copy(); h = M.translation.copy()
         pu.matrix = Matrix.Translation(h) @ Matrix.Rotation(math.radians(-sg * 1), 4, 'Y') @ Matrix.Translation(-h) @ M; bpy.context.view_layer.update()
-HANG = {o.name: [v.index for v in o.data.vertices if v.co.z < 1.52] for o in BEARDS}   # the full beard part ends at z 1.523
+HANG = {o.name: [v.index for v in o.data.vertices if any(o.vertex_groups[g.group].name == 'lb_hang' for g in v.groups)] for o in BEARDS}
 res = {}; PUSH = {}
 for act in ACTS:
     a = bpy.data.actions[act]; RIG.animation_data.action = a
