@@ -50,10 +50,34 @@ def R(**k):d=dict(RB);d.update(k);return W(**d)
 RUM=[(1,R()),(10,R(tgtR=(-.10,-.70,.52),tgtL=(.15,-.56,.72),chest=(-4,14))),(20,R(tgtL=(.10,-.70,.52),tgtR=(-.15,-.56,.72),chest=(4,14))),
      (30,R(dz=-.06,hip=(-2,14),spine=(0,10),tgtR=(-.10,-.40,1.02),tgtL=(.14,-.58,.70),head=(-4,0),chest=(-3,6))),(40,R())]
 RUM_E={f:'io' for f,_ in RUM}
-CLIPS=[('WorkLoop',WORK,WORK_E),('PickUp',PICK,PICK_E),('DigLoop',DIG,DIG_E),('RummageLoop',RUM,RUM_E)]
+# ---- CookLoop (48 f): at the stove (top ~.92): left hand holds the pan handle out to his left, right hand stirs, a shake at f40
+CB=dict(WB,tgtL=(.22,-.36,.96),rollL=-10)
+def CK(**k):d=dict(CB);d.update(k);return W(**d)
+COOK=[(1,CK(tgtR=(-.06,-.44,.97))),(8,CK(tgtR=(-.02,-.50,.96))),(16,CK(tgtR=(.03,-.44,.97))),(24,CK(tgtR=(-.02,-.39,.98))),
+      (32,CK(tgtR=(-.06,-.44,.97))),(38,CK(tgtR=(-.10,-.36,1.00),tgtL=(.22,-.40,.99))),(42,CK(tgtR=(-.10,-.36,1.00),tgtL=(.22,-.33,.97))),(48,CK(tgtR=(-.06,-.44,.97)))]
+COOK_E={f:'io' for f,_ in COOK}
+# ---- SewLoop (48 f): leaning over the machine (bed ~.80): both hands flat on the cloth feeding it slowly away, lift and come back
+SB=dict(WB,dz=-.06,hip=(-2,10),spine=(0,12),chest=(0,9),head=(0,16),tgtL=(.10,-.36,.81),tgtR=(-.10,-.36,.81),rollL=-60,rollR=-60)
+def SW(**k):d=dict(SB);d.update(k);return W(**d)
+SEW=[(1,SW()),(36,SW(tgtL=(.10,-.48,.81),tgtR=(-.10,-.48,.81))),(42,SW(tgtL=(.10,-.42,.86),tgtR=(-.10,-.42,.86))),(48,SW())]
+SEW_E={1:'lin',36:'io',42:'io',48:'io'}
+# ---- LowerLoop (40 f): knees bent, leaning back a little, feeding a rope hand over hand down in front of him (lowering a body)
+LB=dict(dz=-.12,hip=(-2,-2),spine=(0,4),chest=(0,6),neck=(1,6),head=(0,16),kpL=(.25,-1,.1),kpR=(-.25,-1,.1),
+        poleL=(.6,.4,-.4),poleR=(-.6,.4,-.4),rollL=-20,rollR=-20)
+def LW(**k):d=dict(LB);d.update(k);return W(**d)
+LOWER=[(1,LW(tgtL=(.03,-.30,1.10),tgtR=(-.03,-.32,.92))),(10,LW(tgtL=(.03,-.32,.92),tgtR=(-.03,-.30,1.10))),
+       (20,LW(tgtL=(.03,-.32,.92),tgtR=(-.03,-.30,1.10))),(30,LW(tgtL=(.03,-.30,1.10),tgtR=(-.03,-.32,.92))),(40,LW(tgtL=(.03,-.30,1.10),tgtR=(-.03,-.32,.92)))]
+LOWER_E={f:'io' for f,_ in LOWER}
+# ---- RetortLoop (48 f): both hands on the tray at the waist, push it into the retort (lean in), hold, step back from the heat
+RT=dict(WB,dz=-.04,hip=(-2,4),spine=(0,4),chest=(0,4),head=(0,6),tgtL=(.14,-.30,.98),tgtR=(-.14,-.30,.98),rollL=-80,rollR=-80)
+def RTW(**k):d=dict(RT);d.update(k);return W(**d)
+RET=[(1,RTW()),(16,RTW(dz=-.08,hip=(-2,14),spine=(0,10),chest=(0,8),tgtL=(.14,-.62,.98),tgtR=(-.14,-.62,.98))),(26,RTW(dz=-.08,hip=(-2,14),spine=(0,10),chest=(0,8),tgtL=(.14,-.62,.98),tgtR=(-.14,-.62,.98))),
+     (36,RTW(hip=(-2,0),spine=(0,0),head=(-6,-4),tgtL=(.16,-.24,1.02),tgtR=(-.16,-.24,1.02))),(48,RTW())]
+RET_E={f:'io' for f,_ in RET}
+CLIPS=[('WorkLoop',WORK,WORK_E),('PickUp',PICK,PICK_E),('DigLoop',DIG,DIG_E),('RummageLoop',RUM,RUM_E),('CookLoop',COOK,COOK_E),('SewLoop',SEW,SEW_E),('LowerLoop',LOWER,LOWER_E),('RetortLoop',RET,RET_E)]
 _rest=_src[_src.index('def ease('):]
-_rest=_rest.replace("for name in('Relaxed','SitStart','SitLoop','SitEnd'):","for name in('Relaxed','WorkLoop','PickUp','DigLoop','RummageLoop'):").replace('Marlowe player sit.glb','Marlowe player work.glb').replace('animations sit.blend','animations work.blend')
+_rest=_rest.replace("for name in('Relaxed','SitStart','SitLoop','SitEnd'):","for name in('Relaxed','WorkLoop','PickUp','DigLoop','RummageLoop','CookLoop','SewLoop','LowerLoop','RetortLoop'):").replace('Marlowe player sit.glb','Marlowe player work.glb').replace('animations sit.blend','animations work.blend')
 _rest=_rest.replace("cube('seat',(0,SEATY,SEATZ-.03),(1.2,.42,.06),W);cube('back',(0,SEATY+.22,.72),(1.2,.05,.56),W);cube('ends',(-.62,SEATY,.45),(.07,.5,.9),W)",
                     "cube('bench',(0,-.62,.45),(1.0,.4,.9),W)")
-_rest=_rest.replace("{'SitStart':(1,18,27,40),'SitLoop':(48,),'SitEnd':(20,)}","{'WorkLoop':(1,33),'PickUp':(15,24),'DigLoop':(8,31),'RummageLoop':(10,30)}")
+_rest=_rest.replace("{'SitStart':(1,18,27,40),'SitLoop':(48,),'SitEnd':(20,)}","{'WorkLoop':(1,33),'PickUp':(15,24),'DigLoop':(8,31),'RummageLoop':(10,30),'CookLoop':(8,40),'SewLoop':(36,),'LowerLoop':(1,10),'RetortLoop':(16,36)}")
 exec(_rest)

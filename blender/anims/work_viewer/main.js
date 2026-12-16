@@ -14,12 +14,18 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(18,18),new THREE.MeshStandar
 const M=c=>new THREE.MeshStandardMaterial({color:c,roughness:.9,flatShading:true});
 const box=(w,h,d,c,x,y,z,p=sc)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c));m.position.set(x,y,z);p.add(m);return m;};
 // props per motion
-const P={WorkLoop:new THREE.Group(),PickUp:new THREE.Group(),DigLoop:new THREE.Group(),RummageLoop:new THREE.Group()};for(const k in P)sc.add(P[k]);
+const P={WorkLoop:new THREE.Group(),PickUp:new THREE.Group(),DigLoop:new THREE.Group(),RummageLoop:new THREE.Group(),CookLoop:new THREE.Group(),SewLoop:new THREE.Group(),LowerLoop:new THREE.Group(),RetortLoop:new THREE.Group()};for(const k in P)sc.add(P[k]);
 box(1.2,.88,.5,'#7a6a58',0,.44,.56,P.WorkLoop);box(.42,.025,.28,'#b08a5a',0,.895,.44,P.WorkLoop);box(.24,.03,.08,'#9aa4a8',-.02,.92,.44,P.WorkLoop);
 const crate=box(.42,.26,.32,'#8a6a3e',0,.13,.36,P.PickUp);
 box(1.1,.7,.62,'#3e5a4a',0,.35,.72,P.RummageLoop);box(1.0,.02,.52,'#1a1c1a',0,.705,.72,P.RummageLoop);
 const hole=new THREE.Mesh(new THREE.PlaneGeometry(.9,1.6),new THREE.MeshBasicMaterial({color:'#2a1e14'}));hole.rotation.x=-Math.PI/2;hole.position.set(0,.005,1.15);P.DigLoop.add(hole);
 const mound=new THREE.Mesh(new THREE.SphereGeometry(.45,10,6,0,Math.PI*2,0,Math.PI/2),M('#5a4430'));mound.scale.set(1,.5,1.3);mound.position.set(-.85,0,.6);P.DigLoop.add(mound);
+box(1.0,.88,.55,'#4a4c50',0,.44,.58,P.CookLoop);box(.3,.05,.3,'#1e1e20',.02,.905,.46,P.CookLoop);const pan=new THREE.Mesh(new THREE.CylinderGeometry(.13,.11,.05,12),M('#2a2a2c'));pan.position.set(.02,.95,.46);P.CookLoop.add(pan);box(.2,.02,.03,'#2a2a2c',.2,.96,.44,P.CookLoop);
+box(1.0,.76,.6,'#6a5440',0,.38,.6,P.SewLoop);box(.42,.2,.16,'#d8d0c0',-.12,.86,.62,P.SewLoop);box(.12,.12,.16,'#d8d0c0',.06,.82,.62,P.SewLoop);box(.5,.01,.36,'#7a4a5a',0,.765,.48,P.SewLoop);
+const pit=new THREE.Mesh(new THREE.PlaneGeometry(.9,2.0),new THREE.MeshBasicMaterial({color:'#1e160e'}));pit.rotation.x=-Math.PI/2;pit.position.set(0,.005,1.35);P.LowerLoop.add(pit);
+const rope=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,1,5),M('#b8a478'));P.LowerLoop.add(rope);
+box(1.1,1.5,.7,'#5a5a5e',0,.75,.95,P.RetortLoop);box(.7,.4,.05,'#140c08',0,.98,.595,P.RetortLoop);const glow=new THREE.Mesh(new THREE.PlaneGeometry(.62,.32),new THREE.MeshBasicMaterial({color:'#ff7a2a'}));glow.position.set(0,.98,.62);P.RetortLoop.add(glow);
+const tray=box(.4,.03,.55,'#8a8c90',0,.95,.4,P.RetortLoop);
 const shovel=new THREE.Group();sc.add(shovel);
 const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.016,.016,1,6),M('#8a6a3e'));shovel.add(shaft);
 const blade=new THREE.Mesh(new THREE.BoxGeometry(.2,.26,.012),M('#5a5e62'));shovel.add(blade);
@@ -45,6 +51,8 @@ addEventListener('resize',size);size();view('side');
 const A=new THREE.Vector3(),B=new THREE.Vector3(),U=new THREE.Vector3(0,1,0);
 function props(){if(!hL)return;hL.getWorldPosition(A);hR.getWorldPosition(B);
   if(mode==='PickUp'){const t=act.time*24;if(t>=15&&t<=26){crate.position.copy(A).add(B).multiplyScalar(.5);crate.position.y-=.06;}else crate.position.set(0,.13,.36);}
+  if(mode==='LowerLoop'){const top=A.clone().add(B).multiplyScalar(.5),end=new THREE.Vector3(0,.0,1.35),d=end.clone().sub(top),L=d.length();rope.position.copy(top).add(end).multiplyScalar(.5);rope.quaternion.setFromUnitVectors(U,d.normalize());rope.scale.set(1,L,1);}
+  if(mode==='RetortLoop'){const c=A.clone().add(B).multiplyScalar(.5);tray.position.set(0,c.y-.03,c.z+.25);}
   if(mode==='DigLoop'){const d=B.clone().sub(A).normalize(),top=A.clone().addScaledVector(d,-.08),end=A.clone().addScaledVector(d,1.15),L=top.distanceTo(end);
     shaft.position.copy(top).add(end).multiplyScalar(.5);shaft.quaternion.setFromUnitVectors(U,d);shaft.scale.set(1,L,1);
     blade.position.copy(end).addScaledVector(d,.1);blade.quaternion.setFromUnitVectors(U,d);grip.position.copy(top);grip.quaternion.setFromUnitVectors(U,d);}}
