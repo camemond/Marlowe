@@ -75,6 +75,7 @@ function look(){return {top:S.top,legs:S.legs,hair:S.hair,beard:S.beard,hat:S.ha
 /* characters (15 Dec 2026, Cam: "If you are ever showing me anything to review that's a 3-D asset, give me a 3-D viewer"): the storyline NPCs
    as the game's 3D page dresses them (their LOOKS look objects, pasted in by build.py) plus looks waiting on Cam's OK (PREVIEW) */
 for(const [k,[mesh,label]] of Object.entries(window.PREVIEW_HATS||{})){HAT3D[k]=mesh;OPT.hat.push([k,label+' (preview)']);}
+for(const [k,[mesh,label]] of Object.entries(window.PREVIEW_TOPS||{})){LOOKTOP[k]=mesh;EXTRA_TOP.add(mesh);OPT.top.push([k,label+' (preview)']);}
 for(const [k,[mesh,label]] of Object.entries(window.PREVIEW_SHOES||{})){SHOE3D[k]=mesh;OPT.shoes.push([k,label+' (preview)']);}
 for(const [k,[mesh,label]] of Object.entries(window.PREVIEW_HAIRS||{})){HAIR3D[k]=mesh;OPT.hair.push([k,label+' (preview)']);}
 for(const [k,[mesh,label]] of Object.entries(window.PREVIEW_BEARDS||{})){BEARD3D[k]=mesh;OPT.beard.push([k,label+' (preview)']);}

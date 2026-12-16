@@ -15,9 +15,9 @@ import json
 NL = {k: v for k, v in re.findall(r"\n  (\w+):\{[^\n]*?look:(\{[^}]*\})", T)}
 NAMES = {k: v.get('name', k) for k, v in json.load(open(os.path.join(repo, 'blender', 'story_npcs', 'npcs.json'))).items() if isinstance(v, dict)}
 PV = json.load(open(os.path.join(here, 'npc_preview.json'))) if os.path.exists(os.path.join(here, 'npc_preview.json')) else {}
-PH = PV.pop('_hats', {}); PS = PV.pop('_shoes', {}); PHR = PV.pop('_hairs', {}); PBR = PV.pop('_beards', {})  # hats waiting on Cam's OK: key -> [mesh, label] (the glb must have the mesh: --glb <file>)
+PH = PV.pop('_hats', {}); PS = PV.pop('_shoes', {}); PHR = PV.pop('_hairs', {}); PBR = PV.pop('_beards', {}); PT = PV.pop('_tops', {})  # hats waiting on Cam's OK: key -> [mesh, label] (the glb must have the mesh: --glb <file>)
 st = sys.argv[sys.argv.index('--start') + 1] if '--start' in sys.argv else ''
-npcjs = 'window.NPC_LOOKS={%s};window.NPC_PREVIEW=%s;window.NPC_NAMES=%s;window.START_NPC=%s;window.PREVIEW_HATS=%s;window.PREVIEW_SHOES=%s;window.PREVIEW_HAIRS=%s;window.PREVIEW_BEARDS=%s;' % (','.join('%s:%s' % kv for kv in NL.items()), json.dumps(PV), json.dumps(NAMES), json.dumps(st), json.dumps(PH), json.dumps(PS), json.dumps(PHR), json.dumps(PBR))
+npcjs = 'window.NPC_LOOKS={%s};window.NPC_PREVIEW=%s;window.NPC_NAMES=%s;window.START_NPC=%s;window.PREVIEW_HATS=%s;window.PREVIEW_SHOES=%s;window.PREVIEW_HAIRS=%s;window.PREVIEW_BEARDS=%s;window.PREVIEW_TOPS=%s;' % (','.join('%s:%s' % kv for kv in NL.items()), json.dumps(PV), json.dumps(NAMES), json.dumps(st), json.dumps(PH), json.dumps(PS), json.dumps(PHR), json.dumps(PBR), json.dumps(PT))
 open(os.path.join(TD, 'v3_main.js'), 'w').write(m)
 subprocess.check_call([shutil.which('npx') or 'npx', 'esbuild', 'v3_main.js', '--bundle', '--minify', '--format=iife', '--outfile=v3_bundle.js'], cwd=TD)
 h = open(os.path.join(here, 'head.html')).read(); b = open(os.path.join(TD, 'v3_bundle.js')).read()
@@ -27,7 +27,7 @@ if '--embed' in sys.argv:
 # --txt <dir>: the model as base64 text pieces for publishing (player.txt, player2.txt ...; each under the host's 32 MiB file limit)
 if '--txt' in sys.argv:
     td = sys.argv[sys.argv.index('--txt') + 1]; os.makedirs(td, exist_ok=True)
-    raw = open(sys.argv[sys.argv.index('--glb') + 1] if '--glb' in sys.argv else os.path.join(repo, '3d-test', 'player.glb'), 'rb').read(); CH = 18 * 1024 * 1024
+    raw = open(sys.argv[sys.argv.index('--glb') + 1] if '--glb' in sys.argv else os.path.join(repo, '3d-test', 'player.glb'), 'rb').read(); CH = 16 * 1024 * 1024
     chunks = [raw[i:i + CH] for i in range(0, len(raw), CH)]
     for k, c in enumerate(chunks): open(os.path.join(td, 'player.txt' if k == 0 else 'player%d.txt' % (k + 1)), 'w').write(base64.b64encode(c).decode())
     npcjs += 'window.GLB_PARTS=%d;' % len(chunks); print('model pieces', len(chunks))
