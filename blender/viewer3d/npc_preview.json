@@ -1,1 +1,4 @@
-{}
+{
+ "_shoes": {"slides": ["Boots_slide", "Slides, 348 triangles"], "slidesB": ["Boots_slideB", "Slides, 204 triangles"], "slidesC": ["Boots_slideC", "Slides, 144 triangles"]},
+ "Slides": {"top": "tee", "topC": "#e8e4dc", "top2": "#2a2a30", "legs": "shorts", "legC": "#3a4a5a", "hair": "crop", "hairC": "#3a2a1e", "beard": "stubble", "skin": "#c99a76", "shoes": "slides", "shoeC": "#1e1e22"}
+}
