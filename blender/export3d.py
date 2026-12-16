@@ -261,6 +261,14 @@ for o in [o for o in PARTS if o.name.startswith("Hair_") and "gone_Hat_visor" in
         sp.parent = RIG; sp.modifiers.new("Armature", "ARMATURE").object = RIG
         if "hair" in bpy.data.materials: sp.data.materials[0] = bpy.data.materials["hair"]
         PARTS.append(sp)
+# 16 Dec 2026, Cam picked the fuller female body ("B"): shape key Female on the body, hands, gloves and every top and pants
+# (blender/story_npcs/female/female_field.py; the page turns it on for looks with fem:1 and makes them a little shorter).
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "story_npcs", "female", "female_field.py")).read())
+for o in [o for o in bpy.data.objects if o.type == "MESH" and (o.name in ("Head", "Hands") or o.name.startswith(("Top_", "Bottom_", "Pants_", "Gloves_"))) and o.name != "Top_hoodie"]:
+    if not o.data.shape_keys: o.shape_key_add(name="Basis")
+    _bs = o.data.shape_keys.key_blocks[0]; _mw = o.matrix_world; _mi = _mw.inverted()
+    _kb = o.shape_key_add(name="Female", from_mix=False)
+    for _v, _d in zip(_bs.data, _kb.data): _d.co = _mi @ female(_mw @ _v.co, 1.)
 BODY = [bpy.data.objects[n] for n in ("Hands", "Top_hoodie", "Shoes")]
 # the story parts: head, face, jeans, every haircut, facial hair and thrift top (the page shows the ones in your look)
 BODY += PARTS

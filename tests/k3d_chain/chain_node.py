@@ -50,6 +50,10 @@ for(const [nm,L,want] of [['Sal',%s,['Top_denim','Bottom_cargo','Beard_goatee','
 /* 16 Dec 2026: Lin the cook (tall chef's hat, 88 tris) */
 {applyLook(M,{top:'collared',topC:'#e9e5da',legs:'chinos',legC:'#2b2b30',hair:'long',hairC:'#1a1410',beard:'',skin:'#d8b48a',shoeC:'#1a1a1a',hat:'cook'},{});
   check("Lin: chef's hat (88 tris) alone, long hair, collared shirt, chinos",shown('Hat_').every(n=>n.startsWith('Hat_cook'))&&tris('Hat_cook')===88&&shown('Hair_shoulder').length>0&&shown('Top_collared').length>0&&shown('Bottom_chinos').length>0,[shown('Hat_'),tris('Hat_cook'),shown('Hair_'),shown('Top_')]);}
+/* 16 Dec 2026: female body: key Female on the body, hands and clothes, on only for looks with fem */
+{const fem=L=>{applyLook(M,L,{});let n=0,on=0;M.traverse(o=>{const d=o.morphTargetDictionary;if(o.isMesh&&d&&d.Female!==undefined){n++;if(o.morphTargetInfluences[d.Female]===1)on++;}});return [n,on];};
+  const a=fem({top:'collared',legs:'chinos',hair:'long',skin:'#d8b48a',fem:1}),b=fem({top:'tee',legs:'jeans',hair:'crop',skin:'#c99a76'});
+  check('female body: the Female key is on every piece for a fem look and off for the player',a[0]>25&&a[1]===a[0]&&b[1]===0,[a,b]);}
 const p={skin:'#c99a76',hair:'crop',hairC:'#3e2a1e',beard:'',top:'tee',topC:'#556040',legs:'jeans',legC:'#34425e'};
 applyLook(M,p,{});check('player: no chain',shown('Chain_gold').length===0);
 applyLook(M,{...p,chain:1},{});check('player with the 2D chain option: no chain (built for Manny only)',shown('Chain_gold').length===0);
