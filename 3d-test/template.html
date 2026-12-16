@@ -751,7 +751,7 @@ const LOOKS={
   june:{top:'#3a4a5a',top2:'#6a9ab0',leg:'#5a8aa0',skin:'#e0bc9a',shoe:'#e8e4dc',face:'W'},
   dee:{top:'#4a6a92',top2:'#e8e4dc',leg:'#1e1e22',skin:'#8a5a3a',shoe:'#a8282a',face:'N',hair:'Hair_sidepart',hairC:'#141210'},
   wen:{top:'#e9e5da',top2:'#5a1712',leg:'#e9e5da',skin:'#c79a72',shoe:'#1a1a1a',face:'S',look:{top:'track',topC:'#e9e5da',top2:'#5a1712',legs:'trackp',legC:'#e9e5da',leg2:'#5a1712',hair:'wen',hairC:'#8d8d8a',beard:'',skin:'#c79a72',shoeC:'#1a1a1a'}},
-  kcook:{top:'#e8e4dc',top2:'#c8c4bc',leg:'#2a2a2a',skin:'#d8b48e',shoe:'#1a1a1a',face:'W'},
+  kcook:{top:'#e8e4dc',top2:'#c8c4bc',leg:'#2a2a2a',skin:'#d8b48e',shoe:'#1a1a1a',face:'W',look:{top:'collared',topC:'#e9e5da',top2:'#d6d2c6',legs:'chinos',legC:'#2b2b30',hair:'long',hairC:'#1a1410',beard:'',skin:'#d8b48a',shoeC:'#1a1a1a',hat:'cook',hatC:'#e9e5da'}},
   manny:{top:'#6a2e34',top2:'#4a1e24',leg:'#3a3226',skin:'#b88a66',shoe:'#2a1e16',face:'N',look:{top:'hawaii',topC:'#2f7a8a',legs:'jeans',legC:'#3a3a44',hair:'',hairC:'#3a2a20',beard:'mustache',beardC:'#3a2a20',skin:'#c89a72',shoeC:'#1a1a1a',heavy:1,chain:1}},/* 13 Dec 2026, Cam: "Put Manny in": heavy body, Hawaiian shirt (print baked, not tinted), dark jeans, bald; 15 Dec: dark brown moustache as in 2D, gold rope chain with a coin under the shirt (Chain_gold) */
   /* storyline NPCs on the new body and clothes (13 Dec 2026, Cam approved Ray: "Put him in"): an NPC with a look wears it through applyLook like the player */
   ray:{top:'#8a7458',top2:'#c8d4dc',leg:'#5e4a38',skin:'#b88a66',shoe:'#1a1a1a',face:'S',look:{top:'denim',topC:'#8a7458',under:'#c8d4dc',legs:'chinos',legC:'#5e4a38',hair:'buzz',hairC:'#b8b6b0',beard:'mustache',beardC:'#b8b6b0',skin:'#b88a66',shoeC:'#1a1a1a',hat:'mail',hatC:'#6a5440'}},
@@ -1049,7 +1049,7 @@ const HIDE_HAIR=new Set(['moto','mh_tin','mh_alu','mh_steel','mh_brass','mask'])
 /* thrift hats (13 Dec 2026, Cam approved the Snapback and the Beanie): your look's hat picks the mesh; hats not modelled yet show none.
    Anything worn on the head hides the hat, except the neck gaiter. While a hat shows, every Hair_* turns on its shape key of the
    same name (only the hair poking through the hat is pulled in) and Scalp_<hat>_<cut> shows: the head where hair was removed, in the hair colour. */
-const HAT3D={snap:'Hat_snap',beanie:'Hat_beanie',bucket:'Hat_bucket',mail:'Hat_mail',visor:'Hat_visor'};
+const HAT3D={snap:'Hat_snap',beanie:'Hat_beanie',bucket:'Hat_bucket',mail:'Hat_mail',visor:'Hat_visor',cook:'Hat_cook'};
 const onN=(n,k)=>!!k&&(n===k||n.startsWith(k+'_'));
 const hatCols=hc=>({cap_crown:hc,cap_under:shc(hc,.72),cap_strap:shc(hc,.6),cap_band:'#2a2a2a',beanie_knit:hc,beanie_in:shc(hc,.7),bucket:hc,bucket_under:shc(hc,.8),bucket_band:'#2a2a2a',mcap_crown:hc,mcap_under:shc(hc,.72),mcap_strap:shc(hc,.6),mcap_band:'#2a2a2a',mcap_slide:'#b8902e',mcap_patch:'#e6dcc0'});
 /* NPC hats (13 Dec 2026, Cam: "Turn on NPC hats"): townsfolk wear the hat from their 2D look when it's modelled (Sal's backwards cap isn't),

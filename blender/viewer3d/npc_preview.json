@@ -1,4 +1,1 @@
-{
- "kcook": {"top": "collared", "topC": "#e9e5da", "top2": "#d6d2c6", "legs": "chinos", "legC": "#2b2b30", "hair": "long", "hairC": "#1a1410", "beard": "", "skin": "#d8b48a", "shoeC": "#1a1a1a", "hat": "cookC", "hatC": "#e9e5da"},
- "_hats": {"cook": ["Hat_cook", "Cook's cap, 260 triangles"], "cookB": ["Hat_cookB", "Cook's cap, 154 triangles"], "cookC": ["Hat_cookC", "Cook's cap, 110 triangles"]}
-}
+{}

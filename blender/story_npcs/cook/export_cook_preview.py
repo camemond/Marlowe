@@ -10,10 +10,10 @@ def rep(a, b):
     assert s.count(a) == 1, a; s = s.replace(a, b)
 rep('OUT = sys.argv[1]', 'OUT = sys.argv[-1]')
 s = s.replace('os.path.dirname(os.path.abspath(__file__))', repr(B))
-rep('for h in list(dsth.objects) + list(dstb.objects) + list(dstk.objects) + list(dstm.objects):', '''PVH = []
+rep('for h in list(dsth.objects) + list(dstb.objects) + list(dstk.objects) + list(dstm.objects) + list(dstc.objects):', '''PVH = []
 for hb in %r:
     with bpy.data.libraries.load(hb, link=False) as (src, dstW):
         dstW.objects = [n for n in src.objects if n.startswith("Hat_")]
     PVH += dstW.objects
-for h in list(dsth.objects) + list(dstb.objects) + list(dstk.objects) + list(dstm.objects) + PVH:''' % HBS)
+for h in list(dsth.objects) + list(dstb.objects) + list(dstk.objects) + list(dstm.objects) + list(dstc.objects) + PVH:''' % HBS)
 exec(compile(s, 'export3d(preview)', 'exec'))

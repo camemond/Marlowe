@@ -140,11 +140,14 @@ with bpy.data.libraries.load(os.path.join(M, "Marlowe player thrift bucket.blend
     dstk.objects = ["Hat_bucket"]
 with bpy.data.libraries.load(os.path.join(M, "Marlowe player mail cap.blend"), link=False) as (src, dstm):
     dstm.objects = ["Hat_mail"]
+# 16 Dec 2026, Cam picked the 88-tri tall chef's hat, 24 cm: Lin the cook's (blender/story_npcs/cook/build_cookcap.py), cut over her own Hair_shoulder
+with bpy.data.libraries.load(os.path.join(M, "Marlowe player cook hat.blend"), link=False) as (src, dstc):
+    dstc.objects = ["Hat_cook"]
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "thrift_hats", "cap_hair.py")).read())
 from mathutils.bvhtree import BVHTree as _BVH
 _hd = [o for o in PARTS if o.name == "Head"][0]
 THD = _BVH.FromPolygons([v.co.copy() for v in _hd.data.vertices], [list(p.vertices) for p in _hd.data.polygons])
-for h in list(dsth.objects) + list(dstb.objects) + list(dstk.objects) + list(dstm.objects):
+for h in list(dsth.objects) + list(dstb.objects) + list(dstk.objects) + list(dstm.objects) + list(dstc.objects):
     bpy.context.scene.collection.objects.link(h); h.parent = RIG; h.matrix_parent_inverse.identity()
     for md in h.modifiers:
         if md.type == "ARMATURE": md.object = RIG

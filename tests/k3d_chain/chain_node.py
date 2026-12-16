@@ -47,6 +47,9 @@ for(const [nm,L,want] of [['Sal',%s,['Top_denim','Bottom_cargo','Beard_goatee','
   let fit=null;M.traverse(o=>{if(o.isMesh&&o.name.startsWith('Beard_long')&&o.morphTargetDictionary){const d=o.morphTargetDictionary;fit=[o.morphTargetInfluences[d.Fit_puffer],Object.keys(d).filter(n=>n!=='Fit_puffer').every(n=>o.morphTargetInfluences[d[n]]===0)];}});
   check('Lenny: long beard (278 tris) alone with only Fit_puffer on, long hair, beanie, puffer, cargo',shown('Beard_').join()==='Beard_long'&&tris('Beard_long')===278&&fit&&fit[0]===1&&fit[1]&&shown('Hair_shoulder').length>0&&shown('Hat_beanie').length>0&&shown('Top_puffer').length>0&&shown('Bottom_cargo').length>0,[shown('Beard_'),tris('Beard_long'),fit,shown('Hair_'),shown('Hat_')]);
   applyLook(M,{top:'tee',legs:'jeans',hair:'crop',beard:'full',skin:'#c99a76'},{});check('full beard still shows the full beard',shown('Beard_').join()==='Beard_full',shown('Beard_'));}
+/* 16 Dec 2026: Lin the cook (tall chef's hat, 88 tris) */
+{applyLook(M,{top:'collared',topC:'#e9e5da',legs:'chinos',legC:'#2b2b30',hair:'long',hairC:'#1a1410',beard:'',skin:'#d8b48a',shoeC:'#1a1a1a',hat:'cook'},{});
+  check("Lin: chef's hat (88 tris) alone, long hair, collared shirt, chinos",shown('Hat_').every(n=>n.startsWith('Hat_cook'))&&tris('Hat_cook')===88&&shown('Hair_shoulder').length>0&&shown('Top_collared').length>0&&shown('Bottom_chinos').length>0,[shown('Hat_'),tris('Hat_cook'),shown('Hair_'),shown('Top_')]);}
 const p={skin:'#c99a76',hair:'crop',hairC:'#3e2a1e',beard:'',top:'tee',topC:'#556040',legs:'jeans',legC:'#34425e'};
 applyLook(M,p,{});check('player: no chain',shown('Chain_gold').length===0);
 applyLook(M,{...p,chain:1},{});check('player with the 2D chain option: no chain (built for Manny only)',shown('Chain_gold').length===0);
