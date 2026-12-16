@@ -15,7 +15,7 @@ MOD, OUT = sys.argv[-2:]
 bpy.ops.wm.open_mainfile(filepath=os.path.join(MOD, 'Marlowe player story parts.blend'))
 D = bpy.data.objects; BF = D['Beard_full']; HEAD = D['Head']; RIG = BF.parent
 TOPS = sorted(o.name[4:] for o in D if o.name.startswith('Top_'))
-ZB = float(os.environ.get('ZB', 1.395)); GAP = .006; TUCK = math.tan(math.radians(20)); CH = .6; AH = 64.; C = V((0, -.01, 1.585))
+ZB = float(os.environ.get('ZB', 1.395)); GAP = .006; TUCK = math.tan(math.radians(20)); CH = 0.; AH = 64.; C = V((0, -.01, 1.585))
 def ss(a, b, x): t = max(0, min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t)
 def ip(xs, ys):
     def f(a):
@@ -79,35 +79,28 @@ def column(a, NJ, NH):
         if h is None: h = hit(HB, a, p) + dirv(a, p) * .0012
         J.append(h)
     skin = hit(HB, a, ps) or J[-1]
-    skin = V((J[-1].x, J[-1].y + min(max(skin.y - J[-1].y, .004), .005 + .043 * max(0, 1 - aa / 45)), J[-1].z - .004))   # the back sheet starts just behind the front, not at the throat (no fins)
+    skin = V((J[-1].x, J[-1].y + .004, J[-1].z - .003))   # the back sheet starts just behind the front, not at the throat (no fins)
     lf = max(0, 1 - (aa / AH) ** 2.5) if aa < AH else 0; L = (J[-1].z - ZB) * lf
     return J, skin, L
+FWD = float(os.environ.get('FWD', .10))   # the hang leans this much forward per metre down: away from the chest (Cam, 16 Dec: rigid, no sag)
+XGAP = dict(denim=.020, leather=.020, bomber=.005, varsity=.005)   # extra room where the standing pose brings the collar forward of its rest shape (clip_longbeard.py)
 def hang(t, cols, NH):
-    """front and back hanging points per column for one top"""
-    b = SOL[t]; F = []; B = []; TM = []
+    """front and back hanging points per column for one top. Rigid: straight lines from the chin; where a collar or the chest
+    is in the way the whole beard tilts further forward from the chin (one angle for the top), it never bends in or drapes."""
+    b = SOL[t]; P = []; need = 0.
     for a, J, skin, L in cols:
-        f0 = J[-1]; fr = []; bk = []; tms = []; prev = None
+        f0 = J[-1]; col = []
+        vol = max(0, 1 - abs(a) / 30.) ** 1.5   # only the middle has depth; the sides are a thin double sheet (no strips showing behind the jaw)
         for k in range(1, NH + 1):
             s = k / NH; z = f0.z - L * s ** .95; x = f0.x * (1 - .36 * s ** 1.6)
-            cen = max(0, 1 - abs(a) / AH)
-            yf = f0.y + (min(f0.y, chin(x)) - f0.y) * ss(0, .3, s)   # flush with the full beard's chin: straight down from its frontmost line (Cam, 16 Dec)
-            tn = max(.004, (skin.y - f0.y) + (.050 * cen + .008 - (skin.y - f0.y)) * ss(0, .3, s)) * (1 - .55 * s); tm = .003 + .013 * cen * (1 - .5 * s)
-            yb = yf + tn
+            yf = f0.y + (min(f0.y, chin(x)) - f0.y) * ss(0, .3, s) - FWD * (f0.z - z)
+            tn = (.004 + .030 * vol * ss(0, .25, s)) * (1 - .5 * s)
             h = b.ray_cast(V((x, -.4, z)), V((0, 1, 0)), .6)
-            if h[0] is not None: yb = min(yb, h[0].y - GAP)
-            if prev is not None: yb = min(yb, prev[0] + TUCK * (prev[1] - z))
-            prev = (yb, z); yf = min(yf, yb - tm)
-            if fr: yf = min(yf, fr[-1].y + TUCK * (fr[-1].z - z))
-            fr.append(V((x, yf, z))); bk.append(V((x, yb, z))); tms.append(tm)
-        F.append(fr); B.append(bk); TM.append(tms)
-    for it in range(3):   # smooth the front across columns and rows, never back into the back sheet
-        N = {}
-        for i in range(len(F)):
-            for k in range(NH):
-                nb = [F[c][r].y for c, r in ((i - 1, k), (i + 1, k), (i, k - 1), (i, k + 1)) if 0 <= c < len(F) and 0 <= r < NH]
-                if k == 0: nb.append(cols[i][1][-1].y)
-                N[i, k] = .5 * F[i][k].y + .5 * sum(nb) / len(nb)
-        for (i, k), y in N.items(): F[i][k].y = min(y, B[i][k].y - TM[i][k])
+            if h[0] is not None and f0.z - z > .004: need = max(need, (yf + tn - (h[0].y - GAP - XGAP.get(t, 0))) / (f0.z - z + .02))
+            col.append((x, yf, z, tn, f0.z - z + .02))
+        P.append(col)
+    F = [[V((x, yf - need * d, z)) for x, yf, z, tn, d in col] for col in P]
+    B = [[V((x, yf - need * d + tn, z)) for x, yf, z, tn, d in col] for col in P]
     return F, B
 def build(name, NU, NJ, NH, mratio):
     cols = []
