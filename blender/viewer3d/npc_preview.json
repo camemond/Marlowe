@@ -7,7 +7,7 @@
   "legC": "#3a3226",
   "hair": "long",
   "hairC": "#6a6a64",
-  "beard": "longb",
+  "beard": "lbB",
   "beardC": "#7a7670",
   "skin": "#c99a76",
   "shoeC": "#5a5248",
@@ -39,6 +39,20 @@
   "wenC": [
    "Hair_wenC",
    "Mr. Wen: receded, 186 triangles"
+  ]
+ },
+ "_beards": {
+  "lb": [
+   "Beard_long",
+   "Long beard, 1,608 triangles"
+  ],
+  "lbB": [
+   "Beard_longB",
+   "Long beard, 700 triangles"
+  ],
+  "lbC": [
+   "Beard_longC",
+   "Long beard, 340 triangles"
   ]
  }
 }

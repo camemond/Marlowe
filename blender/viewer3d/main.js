@@ -76,6 +76,7 @@ function look(){return {top:S.top,legs:S.legs,hair:S.hair,beard:S.beard,hat:S.ha
 for(const [k,[mesh,label]] of Object.entries(window.PREVIEW_HATS||{})){HAT3D[k]=mesh;OPT.hat.push([k,label+' (preview)']);}
 for(const [k,[mesh,label]] of Object.entries(window.PREVIEW_SHOES||{})){SHOE3D[k]=mesh;OPT.shoes.push([k,label+' (preview)']);}
 for(const [k,[mesh,label]] of Object.entries(window.PREVIEW_HAIRS||{})){HAIR3D[k]=mesh;OPT.hair.push([k,label+' (preview)']);}
+for(const [k,[mesh,label]] of Object.entries(window.PREVIEW_BEARDS||{})){BEARD3D[k]=mesh;OPT.beard.push([k,label+' (preview)']);}
 const NPCL=window.NPC_LOOKS||{},PREV=window.NPC_PREVIEW||{};
 const CHARS=[['','Player (your own choices)'],...Object.keys(NPCL).map(k=>[k,(window.NPC_NAMES||{})[k]||k]),...Object.keys(PREV).map(k=>[k,((window.NPC_NAMES||{})[k]||k)+' (preview)'])];
 function setChar(k){S.who=k;const L=NPCL[k]||PREV[k];for(const f of ['beardC','under','chain','shoes','leg2'])delete S[f];

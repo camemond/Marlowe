@@ -1089,7 +1089,7 @@ function applyLook(root,L,eq){if(!L)return;const head=eq&&eq.head;
   const fk=jk||(cover?'':topN.replace('Top_','Fit_'));
   /* the worn leather vest (14 Dec 2026, Cam picked B at 200 tris) has the same Fit_<top> keys */
   /* the body (in Head; three.js makes Head a group of one mesh per material) has the same Fit_<top> keys, fitted to each shirt; under a jacket that hides the top (or no top) it wears its basis */
-  root.traverse(o=>{if(o.morphTargetInfluences&&o.morphTargetDictionary&&(o.name.includes('_plate_carrier')||o.name==='Head'||(o.parent&&['Head','Vest_worn','Neck_gaiter','Vest_leather','Ski_mask'].includes(o.parent.name))||['Vest_worn','Neck_gaiter','Vest_leather','Ski_mask'].includes(o.name))){o.morphTargetInfluences.fill(0);const i=o.morphTargetDictionary[fk];if(i!==undefined)o.morphTargetInfluences[i]=1;}});
+  root.traverse(o=>{if(o.morphTargetInfluences&&o.morphTargetDictionary&&(o.name.includes('_plate_carrier')||o.name==='Head'||(o.parent&&['Head','Vest_worn','Neck_gaiter','Vest_leather','Ski_mask'].includes(o.parent.name))||['Vest_worn','Neck_gaiter','Vest_leather','Ski_mask'].includes(o.name)||o.name.startsWith('Beard_long'))){o.morphTargetInfluences.fill(0);const i=o.morphTargetDictionary[fk];if(i!==undefined)o.morphTargetInfluences[i]=1;}});
   /* long hair (15 Dec 2026): a haircut that hangs below the head carries the same Fit_<top> keys (it lies over that top's collar or hood),
      plus Vest (over either leather vest) and Carrier (over a plate carrier's back plate); they add to the hat key set above */
   {const ids=Object.values(eq||{}),gk=ids.some(id=>id==='wvest'||id==='vest')?'Vest':ids.some(id=>id==='padding'||/^pc_/.test(id))?'Carrier':'';
