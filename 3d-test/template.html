@@ -1023,13 +1023,13 @@ function b64buf(b){const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.le
 const EQ3D={moto:['Motorcycle_helmet'],mh_tin:['Tin_plated_helmet'],mh_alu:['Aluminium_plated_helmet'],mh_steel:['Steel_plated_helmet'],mh_brass:['Brass_plated_helmet'],gaiter:['Neck_gaiter'],
   padding:['Cardboard_plate_carrier'],pc_tin:['Tin_plate_carrier'],pc_alu:['Aluminium_plate_carrier'],pc_steel:['Steel_plate_carrier'],pc_brass:['Brass_plate_carrier'],cjacket:['Top_canvas_jacket'],
   lg_card:['Cardboard_leg_guards'],lg_tin:['Tin_leg_guards'],lg_alu:['Aluminium_leg_guards'],lg_steel:['Steel_leg_guards'],lg_brass:['Brass_leg_guards'],
-  mlg_cargo:['Pants_cargo'],mlg_rip:['Pants_ripstop'],mlg_dk:['Pants_dk'],mlg_pad:['Pants_padded'],lgloves:['Gloves_marksman'],knuckles:['Brass_knuckles'],wraps:['Held_wraps'],wvest:['Vest_worn'],vest:['Vest_leather'],jacket:['Top_padded_jacket'],mask:['Ski_mask']};
+  mlg_cargo:['Pants_cargo'],mlg_rip:['Pants_ripstop'],mlg_dk:['Pants_dk'],mlg_pad:['Pants_padded'],lgloves:['Gloves_marksman'],gloves:['Gloves_work'],knuckles:['Brass_knuckles'],wraps:['Held_wraps'],wvest:['Vest_worn'],vest:['Vest_leather'],jacket:['Top_padded_jacket'],mask:['Ski_mask']};
 /* thrift pants (13 Dec 2026, Cam): your look's pants pick the mesh. Only the Jeans and the Ripped jeans are modelled so far; the rest show the Jeans.
    Marksmanship pants hide whichever pants mesh is showing. */
 const LOOKLEG={ripped:'Bottom_ripped',cargo:'Bottom_cargo',trackp:'Bottom_track',chinos:'Bottom_chinos',shorts:'Bottom_shorts'},PANTS_MESH=['Bottom_jeans','Bottom_ripped','Bottom_cargo','Bottom_track','Bottom_chinos','Bottom_shorts'];
 function legVis(root,L,eq){const legN=(L&&LOOKLEG[L.legs])||'Bottom_jeans',cover=Object.values(eq||{}).some(id=>(EQ_REPL[id]||[]).includes('Bottom_jeans'));
   root.traverse(o=>{const k=PANTS_MESH.find(p=>o.name===p||o.name.startsWith(p+'_'));if(k)o.visible=!cover&&k===legN;});}
-const EQ_REPL={cjacket:['Top_hoodie'],jacket:['Top_hoodie'],mlg_cargo:['Bottom_jeans'],mlg_rip:['Bottom_jeans'],mlg_dk:['Bottom_jeans'],mlg_pad:['Bottom_jeans'],lgloves:['Hands']};
+const EQ_REPL={cjacket:['Top_hoodie'],jacket:['Top_hoodie'],mlg_cargo:['Bottom_jeans'],mlg_rip:['Bottom_jeans'],mlg_dk:['Bottom_jeans'],mlg_pad:['Bottom_jeans'],lgloves:['Hands'],gloves:['Hands']};
 const ITEM_MESH=new Set(Object.values(EQ3D).flat());
 /* Ida's tops in 3D (11 Dec 2026, batch 1): your look's top picks the mesh; tees and tanks show the bare-skin layer under them. Tops not modelled yet show the sweatshirt. */
 /* thrift tops (12 Dec 2026, Cam): today's approved story pieces replace the old ones. tank has no new piece (Cam dropped it), so it shows the plain fitted tee;

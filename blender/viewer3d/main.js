@@ -25,7 +25,7 @@ const OPT={
   ['pc_alu','Aluminium plate carrier'],['pc_steel','Steel plate carrier'],['pc_brass','Brass plate carrier']],
  legq:[['','Nothing'],['mlg_cargo','Marksman cargo pants'],['mlg_rip','Ripstop utility pants'],['mlg_dk','Double-knee work pants'],['mlg_pad','Padded pants'],
   ['lg_card','Cardboard leg guards'],['lg_tin','Tin leg guards'],['lg_alu','Aluminium leg guards'],['lg_steel','Steel leg guards'],['lg_brass','Brass leg guards']],
- hands:[['','Bare hands'],['lgloves',"Marksman's gloves"]],
+ hands:[['','Bare hands'],['lgloves',"Marksman's gloves"],['gloves','Work gloves']],
  fem:[['','Regular'],['1','Female']],
  item:[['','Fists'],['wraps','Hand wraps'],['knuckles','Brass knuckles'],['bat','Baseball bat'],['pipe','Lead pipe'],['rebar','Rebar'],['bottle','Glass bottle'],['brick','Brick'],
   ['rspike','Railroad spike'],['tknife','Throwing knife'],['sling_w','Slingshot + tin washers'],['sling_n','Slingshot + steel nuts'],['rocket_b','Wrist-rocket + ball bearings'],
