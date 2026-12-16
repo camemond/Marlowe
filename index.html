@@ -2727,7 +2727,7 @@ function renderAll(){renderInv();if(shopOpen)renderShop();save();}
 function openShop(key){shop=SHOPS[key];shopOpen=true;document.getElementById('shopname').textContent=shop.name;shopEl.classList.add('open');setTab('inv');renderShop();chat(shop.hello);}
 function closeShop(){shopOpen=false;shop=null;shopEl.classList.remove('open');}
 document.getElementById('shopx').onclick=closeShop;
-const BUILD='0.133',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;
+const BUILD='0.200',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;
 
 /* ---------- save backup: download / restore ---------- */
 {const fin=document.createElement('input');fin.type='file';fin.accept='.json,application/json';fin.style.display='none';document.body.appendChild(fin);
@@ -2751,7 +2751,7 @@ const ERRLOG=[];addEventListener('error',e=>{ERRLOG.push((e.message||'error')+(e
  const sw=document.createElement('div');sw.id='setw';sw.style.cssText='display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;background:#2a241e;border:2px solid #6a5a48;border-radius:8px;padding:14px 16px;min-width:260px;color:#e8dcc0;font:14px Verdana,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.6)';
  sw.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="color:#ff981f;letter-spacing:1px">SETTINGS</b><button class="btn" id="setx" style="min-width:28px">&times;</button></div><div style="margin-bottom:6px">Render distance</div><div id="setrd" style="display:flex;gap:6px"></div><div style="margin-top:8px;font-size:11px;color:#a89878">Lower it if the game runs slowly. Anything past it fades to dark.</div><div style="border-top:1px solid #4a3f30;margin:12px 0 10px"></div><div id="settg"></div><div style="border-top:1px solid #4a3f30;margin:12px 0 10px"></div><button class="btn" id="setpn" style="width:100%;margin-bottom:6px">Patch notes</button><button class="btn" id="setbug" style="width:100%">Report a bug</button>';
  document.body.appendChild(sw);const row=sw.querySelector('#setrd');
- const tg=sw.querySelector('#settg'),TG=[['Show FPS','fps',false,'Shows the frame rate in the top left corner.'],['Remove roofs (3D test)','nr',false,'Takes the roofs off every building you can walk into, in the 3D test.']];
+ const tg=sw.querySelector('#settg'),TG=[['Show FPS','fps',false,'Shows the frame rate in the top left corner.'],['Remove roofs','nr',false,'Takes the roofs off every building you can walk into.']];
  const paint=()=>{tg.innerHTML='';for(const[n,k,d,h]of TG){const on=SETS[k]===undefined?d:!!SETS[k],r=document.createElement('div');r.style.cssText='display:flex;justify-content:space-between;align-items:center;margin-bottom:4px';r.innerHTML='<span>'+n+'</span>';const b=document.createElement('button');b.className='btn'+(on?' on':'');b.textContent=on?'On':'Off';b.style.minWidth='54px';b.onclick=e=>{e.stopPropagation();SETS[k]=!on;setSave();paint();fpsShow();k3dPost();};r.appendChild(b);tg.appendChild(r);const hh=document.createElement('div');hh.style.cssText='font-size:11px;color:#a89878;margin-bottom:8px';hh.textContent=h;tg.appendChild(hh);}row.innerHTML='';for(const[n,v]of RDS){const b=document.createElement('button');b.className='btn'+(v===RDIST?' on':'');b.textContent=n;b.style.minWidth='54px';b.onclick=e=>{e.stopPropagation();RDIST=v;SETS.rd=v;setSave();paint();};row.appendChild(b);}};
  sw.addEventListener('pointerdown',e=>e.stopPropagation());sw.querySelector('#setx').onclick=e=>{e.stopPropagation();sw.style.display='none';};sw.querySelector('#setpn').onclick=e=>{e.stopPropagation();sw.style.display='none';openPatchNotes();};sw.querySelector('#setbug').onclick=e=>{e.stopPropagation();sw.style.display='none';document.getElementById('bugb').click();};
  document.getElementById('setb').onclick=e=>{e.stopPropagation();paint();pnLabel();sw.style.display=sw.style.display==='none'?'block':'none';};}
@@ -3959,6 +3959,34 @@ function update(dt){if(player.dieT){player.path=[];action=null;}petUpdate(dt);rf
  for(let i=ground.length-1;i>=0;i--)if(ground[i].t&&performance.now()-ground[i].t>180000)ground.splice(i,1);}
 /* 0.131: patch notes. Newest first. When a player loads a version whose notes they haven't opened, the chat tells them where to find them. */
 const PATCHES=[
+ {v:'0.200',date:'15 December 2026',title:'Marlowe in 3D',notes:[
+  '## Marlowe is now 3D',
+  'The whole game is now in 3D: the town, Marlowe Park and Old Sable Road.',
+  'Your character, levels, items, cash and storylines carry over. Nothing is reset.',
+  'The 2D view is gone.',
+  'The first time you load the game it takes a little longer while the 3D world downloads.',
+  '## Your character',
+  'You have a new 3D body and face. Your haircut, facial hair and colours come from your look.',
+  'Every piece of clothing and every hat in the thrift store was remade for 3D.',
+  'Trying on clothes at Ida\'s and getting a haircut at Lou\'s now happen in 3D. You can turn around to see the back.',
+  'New at Lou\'s: Long swept back and Ponytail. Long hair, the man bun and dreads were remade.',
+  'New at Ida\'s: the Collared shirt.',
+  'Everything you wear shows on your character: armor, helmets, Marksmanship gear, gloves and hand wraps.',
+  'Weapons, tools and thrown items show in your hands.',
+  '## Moving around',
+  'Left click to walk or to use what you click. Right click (or long press on a phone) opens the options menu.',
+  'Turn the camera by dragging with the middle mouse button or with the arrow keys. Scroll or pinch to zoom.',
+  'The Run button, minimap and world map all work as before.',
+  'You can walk into the shops, and up the stairs in the Calloway to Lou\'s.',
+  '## Skills, jobs and fights',
+  'Fishing, lockpicking, welding, cooking, sewing and salvage each have their own animation. So do digging graves, searching, picking things up and the other job steps.',
+  'Fights are in 3D. You can punch, kick, block, swing a bat, pipe or rebar, throw items and use a slingshot. Hit splats and health bars show over everyone.',
+  'The town\'s enemies and Marlowe Park\'s animals each have their own 3D look and animations.',
+  '## People and places',
+  'The people of Marlowe have new 3D looks with their own outfits.',
+  'The churches, Mr. Wen\'s basement and the story scenes play in 3D, with the same camera moves as before.',
+  '## Settings',
+  '"Remove roofs" hides the roofs of buildings you can walk into.']},
  {v:'0.133',date:'11 December 2026',title:'Fixes and cleanup',notes:[
   '## Fixes',
   'The game no longer freezes if something goes wrong in the background. It keeps running, and the problem is saved for bug reports.',
