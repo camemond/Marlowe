@@ -24,6 +24,7 @@ const OPT={
  legq:[['','Nothing'],['mlg_cargo','Marksman cargo pants'],['mlg_rip','Ripstop utility pants'],['mlg_dk','Double-knee work pants'],['mlg_pad','Padded pants'],
   ['lg_card','Cardboard leg guards'],['lg_tin','Tin leg guards'],['lg_alu','Aluminium leg guards'],['lg_steel','Steel leg guards'],['lg_brass','Brass leg guards']],
  hands:[['','Bare hands'],['lgloves',"Marksman's gloves"]],
+ fem:[['','Regular'],['1','Female A (lighter)'],['2','Female B (fuller)']],
  item:[['','Fists'],['wraps','Hand wraps'],['knuckles','Brass knuckles'],['bat','Baseball bat'],['pipe','Lead pipe'],['rebar','Rebar'],['bottle','Glass bottle'],['brick','Brick'],
   ['rspike','Railroad spike'],['tknife','Throwing knife'],['sling_w','Slingshot + tin washers'],['sling_n','Slingshot + steel nuts'],['rocket_b','Wrist-rocket + ball bearings'],
   ['rod','Fishing rod'],['line','Hand line'],['torch','Welding torch'],['pins','Bobby pins (lockpicking)']],
@@ -80,10 +81,13 @@ for(const [k,[mesh,label]] of Object.entries(window.PREVIEW_BEARDS||{})){BEARD3D
 const NPCL=window.NPC_LOOKS||{},PREV=window.NPC_PREVIEW||{};
 const CHARS=[['','Player (your own choices)'],...Object.keys(NPCL).map(k=>[k,(window.NPC_NAMES||{})[k]||k]),...Object.keys(PREV).map(k=>[k,((window.NPC_NAMES||{})[k]||k)+' (preview)'])];
 function setChar(k){S.who=k;const L=NPCL[k]||PREV[k];for(const f of ['beardC','under','chain','shoes','leg2'])delete S[f];
-  if(L){S.hat='';Object.assign(S,{hair:L.hair||'',beard:L.beard||'',hairC:L.hairC||S.hairC},L);for(const f of ['head','body','legq','hands','item'])S[f]='';}
+  S.fem=L&&L.fem?String(L.fem):'';if(L){S.hat='';Object.assign(S,{hair:L.hair||'',beard:L.beard||'',hairC:L.hairC||S.hairC},L);for(const f of ['head','body','legq','hands','item'])S[f]='';}
   for(const q of Object.keys(OPT))if($(q))$(q).value=S[q]||'';for(const q of ['skin','hairC','topC','top2','legC','shoeC','hatC'])if($(q)&&S[q])$(q).value=S[q];save();dress();if(typeof build==='function')build();}
 function equip(){const it=ITEM[S.item]||{},e={};if(S.head)e.head=S.head;if(S.body)e.body=S.body;if(S.legq)e.legs=S.legq;if(S.hands)e.hands=S.hands;if(it.w)e.weapon=it.w;if(it.a)e.ammo=it.a;return e;}
-function dress(){if(!model)return;WELDH=false;EQ=equip();LOOK=look();applyEquip(model,EQ);applyLook(model,LOOK,EQ);}
+/* female body preview (16 Dec 2026): shape keys Female / FemaleB on the body and clothes, and a slightly shorter character */
+function dress(){if(!model)return;WELDH=false;EQ=equip();LOOK=look();applyEquip(model,EQ);applyLook(model,LOOK,EQ);
+  model.traverse(o=>{const d=o.morphTargetDictionary;if(!d||!o.morphTargetInfluences)return;if(d.Female!==undefined)o.morphTargetInfluences[d.Female]=S.fem==='1'?1:0;if(d.FemaleB!==undefined)o.morphTargetInfluences[d.FemaleB]=S.fem==='2'?1:0;});
+  model.scale.setScalar(S.fem?.94:1);}
 
 /* ---------------------------------------------------------------- timeline */
 let TL=[],TT=0,t=0,paused=false,slow=false;
