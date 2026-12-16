@@ -15,9 +15,9 @@ import json
 NL = {k: v for k, v in re.findall(r"\n  (\w+):\{[^\n]*?look:(\{[^}]*\})", T)}
 NAMES = {k: v.get('name', k) for k, v in json.load(open(os.path.join(repo, 'blender', 'story_npcs', 'npcs.json'))).items() if isinstance(v, dict)}
 PV = json.load(open(os.path.join(here, 'npc_preview.json'))) if os.path.exists(os.path.join(here, 'npc_preview.json')) else {}
-PH = PV.pop('_hats', {}); PS = PV.pop('_shoes', {}); PHR = PV.pop('_hairs', {}); PBR = PV.pop('_beards', {}); PT = PV.pop('_tops', {})  # hats waiting on Cam's OK: key -> [mesh, label] (the glb must have the mesh: --glb <file>)
+PH = PV.pop('_hats', {}); PS = PV.pop('_shoes', {}); PHR = PV.pop('_hairs', {}); PBR = PV.pop('_beards', {}); PT = PV.pop('_tops', {}); PCH = PV.pop('_chains', {}); PSG = PV.pop('_shades', {})  # hats waiting on Cam's OK: key -> [mesh, label] (the glb must have the mesh: --glb <file>)
 st = sys.argv[sys.argv.index('--start') + 1] if '--start' in sys.argv else ''
-npcjs = 'window.NPC_LOOKS={%s};window.NPC_PREVIEW=%s;window.NPC_NAMES=%s;window.START_NPC=%s;window.PREVIEW_HATS=%s;window.PREVIEW_SHOES=%s;window.PREVIEW_HAIRS=%s;window.PREVIEW_BEARDS=%s;window.PREVIEW_TOPS=%s;' % (','.join('%s:%s' % kv for kv in NL.items()), json.dumps(PV), json.dumps(NAMES), json.dumps(st), json.dumps(PH), json.dumps(PS), json.dumps(PHR), json.dumps(PBR), json.dumps(PT))
+npcjs = 'window.NPC_LOOKS={%s};window.NPC_PREVIEW=%s;window.NPC_NAMES=%s;window.START_NPC=%s;window.PREVIEW_HATS=%s;window.PREVIEW_SHOES=%s;window.PREVIEW_HAIRS=%s;window.PREVIEW_BEARDS=%s;window.PREVIEW_TOPS=%s;window.PREVIEW_CHAINS=%s;window.PREVIEW_SHADES=%s;' % (','.join('%s:%s' % kv for kv in NL.items()), json.dumps(PV), json.dumps(NAMES), json.dumps(st), json.dumps(PH), json.dumps(PS), json.dumps(PHR), json.dumps(PBR), json.dumps(PT), json.dumps(PCH), json.dumps(PSG))
 open(os.path.join(TD, 'v3_main.js'), 'w').write(m)
 subprocess.check_call([shutil.which('npx') or 'npx', 'esbuild', 'v3_main.js', '--bundle', '--minify', '--format=iife', '--outfile=v3_bundle.js'], cwd=TD)
 h = open(os.path.join(here, 'head.html')).read(); b = open(os.path.join(TD, 'v3_bundle.js')).read()

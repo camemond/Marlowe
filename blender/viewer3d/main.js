@@ -17,6 +17,8 @@ const OPT={
  hair:[['','Bald'],['buzz','Buzz cut'],['crop','Textured crop'],['fade','Fade'],['slick','Swept back'],['spiky','Spiked'],['afro','Afro'],['long','Long: shoulder length'],['swept','Long: swept back'],['longA','Long: shoulder length + straight fringe'],['longB','Long: shoulder length + side-swept fringe'],['longC','Long: shoulder length + curtain fringe'],['ponyA','Long: ponytail + straight fringe'],['ponyB','Long: ponytail + side-swept fringe'],['ponyC','Long: ponytail + curtain fringe'],['sweptA','Long: swept back + straight fringe'],['sweptB','Long: swept back + side-swept fringe'],['sweptC','Long: swept back + curtain fringe'],['pony','Long: ponytail'],['bun','Long: low bun'],['dreads','Long: dreads']],
  beard:[['','Clean shaven'],['stubble','Stubble'],['mustache','Moustache'],['stache','Moustache and stubble'],['goatee','Goatee'],['full','Full beard']],
  shoes:[['','Sneakers'],['boots','Work boots'],['hightops','High-tops'],['slides','Slides']],
+ chain:[['','No chain'],['1','Gold chain']],
+ shades:[['','No sunglasses'],['1','Sunglasses']],
  hat:[['','No hat'],['snap','Snapback'],['back','Backwards cap'],['beanie','Beanie'],['bucket','Bucket hat'],['mail','Mail carrier cap'],['visor','Kwik Stop visor (Dale)']],
  head:[['','Nothing'],['gaiter','Neck gaiter'],['mask','Ski mask'],['moto','Motorcycle helmet'],['mh_tin','Tin-plated helmet'],['mh_alu','Aluminium-plated helmet'],['mh_steel','Steel-plated helmet'],['mh_brass','Brass-plated helmet']],
  body:[['','Nothing'],['cjacket','Canvas work jacket'],['jacket','Padded jacket'],['wvest','Worn leather vest'],['vest','Leather vest'],['padding','Cardboard plate carrier'],['pc_tin','Tin plate carrier'],
@@ -71,9 +73,11 @@ const spark=new THREE.PointLight('#9fc8ff',0,2.5);scene.add(spark);
 /* ---------------------------------------------------------------- the player */
 let mixer,ACT={},CLIP={};
 function look(){return {top:S.top,legs:S.legs,hair:S.hair,beard:S.beard,hat:S.hat,hatC:S.hatC,skin:S.skin,hairC:S.hairC,topC:S.topC,top2:S.top2,legC:S.legC,shoeC:S.shoeC,
-  heavy:S.top==='hawaii'?1:0,shoes:S.shoes||'',beardC:S.beardC||undefined,under:S.under||undefined,chain:S.chain||0,leg2:S.leg2||undefined};}
+  heavy:S.top==='hawaii'?1:0,shoes:S.shoes||'',beardC:S.beardC||undefined,under:S.under||undefined,chain:S.chain==1?1:S.chain||0,shades:S.shades==1?1:S.shades||0,leg2:S.leg2||undefined};}
 /* characters (15 Dec 2026, Cam: "If you are ever showing me anything to review that's a 3-D asset, give me a 3-D viewer"): the storyline NPCs
    as the game's 3D page dresses them (their LOOKS look objects, pasted in by build.py) plus looks waiting on Cam's OK (PREVIEW) */
+for(const [mesh,label] of Object.entries(window.PREVIEW_CHAINS||{}))OPT.chain.push([mesh,label+' (preview)']);
+for(const [mesh,label] of Object.entries(window.PREVIEW_SHADES||{}))OPT.shades.push([mesh,label+' (preview)']);
 for(const [k,[mesh,label]] of Object.entries(window.PREVIEW_HATS||{})){HAT3D[k]=mesh;OPT.hat.push([k,label+' (preview)']);}
 for(const [k,[mesh,label]] of Object.entries(window.PREVIEW_TOPS||{})){LOOKTOP[k]=mesh;EXTRA_TOP.add(mesh);OPT.top.push([k,label+' (preview)']);}
 for(const [k,[mesh,label]] of Object.entries(window.PREVIEW_SHOES||{})){SHOE3D[k]=mesh;OPT.shoes.push([k,label+' (preview)']);}
@@ -81,7 +85,7 @@ for(const [k,[mesh,label]] of Object.entries(window.PREVIEW_HAIRS||{})){HAIR3D[k
 for(const [k,[mesh,label]] of Object.entries(window.PREVIEW_BEARDS||{})){BEARD3D[k]=mesh;OPT.beard.push([k,label+' (preview)']);}
 const NPCL=window.NPC_LOOKS||{},PREV=window.NPC_PREVIEW||{};
 const CHARS=[['','Player (your own choices)'],...Object.keys(NPCL).map(k=>[k,(window.NPC_NAMES||{})[k]||k]),...Object.keys(PREV).map(k=>[k,((window.NPC_NAMES||{})[k]||k)+' (preview)'])];
-function setChar(k){S.who=k;const L=NPCL[k]||PREV[k];for(const f of ['beardC','under','chain','shoes','leg2'])delete S[f];
+function setChar(k){S.who=k;const L=NPCL[k]||PREV[k];for(const f of ['beardC','under','chain','shades','shoes','leg2'])delete S[f];
   S.fem=L&&L.fem?String(L.fem):'';if(L){S.hat='';Object.assign(S,{hair:L.hair||'',beard:L.beard||'',hairC:L.hairC||S.hairC},L);for(const f of ['head','body','legq','hands','item'])S[f]='';}
   for(const q of Object.keys(OPT))if($(q))$(q).value=S[q]||'';for(const q of ['skin','hairC','topC','top2','legC','shoeC','hatC'])if($(q)&&S[q])$(q).value=S[q];save();dress();if(typeof build==='function')build();}
 function equip(){const it=ITEM[S.item]||{},e={};if(S.head)e.head=S.head;if(S.body)e.body=S.body;if(S.legq)e.legs=S.legq;if(S.hands)e.hands=S.hands;if(it.w)e.weapon=it.w;if(it.a)e.ammo=it.a;return e;}
