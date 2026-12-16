@@ -1,3 +1,6 @@
 {
- "June": {"top": "puffer", "topC": "#3a4a5a", "top2": "#6a9ab0", "legs": "trackp", "legC": "#5a8aa0", "hair": "long", "hairC": "#6a4a2a", "beard": "", "skin": "#e0bc9a", "shoeC": "#e8e4dc", "fem": 1}
+ "_hairs": {"frA1": ["Hair_frA1", "Fringe: straight across, 394 triangles"], "frA2": ["Hair_frA2", "Fringe: straight across, 338 triangles"], "frA3": ["Hair_frA3", "Fringe: straight across, 322 triangles"],
+            "frB1": ["Hair_frB1", "Fringe: side-swept, 394 triangles"], "frB2": ["Hair_frB2", "Fringe: side-swept, 338 triangles"], "frB3": ["Hair_frB3", "Fringe: side-swept, 322 triangles"],
+            "frC1": ["Hair_frC1", "Fringe: curtain, 394 triangles"], "frC2": ["Hair_frC2", "Fringe: curtain, 338 triangles"], "frC3": ["Hair_frC3", "Fringe: curtain, 322 triangles"]},
+ "June": {"top": "puffer", "topC": "#3a4a5a", "top2": "#6a9ab0", "legs": "trackp", "legC": "#5a8aa0", "hair": "frA1", "hairC": "#6a4a2a", "beard": "", "skin": "#e0bc9a", "shoeC": "#e8e4dc", "fem": 1}
 }
