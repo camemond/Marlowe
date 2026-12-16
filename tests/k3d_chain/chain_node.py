@@ -50,6 +50,9 @@ for(const [nm,L,want] of [['Sal',%s,['Top_denim','Bottom_cargo','Beard_goatee','
 /* 16 Dec 2026: Lin the cook (tall chef's hat, 88 tris) */
 {applyLook(M,{top:'collared',topC:'#e9e5da',legs:'chinos',legC:'#2b2b30',hair:'long',hairC:'#1a1410',beard:'',skin:'#d8b48a',shoeC:'#1a1a1a',hat:'cook'},{});
   check("Lin: chef's hat (88 tris) alone, long hair, collared shirt, chinos",shown('Hat_').every(n=>n.startsWith('Hat_cook'))&&tris('Hat_cook')===88&&shown('Hair_shoulder').length>0&&shown('Top_collared').length>0&&shown('Bottom_chinos').length>0,[shown('Hat_'),tris('Hat_cook'),shown('Hair_'),shown('Top_')]);}
+/* 16 Dec 2026: Ida (denim jacket, jeans, long hair, no hat) */
+{applyLook(M,{top:'denim',topC:'#4a6a92',top2:'#e8e4dc',under:'#e8e4dc',legs:'jeans',legC:'#1e1e22',hair:'long',hairC:'#141210',beard:'',skin:'#8a5a3a',shoeC:'#a8282a',fem:1},{});
+  check('Ida: denim jacket, jeans, long hair, no hat or beard',shown('Top_denim').length>0&&shown('Bottom_jeans').length>0&&shown('Hair_shoulder').length>0&&shown('Hat_').length===0&&shown('Beard_').length===0,[shown('Top_'),shown('Hair_'),shown('Hat_')]);}
 /* 16 Dec 2026: female body: key Female on the body, hands and clothes, on only for looks with fem */
 {const fem=L=>{applyLook(M,L,{});let n=0,on=0;M.traverse(o=>{const d=o.morphTargetDictionary;if(o.isMesh&&d&&d.Female!==undefined){n++;if(o.morphTargetInfluences[d.Female]===1)on++;}});return [n,on];};
   const a=fem({top:'collared',legs:'chinos',hair:'long',skin:'#d8b48a',fem:1}),b=fem({top:'tee',legs:'jeans',hair:'crop',skin:'#c99a76'});
