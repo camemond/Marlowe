@@ -62,6 +62,8 @@ def ring(dr, dz, f=1.):
 TALL = float(os.environ.get('TALL', '.20'))      # band bottom to the flat top
 CI = ring(-.004, .001); B0 = ring(.002, 0); B1 = ring(.002, BH)       # the band: a folded cuff round the bottom
 W0 = ring(-.001, BH + .002); W1 = ring(-.001, TALL)                   # the wall: straight up
+zt = sum(p.z for p in W1) / N
+for p in W1: p.z = zt                         # level top
 assert min(p.z for p in W1) > max(headz(.0, y) for y in (-.04, 0, .04)) + .02
 bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap'); mt = bm.faces.layers.int.new('m')
 def V(row): return [bm.verts.new(p) for p in row]
@@ -79,9 +81,9 @@ strip(vIW, vCI, 0, .04, 1); strip(vCI, vB0, .04, .05, 1)
 strip(vB0, vB1, .05, .33); strip(vB1, vW0, .33, .36); strip(vW0, vW1, .36, .90)
 last = vW1
 if LEVEL == 'hi':                              # a soft inner ring, sunk a little
-    T1 = [Vector((p.x * .72, p.y * .72, p.z - .004)) for p in W1]; vT1 = V(T1); strip(vW1, vT1, .91, .96); last = vT1; lr = T1
+    T1 = [Vector((p.x * .72, p.y * .72, p.z + .002)) for p in W1]; vT1 = V(T1); strip(vW1, vT1, .91, .96); last = vT1; lr = T1
 else: lr = W1
-ctr = sum(lr, Vector()) / N; ctr.z -= .003; tv = bm.verts.new(ctr)
+ctr = sum(lr, Vector()) / N; ctr.z += .002; tv = bm.verts.new(ctr)
 for k in range(N):
     k2 = (k + 1) % N; face([last[k], last[k2], tv], [(k / N, .96), ((k + 1) / N, .96), ((k + .5) / N, 1.)])
 bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
