@@ -1064,7 +1064,7 @@ let LOOK=INIT.look||null;
 const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),toh=a=>'#'+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
 const mixc=(a,b,t)=>{a=hx(a);b=hx(b);return toh(a.map((v,i)=>v+(b[i]-v)*t));},shc=(a,k)=>{a=hx(a);return toh(a.map(v=>v*k));};
 /* work boots (15 Dec 2026, for the storyline NPCs whose 2D look has boots): look shoes -> mesh; Shoes (the sneakers) hide while they show */
-const SHOE3D={boots:'Boots_work'};
+const SHOE3D={boots:'Boots_work',hightops:'Boots_hitop'};/* 16 Dec 2026: high-tops (mesh not exported until Cam picks) */
 /* welding hood (15 Dec 2026): while it shows, the hair takes its key Hat_hood and the scalp under pressed hair its patch
    Scalp_hood_<cut>; a worn hat, helmet or mask comes off for the weld (heldFrame sets WELDH) */
 let WELDH=false;
@@ -1074,7 +1074,7 @@ function applyLook(root,L,eq){if(!L)return;const head=eq&&eq.head;
   const sk=L.skin||'#c99a76',h=L.hairC||'#8a6a4a',b=L.beardC||h,top=L.topC||'#556040',leg=L.legC||'#34425e',sh=L.shoeC||'#e8e4dc';
   const C={hair:h,hair_2side:h,brow:shc(h,.68),buzz:mixc(sk,h,.55),stubble:mixc(sk,h,.45),beard:mixc(b,shc(b,.55),.35),beard_stubble:mixc(sk,b,.42),
     beard_mouth:mixc(mixc(b,shc(b,.55),.35),'#1a100c',.55),skin:sk,lip:mixc(sk,'#2e1814',.7),hoodie:top,hoodie_rib:shc(top,.84),jeans:leg,jeans_seam:shc(leg,.82),ripped:leg,rip_fray:mixc(leg,'#e8e2d6',.8),cargo_twill:leg,trackp_poly:leg,trackp_stripe:L.leg2||mixc(leg,'#f2efe8',.85),chino_twill:leg,shorts_canvas:leg,...hatCols(hc),
-    shoe:sh,boot:sh,laces:shc(sh,.86),sole:sh==='#e8e4dc'?'#8e8a84':shc(sh,.6),
+    shoe:sh,boot:sh,hitop:sh,laces:shc(sh,.86),sole:sh==='#e8e4dc'?'#8e8a84':shc(sh,.6),
     tee:top,tee_rib:shc(top,.84),tee_print:L.top2||'#e8e4dc',tank:top,tank_rib:shc(top,.84),flannel:top,flannel_band:shc(top,.88),flannel_collar:top,flannel_pocket:top,bomber:top,bomber_rib:L.top2||shc(top,.7),bomber_zip:'#1a1a1a',bomber_pull:'#c9c4b8',leather:top,leather_band:shc(top,.7),leather_collar:top,hood_in:shc(top,.8),hood_string:'#e8e4dc',hood_tip:'#3a3a3a',track:top,track_trim:L.top2||'#e8e4dc',track_zip:'#e8e4dc',varsity:top,varsity_sleeve:L.top2||'#e8e4dc',varsity_rib:L.top2||'#e8e4dc',varsity_snap:'#e8e4dc',varsity_letter:L.top2||'#e8e4dc',puffer:top,puffer_band:shc(top,.6),puffer_zip:'#151518',denim:top,denim_trim:shc(top,.72),shirt:top,shirt_button:shc(top,.75),hawaii_collar:'#dbdbdb',
     /* blazer (16 Dec 2026): the collared shirt's shape; the jacket in the top colour, the shirt in its V and its collar in the under / trim colour */
     blazer:top,blazer_lapel:shc(top,.9),blazer_trim:shc(top,.8),blazer_button:shc(top,.5),blazer_shirt:L.under||L.top2||'#e8e4dc',blazer_shbtn:shc(L.under||L.top2||'#e8e4dc',.75)};
