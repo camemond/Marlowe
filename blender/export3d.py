@@ -93,9 +93,14 @@ for o in list(dst.objects) + list(dst2.objects) + list(dst3.objects) + list(dst4
 # long hair (15 Dec 2026, Cam picked shoulder length 274, swept back 270, ponytail 252, bun 228, dreads 604; blender/longhair/):
 # Hair_shoulder/_swept/_pony/_bun/_dreads from "Marlowe player long hair.blend", already carrying Fit_<top>, Vest, Carrier and Hat_<hat> keys
 import json as _json
-with bpy.data.libraries.load(os.path.join(M, "Marlowe player long hair.blend"), link=False) as (src, dstL):
-    dstL.objects = [n for n in src.objects if n.startswith("Hair_")]
-for o in dstL.objects:
+# 16 Dec 2026: Mr. Wen's own haircut Hair_wen (186 tris, blender/story_npcs/wen/build_wenhair.py; gets the hat keys below like the short cuts)
+# and the long beard Beard_long (278 tris, rigid, its own Fit_<top> keys; blender/story_npcs/beard/build_longbeard.py), both Cam's picks
+_LH = []
+for _f, _pre in (("Marlowe player long hair.blend", "Hair_"), ("Marlowe player wen hair.blend", "Hair_"), ("Marlowe player long beard.blend", "Beard_")):
+    with bpy.data.libraries.load(os.path.join(M, _f), link=False) as (src, dstL):
+        dstL.objects = [n for n in src.objects if n.startswith(_pre)]
+    _LH += dstL.objects
+for o in _LH:
     bpy.context.scene.collection.objects.link(o); o.parent = RIG; o.matrix_parent_inverse.identity()
     for md in o.modifiers:
         if md.type == "ARMATURE": md.object = RIG

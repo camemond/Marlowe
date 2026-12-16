@@ -745,12 +745,12 @@ const CFENCE=new Set(MAP.props.filter(p=>p.t==='cfence').map(p=>`${p.x1},${p.y1}
 const LOOKS={
   dale:{top:'#2a7a7a',top2:'#e8e4dc',leg:'#3a3226',skin:'#e0b48e',shoe:'#e8e4dc',face:'N',hat:'snap',hatC:'#2a7a7a',look:{top:'tee',topC:'#2a7a7a',top2:'#e8e4dc',legs:'chinos',legC:'#3a3226',hair:'buzz',hairC:'#4a2e1a',beard:'stubble',beardC:'#4a2e1a',hat:'visor',hatC:'#2a7a7a',skin:'#e0b48e',shoeC:'#e8e4dc'}},/* 15 Dec 2026, Cam: Dale on the new clothes (graphic tee, chinos, buzz, stubble) with the Kwik Stop visor (160 tris) */
   gus:{top:'#5a6a3a',top2:'#4a5a2e',leg:'#4a4236',skin:'#d8a882',shoe:'#3a2a1e',face:'N',hat:'snap',hatC:'#c8b878',look:{top:'puffer',topC:'#5a6a3a',top2:'#4a5a2e',legs:'cargo',legC:'#4a4236',hair:'buzz',hairC:'#9a9a94',beard:'stubble',beardC:'#9a9a94',hat:'snap',hatC:'#c8b878',skin:'#d8a882',shoes:'boots',shoeC:'#3a2a1e'}},/* 15 Dec 2026, Cam: Gus on the new clothes (= GUS_LOOK) with the work boots */
-  lenny:{top:'#4a4a3a',top2:'#3a3a2e',leg:'#3a3226',skin:'#c99a76',shoe:'#5a5248',face:'E',hat:'beanie',hatC:'#5a2a24'},
+  lenny:{top:'#4a4a3a',top2:'#3a3a2e',leg:'#3a3226',skin:'#c99a76',shoe:'#5a5248',face:'E',hat:'beanie',hatC:'#5a2a24',look:{top:'puffer',topC:'#4a4a3a',top2:'#3a3a2e',legs:'cargo',legC:'#3a3226',hair:'long',hairC:'#6a6a64',beard:'longb',beardC:'#7a7670',skin:'#c99a76',shoeC:'#5a5248',hat:'beanie',hatC:'#5a2a24'}},
   innocent:{top:'#9a9ca6',top2:'#8e909a',leg:'#8e909a',skin:'#4a2e1e',shoe:'#1a1614',face:'N',look:{top:'collared',topC:'#9a9ca6',legs:'chinos',legC:'#8e909a',hair:'afro',hairC:'#8e8e92',beard:'',skin:'#4a2e1e',shoeC:'#1a1614'}},/* cave boss (p20): existing pieces until his own suit is designed */
   ruth:{top:'#5a5a60',top2:'#e8e4dc',leg:'#3a3a40',skin:'#d8b8a0',shoe:'#1a1a1a',face:'E',hat:'beanie',hatC:'#3a3a40'},
   june:{top:'#3a4a5a',top2:'#6a9ab0',leg:'#5a8aa0',skin:'#e0bc9a',shoe:'#e8e4dc',face:'W'},
   dee:{top:'#4a6a92',top2:'#e8e4dc',leg:'#1e1e22',skin:'#8a5a3a',shoe:'#a8282a',face:'N',hair:'Hair_sidepart',hairC:'#141210'},
-  wen:{top:'#2e2e32',top2:'#1e1e22',leg:'#1e1e22',skin:'#d8b48e',shoe:'#1a1a1a',face:'S'},
+  wen:{top:'#e9e5da',top2:'#5a1712',leg:'#e9e5da',skin:'#c79a72',shoe:'#1a1a1a',face:'S',look:{top:'track',topC:'#e9e5da',top2:'#5a1712',legs:'trackp',legC:'#e9e5da',leg2:'#5a1712',hair:'wen',hairC:'#8d8d8a',beard:'',skin:'#c79a72',shoeC:'#1a1a1a'}},
   kcook:{top:'#e8e4dc',top2:'#c8c4bc',leg:'#2a2a2a',skin:'#d8b48e',shoe:'#1a1a1a',face:'W'},
   manny:{top:'#6a2e34',top2:'#4a1e24',leg:'#3a3226',skin:'#b88a66',shoe:'#2a1e16',face:'N',look:{top:'hawaii',topC:'#2f7a8a',legs:'jeans',legC:'#3a3a44',hair:'',hairC:'#3a2a20',beard:'mustache',beardC:'#3a2a20',skin:'#c89a72',shoeC:'#1a1a1a',heavy:1,chain:1}},/* 13 Dec 2026, Cam: "Put Manny in": heavy body, Hawaiian shirt (print baked, not tinted), dark jeans, bald; 15 Dec: dark brown moustache as in 2D, gold rope chain with a coin under the shirt (Chain_gold) */
   /* storyline NPCs on the new body and clothes (13 Dec 2026, Cam approved Ray: "Put him in"): an NPC with a look wears it through applyLook like the player */
@@ -1041,10 +1041,10 @@ LOOKTOP.collared='Top_collared';SKIN_TOP.collared='Skin_collared';
 let EQ=INIT.equip||{};
 /* your look from the game (11 Dec 2026): haircut, facial hair and colours. The 2D styles map to the nearest 3D cut. */
 /* the 7 approved cuts and 5 facial hair styles (12 Dec 2026); looks with no 3D cut of their own show the nearest one */
-const HAIR3D={buzz:'Hair_buzz',crop:'Hair_crop',fade:'Hair_fade',slick:'Hair_slick',spiky:'Hair_spiked',mohawk:'Hair_fade',afro:'Hair_afro',curly:'Hair_afro',cornrows:'Hair_buzz',
+const HAIR3D={wen:'Hair_wen',buzz:'Hair_buzz',crop:'Hair_crop',fade:'Hair_fade',slick:'Hair_slick',spiky:'Hair_spiked',mohawk:'Hair_fade',afro:'Hair_afro',curly:'Hair_afro',cornrows:'Hair_buzz',
   /* long hair (15 Dec 2026, Cam's picks): long, bun and dreads get their own cuts; swept back and ponytail are new barber styles */
   long:'Hair_shoulder',swept:'Hair_swept',pony:'Hair_pony',bun:'Hair_bun',dreads:'Hair_dreads'};
-const BEARD3D={stubble:'Beard_stubble',mustache:'Beard_mustache',goatee:'Beard_goatee',chin:'Beard_full',full:'Beard_full',longb:'Beard_full'};
+const BEARD3D={stubble:'Beard_stubble',mustache:'Beard_mustache',goatee:'Beard_goatee',chin:'Beard_full',full:'Beard_full',longb:'Beard_long'};
 const HIDE_HAIR=new Set(['moto','mh_tin','mh_alu','mh_steel','mh_brass','mask']),HIDE_BEARD=new Set([...HIDE_HAIR]) /* 14 Dec 2026: the new gaiter fits over every beard, so the beard stays */;
 /* thrift hats (13 Dec 2026, Cam approved the Snapback and the Beanie): your look's hat picks the mesh; hats not modelled yet show none.
    Anything worn on the head hides the hat, except the neck gaiter. While a hat shows, every Hair_* turns on its shape key of the
