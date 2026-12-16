@@ -22,28 +22,46 @@ SOL = {t: bvh([HEAD, D['Face'], D['Top_' + t]]) for t in TOPS}
 def ss(a, b, x): t = max(0, min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t)
 def wx(z):
     s = max(0, min(1, (ZC - z) / (ZC - ZB))); top = .022 + .050 * math.sqrt(max(0, 1 - s ** 2.0)); return top + .012 * ss(ZC - .01, ZT, z)
-def fnat(u, z):   # natural front: just inside the full beard's chin, then hanging a little back
-    yc = -.131 if z >= ZC else -.141 + (ZC - z) * .09
-    if z < ZC and z > ZC - .012: yc = -.131 + (-.141 + (ZC - z) * .09 + .131) * (ZC - z) / .012
-    return yc + .030 * u * u
+BFB = bvh([BF])
+def low(x):   # where the full beard's lower edge is at this x: (z, front y) of the lowest point a ray from the front meets
+    x = abs(x)
+    while x > 0:
+        for k in range(60):
+            z = 1.518 + k * .002; h = BFB.ray_cast(V((x, -.4, z)), V((0, 1, 0)), .6)
+            if h[0] is not None: return z, h[0].y
+        x -= .004
+    return ZC, -.141
+def fnat(u, z):   # natural front: inside the full beard above its lower edge, below it a hang that carries the jaw line's own profile down
+    x = u * wx(z); zl, yl = low(u * wx(ZC))
+    if z >= zl:
+        h = BFB.ray_cast(V((x, -.4, z)), V((0, 1, 0)), .6)
+        return (h[0].y if h[0] is not None else yl) + .005
+    return yl + .005 * ss(zl, zl - .01, z) - .005 + .005 + (zl - z) * .09 - .008 * ss(zl, zl - .02, z)
 def sheets(t, NC, NR):
-    b = SOL[t]; F = {}; B = {}
+    b = SOL[t]; F = {}; B = {}; TM = {}
     zs = [ZT + (ZB - ZT) * (j / (NR - 1)) ** .9 for j in range(NR)]
     for i in range(NC):
         u = -1 + 2 * i / (NC - 1); prev = None
         for j, z in enumerate(zs):
             s = max(0, min(1, (ZC - z) / (ZC - ZB))); x = u * wx(z)
             edge = 1 - u ** 4
-            tn = (.052 - .026 * s) * edge + .004; tm = (.016 - .007 * s) * edge + .004
+            tn = (.075 - .045 * s) * edge + .004; tm = (.016 - .007 * s) * edge + .004
             f0 = fnat(u, z); bk = f0 + tn
             h = b.ray_cast(V((x, -.4, z)), V((0, 1, 0)), .6)
             if h[0] is not None: bk = min(bk, h[0].y - GAP)
             if prev is not None: bk = min(bk, prev[0] + TUCK * (prev[1] - z))
-            prev = (bk, z); B[i, j] = V((x, bk, z)); F[i, j] = V((x, min(f0, bk - tm), z))
+            prev = (bk, z); B[i, j] = V((x, bk, z)); F[i, j] = V((x, min(f0, bk - tm), z)); TM[i, j] = tm
     # the front never steps back in sharply either
     for i in range(NC):
         for j in range(1, NR):
             F[i, j].y = min(F[i, j].y, F[i, j - 1].y + TUCK * (zs[j - 1] - zs[j]))
+    for it in range(3):   # smooth the front (the jaw line's cast is bumpy), never back into the back sheet
+        N = {}
+        for i in range(NC):
+            for j in range(1, NR):
+                nb = [F[a, c].y for a, c in ((i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)) if (a, c) in F]
+                N[i, j] = .5 * F[i, j].y + .5 * sum(nb) / len(nb)
+        for (i, j), y in N.items(): F[i, j].y = min(y, B[i, j].y - TM[i, j])
     return F, B, zs
 def build(name, NC, NR, ratio):
     # full beard part (decimated copy for the lower versions)
@@ -73,7 +91,7 @@ def build(name, NC, NR, ratio):
     def coords(t):
         F, B, zs = sheets(t, NC, NR); co = [None] * len(idx)
         for (side, i, j), n in idx.items():
-            co[n - n0] = ((F[i, j] + B[i, j]) / 2 if j == NR - 1 and 0 < i < NC - 1 else B[i, j] + V((0, -.002, 0))) if side == 'E' else (F if side == 'F' else B)[i, j]
+            co[n - n0] = ((F[i, j] + B[i, j]) / 2 if j == NR - 1 else B[i, j] + V((0, -.002, 0))) if side == 'E' else (F if side == 'F' else B)[i, j]
         return co, zs
     base, zs = coords('longsleeve')
     me = bpy.data.meshes.new(name); me.from_pydata(V0 + base, [], F0 + faces); me.update()

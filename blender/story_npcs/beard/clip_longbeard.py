@@ -15,7 +15,7 @@ for o in BEARDS:
         if m.type == 'ARMATURE': m.object = RIG
 with bpy.data.libraries.load(os.path.join(MOD, 'Marlowe player animations.blend'), link=False) as (s, d):
     if ACTS == ['all']: ACTS = [a for a in s.actions if not a.endswith('_old')]
-    d.actions = ACTS
+    d.actions = list(ACTS)
 H = bpy.data.objects['Head']; TOPS = [k.name[4:] for k in BEARDS[0].data.shape_keys.key_blocks if k.name.startswith('Fit_')]
 RIG.animation_data_create()
 def ev(o):
@@ -29,7 +29,7 @@ def armset():
         ps = RIG.pose.bones['shoulder.' + sd]; M = ps.matrix.copy(); M.translation.x += sg * .01; ps.matrix = M; bpy.context.view_layer.update()
         pu = RIG.pose.bones['upper_arm.' + sd]; M = pu.matrix.copy(); h = M.translation.copy()
         pu.matrix = Matrix.Translation(h) @ Matrix.Rotation(math.radians(-sg * 1), 4, 'Y') @ Matrix.Translation(-h) @ M; bpy.context.view_layer.update()
-HANG = {o.name: [v.index for v in o.data.vertices if v.co.z < 1.522 and any(o.vertex_groups[g.group].name == 'chest' or True for g in v.groups) and v.index >= len(o.data.vertices) - HN] for o, HN in [(o, sum(1 for v in o.data.vertices if any(k.data[v.index].co != o.data.shape_keys.key_blocks[0].data[v.index].co for k in o.data.shape_keys.key_blocks[1:]) or v.co.z < 1.52)) for o in BEARDS]}
+HANG = {o.name: [v.index for v in o.data.vertices if v.co.z < 1.52] for o in BEARDS}   # the full beard part ends at z 1.523
 res = {}; PUSH = {}
 for act in ACTS:
     a = bpy.data.actions[act]; RIG.animation_data.action = a
