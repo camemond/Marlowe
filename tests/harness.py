@@ -67,12 +67,18 @@ class Game:
         self.page.wait_for_function('typeof window.__qa==="function"', timeout=60000)
         time.sleep(3.2)  # let the load-time chat/gift timers fire
         self.q('tutActive=false;cine=null;dlgClose();')
+        self.no3d()
+
+    def no3d(self):
+        # the game opens the 3D view by itself (p29); these checks drive the game's rules through its 2D picture, so close it
+        self.q("(()=>{const w=document.getElementById('k3dw');if(w){w.remove();document.getElementById('c').style.visibility='';}})()")
 
     def reload(self):
         self.page.reload()
         self.page.wait_for_function('typeof window.__qa==="function"', timeout=60000)
         time.sleep(3.2)
         self.q('tutActive=false;cine=null;dlgClose();')
+        self.no3d()
 
     def q(self, js):
         return self.page.evaluate('js=>window.__qa(js)', js)
