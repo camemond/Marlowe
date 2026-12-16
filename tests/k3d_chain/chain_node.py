@@ -74,6 +74,10 @@ for(const [nm,L,want] of [['Sal',%s,['Top_denim','Bottom_cargo','Beard_goatee','
   applyEquip(M,{});applyLook(M,{skin:'#c99a76',hair:'long',top:'tee',legs:'jeans',hat:'bandw'},{});
   check('bandana wrap as a hat: Hat_bandwrap (102 tris) alone, no gloves, hands back',shown('Hat_').every(n=>n.startsWith('Hat_bandwrap'))&&shown('Hat_bandwrap').length>0&&tris('Hat_bandwrap')===102&&!shown('Gloves_work').length&&shown('Hands').length>0,[shown('Hat_'),tris('Hat_bandwrap'),shown('Gloves_'),shown('Hands')]);
   applyLook(M,{skin:'#c99a76',hair:'crop',top:'tee',legs:'jeans'},{});check('no bandana worn: both hidden',!shown('Hat_band').length,shown('Hat_'));}
+/* 16 Dec 2026: hand tools in the held items (the fewest-triangle versions) */
+{const T={shovel:41,hammer:57,pliers:84,crowbar:46,hacksaw:68,knife:28,pan:34},bad=[];
+  for(const [k,n] of Object.entries(T)){const o=M.getObjectByName('Held_'+k);let c=0;if(o)o.traverse(q=>{if(q.isMesh)c+=(q.geometry.index?q.geometry.index.count:q.geometry.attributes.position.count)/3;});if(c!==n)bad.push(k+':'+c);}
+  check('hand tools: Held_shovel, hammer, pliers, crowbar, hacksaw, knife, pan with their sizes',!bad.length,bad);}
 /* 16 Dec 2026: slides (200 tris, with their own bare foot) */
 {applyLook(M,{skin:'#c99a76',hair:'crop',top:'tee',legs:'shorts',shoes:'slides',shoeC:'#1e1e22'},{});
   check('player in slides: slides (200 tris) alone, sneakers and other shoes hidden',shown('Boots_').every(n=>n.startsWith('Boots_slide'))&&shown('Boots_slide').length>0&&tris('Boots_slide')===200&&!sneak(),[shown('Boots_'),tris('Boots_slide'),sneak()]);}
