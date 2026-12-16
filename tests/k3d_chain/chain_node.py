@@ -54,6 +54,9 @@ for(const [nm,L,want] of [['Sal',%s,['Top_denim','Bottom_cargo','Beard_goatee','
 {applyLook(M,{top:'denim',topC:'#4a6a92',top2:'#e8e4dc',under:'#e8e4dc',legs:'jeans',legC:'#1e1e22',hair:'long',hairC:'#141210',beard:'',skin:'#8a5a3a',shoes:'hightops',shoeC:'#a8282a',fem:1},{});
   check('Ida: high-tops (194 tris) alone, sneakers and work boots hidden',shown('Boots_').every(n=>n.startsWith('Boots_hitop'))&&shown('Boots_hitop').length>0&&tris('Boots_hitop')===194&&!sneak(),[shown('Boots_'),tris('Boots_hitop'),sneak()]);
   check('Ida: denim jacket, jeans, long hair, no hat or beard',shown('Top_denim').length>0&&shown('Bottom_jeans').length>0&&shown('Hair_shoulder').length>0&&shown('Hat_').length===0&&shown('Beard_').length===0,[shown('Top_'),shown('Hair_'),shown('Hat_')]);}
+/* 16 Dec 2026: backwards cap (the snapback turned round, 274 tris): players and Sal */
+{applyLook(M,{skin:'#c99a76',hair:'crop',top:'tee',legs:'jeans',hat:'back',hatC:'#c8682a'},{});
+  check('player in the backwards cap: Hat_back (274 tris) alone, crop with its Hat_back key',shown('Hat_').every(n=>n.startsWith('Hat_back'))&&shown('Hat_back').length>0&&tris('Hat_back')===274&&shown('Hair_crop').length>0,[shown('Hat_'),tris('Hat_back'),shown('Hair_'),shown('Scalp_')]);}
 /* 16 Dec 2026: slides (200 tris, with their own bare foot) */
 {applyLook(M,{skin:'#c99a76',hair:'crop',top:'tee',legs:'shorts',shoes:'slides',shoeC:'#1e1e22'},{});
   check('player in slides: slides (200 tris) alone, sneakers and other shoes hidden',shown('Boots_').every(n=>n.startsWith('Boots_slide'))&&shown('Boots_slide').length>0&&tris('Boots_slide')===200&&!sneak(),[shown('Boots_'),tris('Boots_slide'),sneak()]);}

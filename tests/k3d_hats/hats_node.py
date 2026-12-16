@@ -35,7 +35,7 @@ for(const ht of ['snap','beanie','bucket','mail'])for(const hc of Object.keys(HA
   check(ht+'+'+hc+': only its scalp patch shows',JSON.stringify(shown('Scalp_'))===JSON.stringify(has?['Scalp_'+ht+'_'+hn]:[]),shown('Scalp_'));}
   check(ht+'+'+hc+': its hair key on, the others off',Object.values(m).every(([v,o])=>v===1&&o),m);}
 {applyLook(M,{...base,hat:'none'},{});check('no hat: hat hidden',shown('Hat_').length===0);check('no hat: no scalp patch',shown('Scalp_').length===0);check('no hat: hair keys off',Object.values(morph()).every(([v,o])=>v===0&&o),morph());}
-{applyLook(M,{...base,hat:'back'},{});check('backwards cap (skipped, not modelled): nothing shows',shown('Hat_').length+shown('Scalp_').length===0);}
+{applyLook(M,{...base,hat:'back'},{});check('backwards cap: Hat_back shows alone',shown('Hat_').length>0&&shown('Hat_').every(n=>n.startsWith('Hat_back')),shown('Hat_'));}
 for(const h of ['moto','mh_brass','mask']){const E={head:h};applyEquip(M,E);applyLook(M,base,E);check(h+' hides the hat and patch',shown('Hat_').length+shown('Scalp_').length===0,[shown('Hat_'),shown('Scalp_')]);}
 {const E={head:'gaiter'};applyEquip(M,E);applyLook(M,base,E);check('gaiter keeps the hat',shown('Hat_').length>0);}
 {applyEquip(M,{});applyLook(M,base,{});let col=null;M.traverse(o=>{if(o.isMesh&&o.name.startsWith('Hat_snap')&&o.material.name==='cap_crown')col='#'+o.material.color.getHexString();});check('crown takes the hat colour',col==='#2a7a7a',col);

@@ -145,16 +145,19 @@ with bpy.data.libraries.load(os.path.join(M, "Marlowe player mail cap.blend"), l
 # 16 Dec 2026, Cam picked the 88-tri tall chef's hat, 24 cm: Lin the cook's (blender/story_npcs/cook/build_cookcap.py), cut over her own Hair_shoulder
 with bpy.data.libraries.load(os.path.join(M, "Marlowe player cook hat.blend"), link=False) as (src, dstc):
     dstc.objects = ["Hat_cook"]
+# 16 Dec 2026, Cam: "Yes backwards cap. Let's allow players to wear it too": the Snapback turned round (build_snapback.py ... back), Sal's hat
+with bpy.data.libraries.load(os.path.join(M, "Marlowe player backwards cap.blend"), link=False) as (src, dstbk):
+    dstbk.objects = ["Hat_back"]
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "thrift_hats", "cap_hair.py")).read())
 from mathutils.bvhtree import BVHTree as _BVH
 _hd = [o for o in PARTS if o.name == "Head"][0]
 THD = _BVH.FromPolygons([v.co.copy() for v in _hd.data.vertices], [list(p.vertices) for p in _hd.data.polygons])
-for h in list(dsth.objects) + list(dstb.objects) + list(dstk.objects) + list(dstm.objects) + list(dstc.objects):
+for h in list(dsth.objects) + list(dstb.objects) + list(dstk.objects) + list(dstm.objects) + list(dstc.objects) + list(dstbk.objects):
     bpy.context.scene.collection.objects.link(h); h.parent = RIG; h.matrix_parent_inverse.identity()
     for md in h.modifiers:
         if md.type == "ARMATURE": md.object = RIG
     PARTS.append(h)
-    T = hat_bvh(h, h.name == "Hat_back", h.name in ("Hat_snap", "Hat_back", "Hat_mail"))  # the beanie and bucket hat have no bill: all of it counts
+    T = hat_bvh(h, h.name == "Hat_back", h.name in ("Hat_snap", "Hat_mail"))  # the beanie and bucket hat have no bill: all of it counts; the backwards cap's bill lies over the nape hair, so it counts too
     for o in [o for o in PARTS if o.name.startswith("Hair_")]:
         if not (o.data.shape_keys and h.name in o.data.shape_keys.key_blocks): cut_key(o, T, THD, h.name)  # long hair has its own hat keys
         sp = scalp_patch(_hd, gone_points(o, h.name), THD, "Scalp_" + h.name[4:] + "_" + o.name[5:])

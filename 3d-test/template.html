@@ -756,7 +756,7 @@ const LOOKS={
   /* storyline NPCs on the new body and clothes (13 Dec 2026, Cam approved Ray: "Put him in"): an NPC with a look wears it through applyLook like the player */
   ray:{top:'#8a7458',top2:'#c8d4dc',leg:'#5e4a38',skin:'#b88a66',shoe:'#1a1a1a',face:'S',look:{top:'denim',topC:'#8a7458',under:'#c8d4dc',legs:'chinos',legC:'#5e4a38',hair:'buzz',hairC:'#b8b6b0',beard:'mustache',beardC:'#b8b6b0',skin:'#b88a66',shoeC:'#1a1a1a',hat:'mail',hatC:'#6a5440'}},
   keeper:{top:'#4a5038',top2:'#3a4030',leg:'#3a3226',skin:'#c99a76',shoe:'#2a1e16',face:'S',hat:'snap',hatC:'#4a4238',look:{top:'collared',topC:'#4a5038',legs:'cargo',legC:'#3a3226',hair:'buzz',hairC:'#c8c4bc',beard:'full',beardC:'#c8c4bc',hat:'snap',hatC:'#4a4238',skin:'#c99a76',shoes:'boots',shoeC:'#2a1e16'}},/* 15 Dec 2026, Cam: Walt on the new clothes (olive collared shirt, cargo, white buzz + full beard, snapback, work boots) */
-  sal:{top:'#4a5a6e',top2:'#2e3a48',leg:'#4a4236',skin:'#8a5a3c',shoe:'#1e1a16',face:'W',look:{top:'denim',topC:'#4a5a6e',top2:'#2e3a48',legs:'cargo',legC:'#4a4236',hair:'buzz',hairC:'#1a1a1a',beard:'goatee',beardC:'#1a1a1a',hat:'none',hatC:'#c8682a',skin:'#8a5a3c',shoes:'boots',shoeC:'#1e1a16'}},
+  sal:{top:'#4a5a6e',top2:'#2e3a48',leg:'#4a4236',skin:'#8a5a3c',shoe:'#1e1a16',face:'W',look:{top:'denim',topC:'#4a5a6e',top2:'#2e3a48',legs:'cargo',legC:'#4a4236',hair:'buzz',hairC:'#1a1a1a',beard:'goatee',beardC:'#1a1a1a',hat:'back',hatC:'#c8682a',skin:'#8a5a3c',shoes:'boots',shoeC:'#1e1a16'}},
   ellis:{top:'#232327',top2:'#e8e4dc',leg:'#232327',skin:'#e6cdb4',shoe:'#111111',face:'W',look:{top:'blazer',topC:'#232327',top2:'#e8e4dc',legs:'jeans',legC:'#232327',hair:'slick',hairC:'#141414',beard:'none',beardC:'#141414',hat:'none',hatC:'#111111',skin:'#e6cdb4',shoes:'boots',shoeC:'#111111'}},
   augie:{top:'#7a7a76',top2:'#45454a',leg:'#2e3a4a',skin:'#b8865e',shoe:'#2a1e16',face:'S',look:{top:'flannel',topC:'#7a7a76',top2:'#45454a',legs:'jeans',legC:'#2e3a4a',hair:'buzz',hairC:'#6a645c',beard:'full',beardC:'#5a524a',hat:'beanie',hatC:'#4a3a2a',skin:'#b8865e',shoes:'boots',shoeC:'#2a1e16'}},
 };
@@ -1051,7 +1051,7 @@ const HIDE_HAIR=new Set(['moto','mh_tin','mh_alu','mh_steel','mh_brass','mask'])
 /* thrift hats (13 Dec 2026, Cam approved the Snapback and the Beanie): your look's hat picks the mesh; hats not modelled yet show none.
    Anything worn on the head hides the hat, except the neck gaiter. While a hat shows, every Hair_* turns on its shape key of the
    same name (only the hair poking through the hat is pulled in) and Scalp_<hat>_<cut> shows: the head where hair was removed, in the hair colour. */
-const HAT3D={snap:'Hat_snap',beanie:'Hat_beanie',bucket:'Hat_bucket',mail:'Hat_mail',visor:'Hat_visor',cook:'Hat_cook'};
+const HAT3D={snap:'Hat_snap',back:'Hat_back',beanie:'Hat_beanie',bucket:'Hat_bucket',mail:'Hat_mail',visor:'Hat_visor',cook:'Hat_cook'};
 const onN=(n,k)=>!!k&&(n===k||n.startsWith(k+'_'));
 const hatCols=hc=>({cap_crown:hc,cap_under:shc(hc,.72),cap_strap:shc(hc,.6),cap_band:'#2a2a2a',beanie_knit:hc,beanie_in:shc(hc,.7),bucket:hc,bucket_under:shc(hc,.8),bucket_band:'#2a2a2a',mcap_crown:hc,mcap_under:shc(hc,.72),mcap_strap:shc(hc,.6),mcap_band:'#2a2a2a',mcap_slide:'#b8902e',mcap_patch:'#e6dcc0'});
 /* NPC hats (13 Dec 2026, Cam: "Turn on NPC hats"): townsfolk wear the hat from their 2D look when it's modelled (Sal's backwards cap isn't),
