@@ -1460,17 +1460,21 @@ if(PIGEON_GLB.length>100)new GLTFLoader().parse(b64buf(PIGEON_GLB),'',g=>{g.scen
     p.pick={name:'Pigeon',ex:"A pigeon. It's judging you.",t:'pigeon',x1:Math.floor(x),y1:Math.floor(y),x2:Math.floor(x),y2:Math.floor(y),box:new THREE.Box3()};PICK.push(p.pick);PGN.push(p);}});
 /* p55: the pet turtle in 3D (Cam approved the Canal Snapper, 17 Dec 2026). The game says when it is out (marlowe3dState.pet =
    [form, name, examine]); it follows your path about a metre behind and waddles while it moves; Pick-up asks the game. */
-const PET_GLB="__PET_GLB__",PETS={o:null,p:{},on:false,trail:[],x:0,y:0,z:0,yaw:0,t:0,mv:0,pick:null,st:null};window.__k3dpet=PETS;   /* test hook */
-if(PET_GLB.length>100)new GLTFLoader().parse(b64buf(PET_GLB),'',g=>{const o=PETS.o=g.scene;o.visible=false;
-  o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;}if(/^(Body|Head|Tail|Leg_[LR]|Arm_[LR])$/.test(m.name))PETS.p[m.name]=m;});
-  for(const k in PETS.p)PETS.p[k].userData.r0=PETS.p[k].rotation.clone();scene.add(o);
-  PETS.pick={name:'Canal Snapper',ex:'',act:'pet',x1:0,y1:0,x2:0,y2:0,box:new THREE.Box3()};});
-function petState(v){PETS.st=Array.isArray(v)?v:null;if(PETS.pick&&PETS.st){PETS.pick.name=String(PETS.st[1]||'Canal Snapper');PETS.pick.ex=String(PETS.st[2]||'');}}
-function petShow(on){if(!PETS.o||on===PETS.on)return;PETS.on=on;PETS.o.visible=on;const i=PICK.indexOf(PETS.pick);if(on&&i<0)PICK.push(PETS.pick);if(!on&&i>=0)PICK.splice(i,1);
+/* p56: one model per form (PETF order), each loaded the first time it is needed and kept */
+const PET_GLBS=__PET_GLBS__,PETS={o:null,p:{},m:[],f:-1,on:false,trail:[],x:0,y:0,z:0,yaw:0,t:0,mv:0,st:null,
+  pick:{name:'Canal Snapper',ex:'',act:'pet',x1:0,y1:0,x2:0,y2:0,box:new THREE.Box3()}};window.__k3dpet=PETS;   /* test hook */
+function petUse(f){f=f>=0&&f<PET_GLBS.length&&PET_GLBS[f].length>100?f:0;if(f===PETS.f)return;PETS.f=f;
+  const set=M=>{if(PETS.f!==f)return;if(PETS.o)PETS.o.visible=false;PETS.o=M.o;PETS.p=M.p;M.o.visible=PETS.on;};
+  if(PETS.m[f]){set(PETS.m[f]);return;}if(!(PET_GLBS[f].length>100))return;
+  new GLTFLoader().parse(b64buf(PET_GLBS[f]),'',g=>{const o=g.scene,p={};o.visible=false;
+    o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;}if(/^(Body|Head|Tail|Leg_[LR]|Arm_[LR])$/.test(m.name))p[m.name]=m;});
+    for(const k in p)p[k].userData.r0=p[k].rotation.clone();scene.add(o);PETS.m[f]={o,p};set(PETS.m[f]);});}
+function petState(v){PETS.st=Array.isArray(v)?v:null;if(PETS.st){petUse(Math.floor(+PETS.st[0]||0));PETS.pick.name=String(PETS.st[1]||'Canal Snapper');PETS.pick.ex=String(PETS.st[2]||'');}}
+function petShow(on){if(on===PETS.on)return;PETS.on=on;if(PETS.o)PETS.o.visible=on;const i=PICK.indexOf(PETS.pick);if(on&&i<0)PICK.push(PETS.pick);if(!on&&i>=0)PICK.splice(i,1);
   if(on){PETS.trail=[];petPlace();}}
 /* next to you, a little behind */
 function petPlace(){const a=model.rotation.y+2.4;PETS.x=model.position.x+Math.sin(a)*.9;PETS.z=model.position.z+Math.cos(a)*.9;PETS.y=model.position.y;PETS.yaw=a;PETS.trail=[[model.position.x,model.position.z]];}
-function petFrame(dt,now){petShow(!!(PETS.st&&model&&!CH.on));if(!PETS.on)return;const mp=model.position,L=PETS.trail;
+function petFrame(dt,now){petShow(!!(PETS.st&&PETS.o&&model&&!CH.on));if(!PETS.on)return;const mp=model.position,L=PETS.trail;
   const last=L[L.length-1];if(!last||Math.hypot(mp.x-last[0],mp.z-last[1])>.12){L.push([mp.x,mp.z]);if(L.length>60)L.shift();}
   if(Math.hypot(mp.x-PETS.x,mp.z-PETS.z)>7||Math.abs(mp.y-PETS.y)>1.5){petPlace();}   /* fell behind (a door, a jump across town): to your side */
   /* the point on your path about 1.1 m behind you */

@@ -59,6 +59,13 @@ with sync_playwright() as pw:
     g.q("petRelease(inv.findIndex(s=>s&&s.id==='turtpet'))"); wait(1.2)
     p = fr.evaluate(PP); check('dropping it brings it back', bool(p and p['on']))
     g.q("PET.form=9;"); wait(.8); check('another form keeps its own name', fr.evaluate(PP)['name'] == 'Hardhat')
-    g.q("PET.form=0;")
+    # p56: each form has its own model (loaded the first time it is needed)
+    seen = []
+    for i in range(10):
+        g.q(f"PET.form={i};"); wait(.8)
+        seen.append(fr.evaluate("[__k3dpet.f,__k3dpet.o&&__k3dpet.o.uuid,__k3dpet.o&&__k3dpet.o.visible,__k3dpet.m.filter(Boolean).filter(M=>M.o.visible).length]"))
+        g.page.screenshot(path=f'{OUT}/form_{i}.png')
+    check('every form shows its own model', [x[0] for x in seen] == list(range(10)) and len({x[1] for x in seen}) == 10 and all(x[2] and x[3] == 1 for x in seen), seen)
+    g.q("PET.form=0;"); wait(.8); check('back to the first form reuses its model', fr.evaluate("__k3dpet.o.uuid") == seen[0][1])
     check('no page errors', not errs, errs[:3])
 print('FAILS:', fails if fails else 'none')
