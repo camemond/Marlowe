@@ -1279,6 +1279,12 @@ new GLTFLoader().parse(b64buf(GLB_B64),'',gltf=>{
    i = index in ESPAWN and a = attack | hit | die | idle | respawn. attack and hit play once and go back to standing
    (attack turns to face you first); die plays once and stays down until idle or respawn. */
 const ENEMY_GLB=__ENEMY_GLB__;
+/* faster loading, step 2 (17 Dec 2026): the enemies come after the town and the player. In the live game their files can
+   arrive later (empty strings here; the page asks with marlowe3dWantLate and the game posts marlowe3dLate when it has
+   them). ENEMY_LATE resolves once the models are here and the player has been drawn. */
+const ENEMY_LATE=new Promise(res=>{const have=()=>Object.values(ENEMY_GLB).every(b=>b);
+  if(!have()){addEventListener('message',e=>{const d=e.data&&e.data.marlowe3dLate;if(d&&d.ENEMY_GLB)Object.assign(ENEMY_GLB,d.ENEMY_GLB);});try{parent.postMessage({marlowe3dWantLate:1},'*');}catch(e){}}
+  const t=setInterval(()=>{if(!model||!have())return;clearInterval(t);const raf=typeof requestAnimationFrame==='function'?requestAnimationFrame:setTimeout;raf(()=>raf(()=>res()));},50);});
 const EDEF={rat:{name:'Rat',lv:1,ex:'A filthy alley rat.',sp:1.1,wts:2,h:.25},srat:{name:'Sewer rat',lv:3,ex:'A big sewer rat. It does not back down.',sp:1.0,wts:1.6,h:.3},
   coon:{name:'Raccoon',lv:5,ex:'A raccoon with a torn ear. It has claimed these dumpsters.',sp:1.05,wts:1.5,h:.45},
   punk:{name:'Street punk',lv:10,ex:'A kid in a dirty hoodie, looking for trouble.',sp:1.45,wts:1,h:1.85},
@@ -1316,7 +1322,9 @@ function enemyAct(i,a){const e=ENEMIES[i];if(!e)return false;
   if(a==='hit'){eStop(e);ePlay(e,'Hit',true);return true;}
   return false;}
 (function(){const proto={};const keys=Object.keys(ENEMY_GLB);let left=keys.length;
+  ENEMY_LATE.then(()=>{
   for(const k of keys)new GLTFLoader().parse(b64buf(ENEMY_GLB[k]),'',g=>{proto[k]=g;if(--left===0)spawn();},err=>console.warn('enemy model '+k,err));
+  });
   function spawn(){ESPAWN.forEach(([t,x,y,ar],i)=>{const g=proto[t];if(!g)return;const o=SkeletonUtils.clone(g.scene);
       if(isBlk(x,y)){/* blocked in 3D (a prop the 2D game lets it stand on): nearest open tile in its area */const A0=EAREA[ar];let bd=1e9,bx=x,by=y;
         for(let yy=A0[2];yy<=A0[3];yy++)for(let xx=A0[0];xx<=A0[1];xx++){const d=(xx-x)**2+(yy-y)**2;if(!isBlk(xx,yy)&&d<bd){bd=d;bx=xx;by=yy;}}x=bx;y=by;}
@@ -1696,8 +1704,8 @@ function objWalk(){if(OBJ.dgoal&&player.path!==OBJ.drv){OBJ.dgoal='';OBJ.drv=nul
 const FT={log:[],n:{splat:0,proj:0},pend:null,foes:new Map(),models:{},fight:-1,me:null,dead:0,seq:0,fpath:null,fgoal:'',cancelT:-1e9,posJ:'',gnd:new Map(),icons:{},tex:{},fx:[],lastPa:new Map(),pbarT:-1e9,pbar:null,pbarJ:''};
 /* models: the same enemy files the enemies block loads (ENEMY_GLB). While the game drives the fight, that block's own
    wandering enemies are hidden and left out of clicks (ftFoes), so each enemy shows once, where the game has it. */
-for(const [k,b] of Object.entries(ENEMY_GLB||{}))new GLTFLoader().parse(b64buf(b),'',g=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;}});
-  const bb=new THREE.Box3().setFromObject(g.scene);FT.models[k]={scene:g.scene,anims:g.animations,h:Math.max(.25,bb.max.y-bb.min.y)};for(const f of FT.foes.values())if(f.type===k&&!f.g)ftBuild(f);},e=>console.warn('foe model',k,e));
+ENEMY_LATE.then(()=>{for(const [k,b] of Object.entries(ENEMY_GLB||{}))new GLTFLoader().parse(b64buf(b),'',g=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;}});
+  const bb=new THREE.Box3().setFromObject(g.scene);FT.models[k]={scene:g.scene,anims:g.animations,h:Math.max(.25,bb.max.y-bb.min.y)};for(const f of FT.foes.values())if(f.type===k&&!f.g)ftBuild(f);},e=>console.warn('foe model',k,e));});
 /* hit splats and health bars: sprites drawn like the 2D ones (drawSplat, drawBarOver) */
 function ftSplatTex(d){const k='s'+d;if(FT.tex[k])return FT.tex[k];const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.translate(32,32);g.scale(2.6,2.6);
   g.fillStyle=d>0?'#a81812':'#1f4f9c';g.beginPath();for(let i=0;i<10;i++){const a=i/10*Math.PI*2,r=i%2?8.5:10.5;g.lineTo(Math.cos(a)*r,Math.sin(a)*r*.85);}g.closePath();g.fill();g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=.8;g.stroke();
