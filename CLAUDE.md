@@ -46,7 +46,7 @@ These notes were cleaned up on 17 Dec 2026. The full day-by-day log they replace
   - Harness: `$env:CHROME="C:\Program Files\Google\Chrome\Application\chrome.exe"; py -X utf8 tests\harness.py index.html`.
 
 ## Making a change
-1. **Write a patch script** `tests/patches_pNN_<what>.py`: string replacements, each asserting its target appears exactly once, on `index.html` and/or `3d-test/template.html`. The latest is p45; the next is p46.
+1. **Write a patch script** `tests/patches_pNN_<what>.py`: string replacements, each asserting its target appears exactly once, on `index.html` and/or `3d-test/template.html`. The latest is p46; the next is p47.
 2. **Rebuild** with `python3 3d-test/build.py` if template.html, map.json, widen.json, sets.js, scenes.json or any embedded model changed. It rewrites `K3D_B64` and `K3W` in index.html and kwik3d.html.
 3. **Syntax check:** `python3 tests/check_syntax.py index.html`.
 4. **Test:** see Tests below. For a quick browser check, use the harness's `make_qa_copy()` and `Game`, then `g.q("tutActive=false;cine=null;dlgClose();")` before testing.
@@ -108,7 +108,7 @@ These notes were cleaned up on 17 Dec 2026. The full day-by-day log they replace
   - Ray's tour: `pt/marks/lines` steps built with `ray('...')`, run by `runScenes`; `tutActive` while it runs.
   - Cutscenes: `cine`. Dialogue: `dialog([{who,text|opts}],done)`, `dlg`, `dlgClose()`.
 - **Patch notes:** `PATCHES` (newest first), `openPatchNotes()`. Entries starting with `!` are pictures.
-- **Scenery clicks:** props with nothing but Examine (`isScenery`) don't catch left clicks; `pickAt(...,skipScenery)` passes through them.
+- **Scenery clicks:** props with nothing but Examine (`isScenery`) don't catch left clicks in 3D (they're not in `objk`); with a Use item picked they can be used on.
 
 ## 3D: how it runs
 - **Opening:** at load the game always opens the 3D view (`open3d()`): an iframe `#k3dw` built from `K3D_B64` (the live copy fetches the parts instead).
@@ -246,6 +246,7 @@ These notes were cleaned up on 17 Dec 2026. The full day-by-day log they replace
 - **Other preview viewers** (slugs in the old log): church sets, work motions, Manny torso, park animals, NPCs v2, hand tools, job items, pigeon, cruiser, cars preview, held items, hand gear, level-20/30 gear, vests, gaiter, cargo, ripstop, gloves, canvas jacket, chain.
 
 ## Recent changes (newest first; keep each to a line or two)
+- **17 Dec:** Use item → thing in 3D (p46, Cam's Q19): with an item picked by Use, the hover label reads "Use <item> → <thing>", the menu offers it for everything under the cursor (scenery too), a click uses it (`useRes`, shared with the old walk-up; props via `marlowe3dClick` i -2, people and fishing spots via `marlowe3dUseAt`), a ground walk drops the item. Also fixed: since p35 the page sent prop keys (`p,type,x,y`) in 3D positions, so 32 of 54 clickable props east/south of a widened street (morgue, Kwik returns, trash, dumpsters, scrap, fence hole...) did nothing on a 3D click; `iKey` now translates them. Test hook `window.__k3duse`. Not pushed or live yet.
 - **17 Dec:** 2D removal step 6 (p45): the leftover 2D screen camera (camX/camY, the zoom transform on the hidden canvas) and unused mouse/pick leftovers removed; `camW`/`ang`/`pitch`/`zoom` stay as the cutscene camera directions sent to 3D (`marlowe3dCine`/`marlowe3dChap`), unchanged. Part 1 done. Next: Q19 "Use item ->" on world things in 3D.
 - **17 Dec:** one hover label, top left (p44, Cam): the 3D page's `#hover` shows the left-click option ("Attack Rat", "Trade Manny", "Enter Golden Lantern"); nothing, scenery or examine-only shows "Walk here". The game sends people/building verbs in `marlowe3dState.verbs` (`k3dVerbs`); the old game label is gone. Next agreed: step 6, then Q19 "Use item ->" on world things in 3D (only the 2D click had it; `useOn` kept).
 - **17 Dec: 2D removal plan** (agreed with Cam). Keep the square-based rules; remove the old 2D picture. Part 1, hidden cleanup, each a small tested step: (1) tests stop using 2D ✅, (2) remove the 2D fallback, show "tap to retry" if 3D fails ✅ (p40: `marlowe3dReady`/`marlowe3dFail`, `k3dLoadFail`, 2-minute "Still loading" with Keep waiting), (3) delete the 2D town drawing ✅ (p41: 104 functions + 38 tables, 213 KB; found with acorn, `/tmp/bld/deadall.js` in the patch notes), (4) remove the unseen 2D pigeons ✅ (p42; the 3D minimap never drew their dots, so nothing visible changed), (5) remove dead 2D mouse handling ✅ (p43: canvas handlers, leftClick, openMenu, pickAt, screenToWorld...; `useOn` kept: using an item on a world thing only worked from the 2D click, 3D doesn't offer it yet), (6) keep cutscene camera numbers as plain directions (no visible change) ✅ (p45). Part 2, visible: world map with wide streets, Lenny sits (picture first), animated 3D talking face drawn by the same 3D engine (preview mouth+blink vs. also nod/tilt), blackout wake-up scene (preview, then Cam decides), turtle pet in 3D (Canal Snapper, then the 9 forms). Item icons, minimap, patch-note pictures stay; maybe redo inventory icons after. No patch or push until all done and Cam says so; then 0.202.

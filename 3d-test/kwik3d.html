@@ -66,7 +66,7 @@ const K3T=(()=>{const off=(v,cuts)=>{let d=0;for(const [L,n,s] of cuts){if(s<0&&
   return {tX:x=>off(Math.floor(x),C)+(x-Math.floor(x)),tY:y=>off(Math.floor(y),R)+(y-Math.floor(y)),iX:X=>inv(Math.floor(X),C)+(X-Math.floor(X)),iY:Y=>inv(Math.floor(Y),R)+(Y-Math.floor(Y)),
     cX:x=>knot(x,KX),cY:y=>knot(y,KY),cXi:x=>knot(x,KX,1),cYi:y=>knot(y,KY,1)};})();
 const tKey=k=>{if(typeof k!=='string')return k;const p=k.split(',');if(p.length===3&&p[0]!=='b'&&isFinite(+p[1]))return p[0]+','+K3T.tX(+p[1])+','+K3T.tY(+p[2]);if(p.length===2&&isFinite(+p[0]))return K3T.tX(+p[0])+','+K3T.tY(+p[1]);return k;};
-const iKey=k=>{if(typeof k!=='string')return k;const p=k.split(',');if(p.length===3&&p[0]!=='b'&&isFinite(+p[1]))return p[0]+','+K3T.iX(+p[1])+','+K3T.iY(+p[2]);return k;};
+const iKey=k=>{if(typeof k!=='string')return k;const p=k.split(',');if(p.length===4&&p[0]==='p'&&isFinite(+p[2]))return 'p,'+p[1]+','+K3T.iX(+p[2])+','+K3T.iY(+p[3]);if(p.length===3&&p[0]!=='b'&&isFinite(+p[1]))return p[0]+','+K3T.iX(+p[1])+','+K3T.iY(+p[2]);return k;};
 const tXY=(a,np=1)=>{if(!Array.isArray(a))return a;const r=a.slice();for(let i=0;i+1<r.length&&i<2*np;i+=2){if(typeof r[i]==='number')r[i]=K3T.tX(r[i]);if(typeof r[i+1]==='number')r[i+1]=K3T.tY(r[i+1]);}return r;};
 const iXY=a=>Array.isArray(a)?[K3T.iX(a[0]),K3T.iY(a[1])].concat(a.slice(2)):a;
 function k3wIn(d){   /* game -> page: positions on the game's grid -> the wider 3D map */
@@ -83,6 +83,7 @@ function k3wOut(m){   /* page -> game: the wider 3D map -> the game's grid */
   const p=m.marlowe3dPos;if(p&&p.pos)p.pos=iXY(p.pos);
   if(Array.isArray(m.marlowe3dAt))m.marlowe3dAt=iXY(m.marlowe3dAt);
   const n=m.marlowe3dNpc;if(n&&typeof n.x==='number'){n.x=K3T.iX(n.x);n.y=K3T.iY(n.y);}
+  const ua=m.marlowe3dUseAt;if(ua&&typeof ua.x==='number'){ua.x=K3T.iX(ua.x);ua.y=K3T.iY(ua.y);}
   return m;}
 addEventListener('message',e=>{const d=e.data;if(d&&typeof d==='object')try{k3wIn(d);}catch(err){console.warn('k3w',err);}},true);
 const INIT=window.MARLOWE_INIT||{};
@@ -1814,7 +1815,7 @@ function gameTick(){if(CH.on)return;
     if(!doing)play(idleClip());marker.visible=false;
     if(player.target){const t=player.target;player.target=null;const fx=(t.x1+t.x2+1)/2,fy=(t.y1+t.y2+1)/2;player.face=Math.atan2(fx-(player.x+.5),fy-(player.y+.5));
       /* in the game, talking to someone runs the game's own dialogue and shop windows over the 3D view */
-      if(skArrive(t)){}else if(t.building&&t.building.bank&&INIT.ui){try{parent.postMessage({marlowe3dBank:1},'*');}catch(e){}}else if(t.npc&&INIT.ui){try{parent.postMessage(k3wOut({marlowe3dNpc:{t:t.t,x:t.x1,y:t.y1,say:t.say}}),'*');}catch(e){}}else chat(t.say||t.ex,t.say?'':'ex');}
+      if(OBJ.ut===t){OBJ.ut=null;skPost({marlowe3dUseAt:{k:t.npc?'n':t.act==='fish'?'fs':'x',t:t.t||'',x:t.x1,y:t.y1}});}else if(skArrive(t)){}else if(t.building&&t.building.bank&&INIT.ui){try{parent.postMessage({marlowe3dBank:1},'*');}catch(e){}}else if(t.npc&&INIT.ui){try{parent.postMessage(k3wOut({marlowe3dNpc:{t:t.t,x:t.x1,y:t.y1,say:t.say}}),'*');}catch(e){}}else chat(t.say||t.ex,t.say?'':'ex');}
   }
   updateInside();ftTick();
 }
@@ -1849,7 +1850,7 @@ function walkTo(tx,ty,tf=0){
   if(best){player.path=findPath(player.x,player.y,(x,y,f)=>x===best[0]&&y===best[1]&&f===best[2],player.fl);marker.visible=true;marker.position.set((best[0]+.5)*S,posH(best[0],best[1],best[2])+.03,(best[1]+.5)*S);}
   return !!best;
 }
-function walkToObj(o){
+function walkToObj(o,use){OBJ.ut=use?o:null;   /* p46: use: walking up to use an item on it */
   if(o.act==='foe'){ftAttack(o);return;}if(o.act==='take'){ftTake(o);return;}
   if(o.act==='obj'&&SK.st){objClick(objKey(o),-1);return;}if(o.building&&objBld(o.building)){objClick('b,'+o.building.name,-1);return;}
   const of=o.fl||0;
@@ -1862,7 +1863,7 @@ function walkToObj(o){
   if(!p&&o.npc){const home=walkinAt(o.x1,o.y1);const n2=near(2);p=findPath(player.x,player.y,(x,y,f)=>walkinAt(x,y)===home&&n2(x,y,f),player.fl);}   // talk over a counter, from inside the same building
   if(p){player.path=p;player.target=o;marker.visible=false;if(!p.length)gameTick();}else chat("You can't reach that.");
 }
-function onTap(...a){if(CN.on||LK.on)return;if(CH.on){if(CH.d&&CH.d.walk)chTap(...a);return;}return onTap0(...a);} function onTap0(cx,cy){if(!model||FT.dead)return;const {obj,ground,gfl}=pickAt(cx,cy);if(obj){skPend=null;walkToObj(obj);return;}
+function onTap(...a){if(CN.on||LK.on)return;if(CH.on){if(CH.d&&CH.d.walk)chTap(...a);return;}return onTap0(...a);} function onTap0(cx,cy){if(!model||FT.dead)return;if(OBJ.use&&SK.st){const u=pickAt(cx,cy,true).obj;if(u){skPend=null;useClick(u);return;}}const {obj,ground,gfl}=pickAt(cx,cy);if(obj){skPend=null;walkToObj(obj);return;}
   if(ground){player.target=null;const tx=Math.floor(ground.x/S),ty=Math.floor(ground.z/S);walkTo(tx,ty,CAL2&&tx===22&&ty===34?1:gfl);skPost({marlowe3dWalked:1});}}   /* p39: the game closes an open dialogue */
 /* everything under the cursor, nearest first (the same floor and inside rules as a left click) */
 function picksAt(cx,cy){mouse.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(mouse,camera);const out=[],pt=new THREE.Vector3(),inside=walkinAt(player.x,player.y);
@@ -1873,15 +1874,16 @@ function picksAt(cx,cy){mouse.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.s
 const menuEl=document.getElementById('menu');
 function closeMenu(){menuEl.style.display='none';}
 function openMenu(...a){if(CH.on||CN.on||LK.on)return;return openMenu0(...a);} function openMenu0(cx,cy,got){if(!model||FT.dead)return;closeMenu();const hits=picksAt(cx,cy),{ground,gfl}=pickAt(cx,cy),opts=[];
-  if(!got&&objAsk(hits,cx,cy))return;
-  for(const p of hits){const ok=p.act==='obj'?objKey(p):p.building&&objBld(p.building)?'b,'+p.building.name:null;
+  const U=OBJ.use&&SK.st?OBJ.use:null;   /* p46: an item is selected: every option is Use item -> thing */
+  if(!U&&!got&&objAsk(hits,cx,cy))return;
+  for(const p of hits){if(U){opts.push(['Use ',p.name,useCls(p),()=>useClick(p),U]);continue;}const ok=p.act==='obj'?objKey(p):p.building&&objBld(p.building)?'b,'+p.building.name:null;
     if(ok&&got){const L=got.get(ok)||[];L.forEach(([v,n,c],i)=>opts.push([v,n||p.name,c||'cy',()=>objClick(ok,i,v)]));continue;}
     if(p.act&&SK.st)opts.push(...skOpts(p));else if(p.npc)opts.push(['Talk-to ',p.name,'ye',()=>walkToObj(p)]);else if(p.building)opts.push([p.building.bank?'Bank ':'Enter ',p.name,'cy',()=>walkToObj(p)]);}
   if(ground)opts.push(['Walk here','','',()=>{player.target=null;skPost({marlowe3dWalked:1});const tx=Math.floor(ground.x/S),ty=Math.floor(ground.z/S);walkTo(tx,ty,CAL2&&tx===22&&ty===34?1:gfl);}]);
   for(const p of hits)opts.push(['Examine ',p.name,p.npc||p.act==='foe'?'ye':p.act==='take'?'or':'cy',()=>chat(p.ex||p.name,'ex')]);
   opts.push(['Cancel','','',()=>{}]);
   menuEl.textContent='';const hd=document.createElement('div');hd.className='hd';hd.textContent='Choose Option';menuEl.appendChild(hd);
-  for(const [a,n,c,fn] of opts){const d=document.createElement('div');d.className='op';d.append(a);if(n){const sp=document.createElement('span');sp.className=c;sp.textContent=n;d.appendChild(sp);}
+  for(const [a,n,c,fn,u] of opts){const d=document.createElement('div');d.className='op';d.append(a);if(u){const s=document.createElement('span');s.className='or';s.textContent=u;d.append(s,' \u2192 ');}if(n){const sp=document.createElement('span');sp.className=c;sp.textContent=n;d.appendChild(sp);}
     d.addEventListener('pointerup',e=>{e.stopPropagation();closeMenu();fn();});d.addEventListener('pointerdown',e=>e.stopPropagation());menuEl.appendChild(d);}
   menuEl.style.display='block';const r=menuEl.getBoundingClientRect();
   menuEl.style.left=Math.max(2,Math.min(cx-r.width/2,innerWidth-r.width-2))+'px';menuEl.style.top=Math.max(2,Math.min(cy-8,innerHeight-r.height-2))+'px';}
@@ -1898,11 +1900,20 @@ function hoverVerb(obj){if(!obj)return null;let v=null;
   else if(obj.building)v=OBJ.verbs['b,'+obj.building.name]||null;
   return v==='Examine '||v==='Walk here '?null:v;}
 function hoverAt(cx,cy){HOV.x=cx;HOV.y=cy;HOV.in=true;const el=document.getElementById('hover');
-  const off=!model||CN.on||LK.on||CH.on||FT.dead;let obj=null,v=null;if(!off){obj=pickAt(cx,cy).obj;v=hoverVerb(obj);}
-  const cls=obj&&(obj.npc||obj.act==='foe')?'ye':obj&&obj.act==='take'?'or':'cy',k=off?'':v?v+'|'+obj.name+'|'+cls:'w';if(k===HOV.k)return;HOV.k=k;
-  el.textContent='';if(off)return;if(!v){el.textContent='Walk here';return;}
+  const off=!model||CN.on||LK.on||CH.on||FT.dead,U=!off&&OBJ.use&&SK.st?OBJ.use:null;let obj=null,v=null;if(!off){obj=pickAt(cx,cy,!!U).obj;v=hoverVerb(obj);}
+  const cls=obj?useCls(obj):'cy',k=off?'':U?'u|'+U+'|'+(obj?obj.name+'|'+cls:''):v?v+'|'+obj.name+'|'+cls:'w';if(k===HOV.k)return;HOV.k=k;
+  el.textContent='';if(off)return;
+  if(U){const s=document.createElement('span');s.className='or';s.textContent=U;el.append('Use ',s,' \u2192 ');if(obj){const sp=document.createElement('span');sp.className=cls;sp.textContent=obj.name;el.append(sp);}return;}   /* p46 */if(!v){el.textContent='Walk here';return;}
   const sp=document.createElement('span');sp.className=cls;sp.textContent=obj.name;el.append(v,sp);}
 setInterval(()=>{if(HOV.in&&!ptr.size)hoverAt(HOV.x,HOV.y);},160);
+/* p46 (Cam, Q19): Use item -> thing. A prop (scenery too) goes to the game, which walks there and uses it; people and
+   fishing spots are walked up to here, then the game is told (marlowe3dUseAt); anything else: nothing interesting */
+const useCls=p=>p.npc||p.act==='foe'||p.enemy!=null?'ye':p.act==='take'?'or':'cy';
+function useClick(p){if(!p||FT.dead)return;
+  if(p.act==='obj'&&p.t){objClick(objKey(p),-2,'');return;}
+  if(p.npc||p.act==='fish'){walkToObj(p,true);return;}
+  skPost({marlowe3dUseAt:{k:'x'}});}
+window.__k3duse={useClick,hoverAt,openMenu0,closeMenu,get OBJ(){return OBJ;},get PICK(){return PICK;},iKey,objKey:q=>objKey(q),objOn:q=>objOn(q)};   /* test hook */
 
 /* ------------------------------------------------------------------ fishing and Larceny (12 Dec 2026)
    The game owns the rules (levels, XP, chances, bait, catches, pins, the lock screen). The 3D page walks; when it
@@ -2036,7 +2047,7 @@ function skFrame(dt,now){
 /* ------------------------------------------------------------------ everything else through the game (p16, 15 Dec 2026)
    Job stations, salvage, cooking, church pews, story props, buildings with a visit or a shop: the page sends the game a
    key, the game runs its own 2D click or menu option, walks its player and the page walks with it (drive). */
-const OBJ={keys:{},kj:'',verbs:{},rid:0,pend:null,drv:null,dgoal:'',scn:'world'};
+const OBJ={keys:{},kj:'',verbs:{},use:null,ut:null,rid:0,pend:null,drv:null,dgoal:'',scn:'world'};
 const objKey=q=>'p,'+q.t+','+q.x1+','+q.y1;
 const objOn=q=>!!(SK.st&&(q.t+','+q.x1+','+q.y1) in OBJ.keys);
 const objVerb=q=>(OBJ.keys[q.t+','+q.x1+','+q.y1]||'Examine ');
@@ -2053,7 +2064,8 @@ addEventListener('message',e=>{const d=e.data&&e.data.marlowe3dOpts;if(!d||!OBJ.
   OBJ.pend.got.set(d.key,Array.isArray(d.opts)?d.opts:[]);if(OBJ.pend.got.size>=OBJ.pend.n)objDone(d.rid);});
 function objState(st){
   if(st.objk){const j=JSON.stringify(st.objk);if(j!==OBJ.kj){OBJ.kj=j;OBJ.keys=st.objk;}}
-  if(st.verbs)OBJ.verbs=st.verbs;   /* p44: left-click verbs of people and buildings for the hover label */
+  if(st.verbs)OBJ.verbs=st.verbs;
+  OBJ.use=typeof st.use==='string'?st.use:null;   /* p46: the item picked with Use, if any */   /* p44: left-click verbs of people and buildings for the hover label */
   if(st.drive&&!FT.dead){const [x,y,f]=st.drive,g=x+','+y+','+f,userWalk=player.path.length&&player.path!==OBJ.drv;
     if(!userWalk&&g!==OBJ.dgoal){OBJ.dgoal=g;if(player.x!==x||player.y!==y||(player.fl||0)!==f){if(walkTo(x,y,f)&&player.path.length){OBJ.drv=player.path;marker.visible=false;}else tp(x,y,f);}}}
   else{OBJ.dgoal='';OBJ.drv=null;}
