@@ -30,7 +30,7 @@ These notes were cleaned up on 17 Dec 2026. The full day-by-day log they replace
   - `models/`: the game's blends; picks waiting on Cam and old versions are in `models/preview/`.
   - `tests/`: patch scripts and tests.
   - `sable/`: the Sable City look test, plus the sketch board source.
-- **Live game:** a Claude artifact, slug `65127fbe-9f01-4527-b118-24c1e55a2ca3` (https://claude.ai/artifact/DUtXSTn6C59qQnqKdaYkav). Last update 17 Dec 2026, version 1797513791-0739, BUILD 0.201.
+- **Live game:** a Claude artifact, slug `65127fbe-9f01-4527-b118-24c1e55a2ca3` (https://claude.ai/artifact/DUtXSTn6C59qQnqKdaYkav). Last update 17 Dec 2026, version 1797525434-55bb, BUILD 0.202.
 - **GitHub Pages:** https://camemond.github.io/Marlowe/ serves `main`'s index.html as one file.
 - **Cloud container setup:**
   - Clone the repo into the working directory.
