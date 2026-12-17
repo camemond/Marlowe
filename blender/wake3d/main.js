@@ -102,9 +102,19 @@ function setupYou(){const y=P.you=person({top:'longsleeve',legs:'jeans',hair:'cr
   bone(y,'head').getWorldPosition(V1);bone(y,'hips').getWorldPosition(V2);const ang=Math.atan2(V1.x-V2.x,V1.z-V2.z);y.n.rotation.y=-ang;   /* head toward Gus (+z), feet toward the back wall */y.n.updateMatrixWorld(true);
   bone(y,'head').getWorldPosition(V1);y.n.position.x+=-.05-V1.x;y.n.position.z+=.05-V1.z;y.n.updateMatrixWorld(true);y.hq=bone(y,'head').quaternion.clone();}
 /* Gus writes: small quick strokes of the right hand, a pause now and then, his head bent over the page */
-function gusFrame(t,dt){const g=P.gus;armPre(g.n);g.mx.update(dt*.6);armPost(g.n);
-  const hd=bone(g,'head');
-  hd.quaternion.multiply(Q1.setFromEuler(E1.set(.35+Math.sin(t*2.1)*.03,0,0)));}
+/* turn a bone about a world axis (world quaternion q), keeping its parent */
+const PQ=new THREE.Quaternion(),WQ=new THREE.Quaternion();
+function worldTurn(b,q){b.parent.getWorldQuaternion(PQ);b.getWorldQuaternion(WQ);b.quaternion.copy(PQ.invert().multiply(q.clone().multiply(WQ)));b.updateMatrixWorld(true);}
+const ZAX=new THREE.Vector3(0,0,1);
+function gusFrame(t,dt){const g=P.gus;const hd=bone(g,'head'),nk=bone(g,'neck');
+  armPre(g.n);g.mx.update(dt*.6);armPost(g.n);
+  /* SitLoop nods his head about 20 degrees on its loop; the candle makes his shadow about 4 times bigger, so that read as his
+     head flicking (Cam, 17 Dec). Head and neck are held at the clip's first frame instead, with only the slow bend below. */
+  if(!g.hq0){g.hq0=hd.quaternion.clone();g.nq0=nk.quaternion.clone();}hd.quaternion.copy(g.hq0);nk.quaternion.copy(g.nq0);g.n.updateMatrixWorld(true);
+  /* lift both arms a little (about the axis across his body) so his hands stay on top of the desk through the whole work motion */
+  const lift=window.__lift??ARM_LIFT;for(const k of ['upper_armR','upper_armL'])worldTurn(bone(g,k),Q1.setFromAxisAngle(ZAX,-lift));
+  hd.quaternion.multiply(Q1.setFromEuler(E1.set(.3+Math.sin(t*.6)*.025,0,0)));}
+let ARM_LIFT=.28;   /* measured: his lowest finger stays above the desk top (.665 m) through the whole WorkLoop */
 
 /* ---------------------------------------------------------------- the three versions */
 const EYE=new THREE.Vector3(-.05,.2,.05),LOOK0=new THREE.Vector3(.15,1.55,-3.2);
@@ -147,7 +157,7 @@ addEventListener('resize',size);
 function start(buf){const L=new GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);L.parse(buf,'',g=>{GLTF=g;model=g.scene;setupGus();setupYou();pick('A');size();$('load').remove();window.ready=true;
   let last=performance.now();r.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;if(!window.__freeze){t+=dt;if(t>OPT[O].dur+1)t=0;}
     gusFrame(t,dt);const fl=.86+.08*Math.sin(t*9.3)+.06*Math.sin(t*23.7);candle.intensity=9*fl;flame.scale.set(1,2.2*fl,1);
-    candle.position.set(CAND.x+Math.sin(t*13.1)*.004,CAND.y+.27,CAND.z+Math.cos(t*9.7)*.003);
+    candle.position.set(CAND.x+Math.sin(t*13.1)*.0012,CAND.y+.27,CAND.z+Math.cos(t*9.7)*.001);
     let o={op:1,blur:0,fade:0};if(free)ctl.update();else o=shot(t);overlay(o);r.render(scene,cam);});},e=>{$('load').textContent='Could not load the model: '+e;});}
 (async()=>{if(window.GLB_B64){const s=atob(window.GLB_B64),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);start(a.buffer);return;}
   const res=await fetch('player.txt'),rd=res.body.getReader(),parts=[];let got=0;
@@ -156,4 +166,6 @@ function start(buf){const L=new GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder)
 /* for checking: show one version at one moment */
 window.__at=(k,tt)=>{pick(k);t=tt;window.__freeze=true;};
 window.__free=(p,tg)=>{free=true;ctl.enabled=true;cam.fov=55;cam.updateProjectionMatrix();cam.position.set(...p);ctl.target.set(...tg);ctl.update();};
+window.__handMin=()=>{const g=P.gus;g.n.updateMatrixWorld(true);let m=9,v=new THREE.Vector3();g.n.traverse(o=>{if(o.isSkinnedMesh&&(o.name==='Hands'||(o.parent&&o.parent.name==='Hands'))){const n=o.geometry.attributes.position.count;for(let i=0;i<n;i++){o.getVertexPosition(i,v);o.localToWorld(v);if(v.x<.3&&v.y<m)m=v.y;}}});return +m.toFixed(3);};
+window.__headQ=()=>{const b=P.gus.n.getObjectByName('head');return b.quaternion.toArray().map(v=>+v.toFixed(3));};
 window.__bone=(who,n)=>{const b=P[who].n.getObjectByName(n);P[who].n.updateMatrixWorld(true);return b.getWorldPosition(new THREE.Vector3()).toArray().map(v=>+v.toFixed(3));};
