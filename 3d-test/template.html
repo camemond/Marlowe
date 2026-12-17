@@ -1359,7 +1359,36 @@ function enemiesFrame(dt,now){for(const e of ENEMIES){if(!e)continue;e.mx.update
   let dr=e.face-e.o.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));e.o.rotation.y+=dr*Math.min(1,dt*8);
   const p=e.o.position,r=EDEF[e.t].h>1?.35:.3,h=e.dead?.35:EDEF[e.t].h;e.pick.box.min.set(p.x-r,p.y,p.z-r);e.pick.box.max.set(p.x+r,p.y+h,p.z+r);
   e.pick.x1=e.pick.x2=Math.floor(p.x/S);e.pick.y1=e.pick.y2=Math.floor(p.z/S);}}
-window.__k3d={enemyAct,get enemies(){return ENEMIES.map(e=>e&&{t:e.t,x:e.x,y:e.y,dead:e.dead,clip:e.cur?e.cur.getClip().name:null,pos:e.o.position.toArray()})},setLook(L){LOOK=L;applyEquip(model,EQ);applyLook(model,LOOK,EQ);},act:doAct,stopAct,get clip(){return cur?cur.getClip().name:null},get clipTime(){return cur?cur.time:0},get model(){return model},WI,get noRoofs(){return NOROOFS}};   /* for tests */
+/* ---- town square pigeons (17 Dec 2026, Cam: the 122-triangle pigeon at 1.5x life size, like the 2D one) ----
+   blender/npcs/pigeon/build_pigeon.py: no skeleton; a rigid body, each wing its own node hinged at the shoulder, the legs one
+   node hinged at the hips. The page owns them (the 2D game's updatePigeons rules): seven in the square, they stand, peck and
+   wander, and fly off in an arc to a free spot when you come within 1.7 tiles. Right click: Examine. */
+const PIGEON_GLB="__PIGEON_GLB__",PGN=[],PG_S=1.5,PG_Q=[new THREE.Quaternion(),new THREE.Quaternion(),new THREE.Vector3(1,0,0),new THREE.Vector3(0,1,0),new THREE.Vector3(0,0,1)];
+const pgRnd=(i,k)=>{const v=Math.sin(i*127.1+k*311.7)*43758.5453;return v-Math.floor(v);},pgFree=(x,y)=>!isBlk(Math.floor(x),Math.floor(y));
+function pigeonPose(b,st,t){const fly=st==='fly',body=b.body,[Q1,Q2,AX,AY,AZ]=PG_Q;body.position.set(0,0,0);body.rotation.set(0,0,0);
+  if(st==='peck'){const u=(t*1.6)%1,k=u<.5?Math.sin(u/.5*Math.PI):0,a=-.8*k;body.rotation.z=a;body.position.set(.005-(.005*Math.cos(a)-.058*Math.sin(a)),.058-(.005*Math.sin(a)+.058*Math.cos(a)),0);}
+  else if(st==='walk'){const u=(t*3.2)%1;body.position.x=.012*(u<.5?u*2:1-(u-.5)*2)-.006;body.position.y=.004*Math.abs(Math.sin(t*3.2*Math.PI));body.rotation.x=.06*Math.sin(t*3.2*Math.PI);}
+  else if(fly){body.position.y=.02*Math.sin(t*22);body.rotation.z=.22;}
+  b.legs.rotation.set(-body.rotation.x,0,fly?-1.1:-body.rotation.z);
+  for(const [w,s,p0] of [[b.wl,1,b.p0[0]],[b.wr,-1,b.p0[1]]]){
+    if(fly){w.quaternion.setFromAxisAngle(AX,s*(.15+.95*Math.sin(t*22)));w.scale.set(1,1,1);w.position.copy(p0);}
+    else{Q1.setFromAxisAngle(AY,s*1.45);Q2.setFromAxisAngle(AZ,2.05);w.quaternion.copy(Q1).multiply(Q2);w.scale.set(.72,1,.58);w.position.copy(p0);w.position.z-=s*.010;w.position.y-=.014;w.position.x-=.012;}}}
+if(PIGEON_GLB.length>100)new GLTFLoader().parse(b64buf(PIGEON_GLB),'',g=>{g.scene.traverse(o=>{if(o.isMesh){o.material.side=THREE.DoubleSide;o.material.metalness=0;o.castShadow=true;}});
+  for(let i=0;i<7;i++){const root=g.scene.clone(true),b={};root.traverse(o=>{const m=/^Pigeon_(body|wingL|wingR|legs)/.exec(o.name);if(m&&!b[m[1]])b[m[1]]=o;});if(!b.body||!b.wingL||!b.wingR||!b.legs)return;
+    let x=16.5+pgRnd(i,1)*12,y=13.3+pgRnd(i,2)*6.5;for(let k=5;k<40&&!pgFree(x,y);k++){x=16.5+pgRnd(i,k)*12;y=13.3+pgRnd(i,k+50)*6.5;}
+    const o=new THREE.Group();o.add(root);o.scale.setScalar(PG_S);scene.add(o);
+    const p={i,o,body:b.body,wl:b.wingL,wr:b.wingR,legs:b.legs,p0:[b.wingL.position.clone(),b.wingR.position.clone()],x,y,z:0,st:0,tm:pgRnd(i,3)*2,peck:0,head:pgRnd(i,4)*6.283,tx:x,ty:y,d0:1};
+    p.pick={name:'Pigeon',ex:"A pigeon. It's judging you.",t:'pigeon',x1:Math.floor(x),y1:Math.floor(y),x2:Math.floor(x),y2:Math.floor(y),box:new THREE.Box3()};PICK.push(p.pick);PGN.push(p);}});
+function pigeonsFrame(dt,now){if(!PGN.length||!model)return;const px=model.position.x/S,py=model.position.z/S,t=now/1000;
+  for(const p of PGN){const d=Math.hypot(px-p.x,py-p.y);
+    if(p.st!==2&&d<1.7){for(let k=0;k<20;k++){const tx=14.5+Math.random()*15,ty=12.5+Math.random()*8;if(pgFree(tx,ty)&&Math.hypot(tx-px,ty-py)>4.5){p.tx=tx;p.ty=ty;p.d0=Math.hypot(tx-p.x,ty-p.y)||1;p.st=2;break;}}}
+    if(p.st===2||p.st===1){const dx=p.tx-p.x,dy=p.ty-p.y,r=Math.hypot(dx,dy),sp=(p.st===2?5:1.3)*dt;if(r>.01)p.head=Math.atan2(-dy,dx);
+      if(r<=sp){p.x=p.tx;p.y=p.ty;p.st=0;p.z=0;p.tm=.5+Math.random()*2;}else{p.x+=dx/r*sp;p.y+=dy/r*sp;if(p.st===2)p.z=(Math.sin((1-r/p.d0)*Math.PI)*26+2)*U;}}
+    else{p.peck-=dt;p.tm-=dt;if(p.tm<0){p.tm=1+Math.random()*2.5;if(Math.random()<.55){const tx=p.x+(Math.random()-.5)*1.2,ty=p.y+(Math.random()-.5)*1.2;if(pgFree(tx,ty)){p.tx=tx;p.ty=ty;p.st=1;}}else p.peck=.7;}}
+    p.o.position.set(p.x*S,posH(Math.floor(p.x),Math.floor(p.y),0)+p.z,p.y*S);p.o.rotation.y=p.head;
+    pigeonPose(p,p.st===2?'fly':p.st===1?'walk':p.peck>0?'peck':'stand',t+p.i*.37);
+    const q=p.o.position,k=p.pick;k.box.min.set(q.x-.22,q.y,q.z-.22);k.box.max.set(q.x+.22,q.y+.3,q.z+.22);k.x1=k.x2=Math.floor(p.x);k.y1=k.y2=Math.floor(p.y);}}
+window.__k3d={enemyAct,get pigeons(){return PGN.map(p=>({x:p.x,y:p.y,st:p.st,z:p.z}))},get enemies(){return ENEMIES.map(e=>e&&{t:e.t,x:e.x,y:e.y,dead:e.dead,clip:e.cur?e.cur.getClip().name:null,pos:e.o.position.toArray()})},setLook(L){LOOK=L;applyEquip(model,EQ);applyLook(model,LOOK,EQ);},act:doAct,stopAct,get clip(){return cur?cur.getClip().name:null},get clipTime(){return cur?cur.time:0},get model(){return model},WI,get noRoofs(){return NOROOFS}};   /* for tests */
 function play(name){const a=ACT[name];if(!a||a===cur)return;a.setLoop(THREE.LoopRepeat,Infinity);a.clampWhenFinished=false;a.reset().play();if(cur)a.crossFadeFrom(cur,.18,false);cur=a;}
 /* Cam's approved actions (12 Dec 2026). Each is a list of clips: once = play one time, then go on to the next;
    the last clip of fishing, welding and picking loops until you walk away or stopAct() is called; hold = play once and stay on
@@ -1889,7 +1918,7 @@ function frame(){
     }
     let dr=player.face-model.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));model.rotation.y+=dr*Math.min(1,dt*14);
     armPre(model);for(const m of NPCMIX)armPre(m.getRoot());
-    mixer.update(dt);for(const m of NPCMIX)m.update(dt);armPost(model);pitPost(model);for(const m of NPCMIX)armPost(m.getRoot());enemiesFrame(dt,now);skFrame(dt,now);heldFrame();digFrame();ftFrame(dt,now);
+    mixer.update(dt);for(const m of NPCMIX)m.update(dt);armPost(model);pitPost(model);for(const m of NPCMIX)armPost(m.getRoot());enemiesFrame(dt,now);pigeonsFrame(dt,now);skFrame(dt,now);heldFrame();digFrame();ftFrame(dt,now);
     cam.yaw+=((hold.rr?1:0)-(hold.rl?1:0))*dt*1.9;cam.pitch=THREE.MathUtils.clamp(cam.pitch+((hold.tu?1:0)-(hold.td?1:0))*dt*1.1,.3,1.35);
     cam.dist=THREE.MathUtils.clamp(cam.dist*(1+((hold.zo?1:0)-(hold.zi?1:0))*dt*1.2),5,30);
     if(LK.on&&model)lkFrame(dt);else if(CN.on)cnCam(dt);else cam.ty.lerp(model.position.clone().add(new THREE.Vector3(0,1.0,0)),Math.min(1,dt*8));
