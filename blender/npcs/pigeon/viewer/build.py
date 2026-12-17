@@ -8,5 +8,5 @@ npx = 'npx.cmd' if os.name == 'nt' else 'npx'
 subprocess.check_call([npx, 'esbuild', 'pigeon_main.js', '--bundle', '--minify', '--format=iife', '--outfile=pigeon_bundle.js'], cwd=TD)
 open(os.path.join(O, 'index.html'), 'w', encoding='utf-8').write(open(os.path.join(here, 'head.html'), encoding='utf-8').read() + '<script>' + open(os.path.join(TD, 'pigeon_bundle.js'), encoding='utf-8').read() + '</script>\n')
 for f in os.listdir(G):
-    if f.endswith('.glb'): open(os.path.join(O, f[:-4] + '.txt'), 'w').write(base64.b64encode(open(os.path.join(G, f), 'rb').read()).decode())
+    if f.endswith('.glb') and not f.endswith('_hi_old.glb'): open(os.path.join(O, f[:-4] + '.txt'), 'w').write(base64.b64encode(open(os.path.join(G, f), 'rb').read()).decode())
 print('ok', len(os.listdir(O)), 'files')
