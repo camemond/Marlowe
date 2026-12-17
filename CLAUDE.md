@@ -8,7 +8,7 @@ These notes were cleaned up on 17 Dec 2026. The full day-by-day log they replace
 - **Start every reply with "Cam".**
 - **Nothing goes to GitHub, the live game or a release file until Cam says so.** Build, test and commit locally, then say when it's ready. When he says push, push everything pending in one go, without re-asking item by item (Cam, 16 Dec: "just push. I'm sick of you asking"). Push to `main`: camemond.github.io/Marlowe serves `main`.
 - **Never reset Cam's character or save** unless he asks. The save key stays `marlowe-save-0.22`, and every build must load older saves.
-- **Version numbers:** `BUILD` in index.html (now 0.201; next patch 0.202; it goes up by .001 and never becomes 1.0). A numbered release gets a `PATCHES` entry and a file sent to Cam named `Marlowe 0.X.html`. Most changes are "no patch": pushed and put live with BUILD unchanged.
+- **Version numbers:** `BUILD` in index.html (now 0.202; next patch 0.203; it goes up by .001 and never becomes 1.0). A numbered release gets a `PATCHES` entry and a file sent to Cam named `Marlowe 0.X.html`. Most changes are "no patch": pushed and put live with BUILD unchanged.
 - **Show previews before any new visual** (items, models, animations, layouts) and let Cam pick. For 3D assets give him a 3D viewer artifact, not only pictures. Each new design also gets a couple of lower-triangle versions. Cam usually picks the fewest triangles; when he doesn't name a size, take the lowest and say so.
 - **Keep track of what Cam approves.** If unsure whether something was approved, ask and show an image.
 - **Say which things Claude designed itself** ("designed by Claude, no reference").
@@ -46,7 +46,7 @@ These notes were cleaned up on 17 Dec 2026. The full day-by-day log they replace
   - Harness: `$env:CHROME="C:\Program Files\Google\Chrome\Application\chrome.exe"; py -X utf8 tests\harness.py index.html`.
 
 ## Making a change
-1. **Write a patch script** `tests/patches_pNN_<what>.py`: string replacements, each asserting its target appears exactly once, on `index.html` and/or `3d-test/template.html`. The latest is p46; the next is p47.
+1. **Write a patch script** `tests/patches_pNN_<what>.py`: string replacements, each asserting its target appears exactly once, on `index.html` and/or `3d-test/template.html`. The latest is p47; the next is p48.
 2. **Rebuild** with `python3 3d-test/build.py` if template.html, map.json, widen.json, sets.js, scenes.json or any embedded model changed. It rewrites `K3D_B64` and `K3W` in index.html and kwik3d.html.
 3. **Syntax check:** `python3 tests/check_syntax.py index.html`.
 4. **Test:** see Tests below. For a quick browser check, use the harness's `make_qa_copy()` and `Game`, then `g.q("tutActive=false;cine=null;dlgClose();")` before testing.
@@ -65,7 +65,7 @@ These notes were cleaned up on 17 Dec 2026. The full day-by-day log they replace
 
 ## Tests
 - **`python3 -I tests/harness.py [file]`** (about 4 min, 39 checks): new game, late-game save round trip, old-save conversions, a seeded 5,400-tick soak fingerprint (`tests/baseline.txt`), jobs (`tests/jobs_baseline.txt`) and drawing.
-  - It closes the 3D page (`close3d`) and tests the rules directly; it no longer uses the 2D picture (17 Dec), so 2D code can be deleted without breaking it. Fingerprint on 0.201: `b6ebc751697d`.
+  - It closes the 3D page (`close3d`) and tests the rules directly; it no longer uses the 2D picture (17 Dec), so 2D code can be deleted without breaking it. Fingerprint on 0.201 and 0.202: `b6ebc751697d`.
   - In the cloud, 5 checks fail only on blocked web fonts.
   - A cleanup that shouldn't change behaviour must keep the fingerprint.
 - **Jobs:**
@@ -246,6 +246,7 @@ These notes were cleaned up on 17 Dec 2026. The full day-by-day log they replace
 - **Other preview viewers** (slugs in the old log): church sets, work motions, Manny torso, park animals, NPCs v2, hand tools, job items, pigeon, cruiser, cars preview, held items, hand gear, level-20/30 gear, vests, gaiter, cargo, ripstop, gloves, canvas jacket, chain.
 
 ## Recent changes (newest first; keep each to a line or two)
+- **17 Dec:** 0.202 "Point and use" released (p47; Cam: "LETS JUST DO .202 now. do not include any information that could potentially be abused in the patch notes"): covers p38-p46. Notes in `patch_notes_0.202_draft.md` keep out technical details. The 2D removal plan's Part 2 (world map, Lenny sits, 3D talking face, wake-up scene, turtle pet) is still to do and goes in a later patch.
 - **17 Dec:** Use item → thing in 3D (p46, Cam's Q19): with an item picked by Use, the hover label reads "Use <item> → <thing>", the menu offers it for everything under the cursor (scenery too), a click uses it (`useRes`, shared with the old walk-up; props via `marlowe3dClick` i -2, people and fishing spots via `marlowe3dUseAt`), a ground walk drops the item. Also fixed: since p35 the page sent prop keys (`p,type,x,y`) in 3D positions, so 32 of 54 clickable props east/south of a widened street (morgue, Kwik returns, trash, dumpsters, scrap, fence hole...) did nothing on a 3D click; `iKey` now translates them. Test hook `window.__k3duse`. Not pushed or live yet.
 - **17 Dec:** 2D removal step 6 (p45): the leftover 2D screen camera (camX/camY, the zoom transform on the hidden canvas) and unused mouse/pick leftovers removed; `camW`/`ang`/`pitch`/`zoom` stay as the cutscene camera directions sent to 3D (`marlowe3dCine`/`marlowe3dChap`), unchanged. Part 1 done. Next: Q19 "Use item ->" on world things in 3D.
 - **17 Dec:** one hover label, top left (p44, Cam): the 3D page's `#hover` shows the left-click option ("Attack Rat", "Trade Manny", "Enter Golden Lantern"); nothing, scenery or examine-only shows "Walk here". The game sends people/building verbs in `marlowe3dState.verbs` (`k3dVerbs`); the old game label is gone. Next agreed: step 6, then Q19 "Use item ->" on world things in 3D (only the 2D click had it; `useOn` kept).

@@ -1793,7 +1793,7 @@ function renderAll(){renderInv();if(shopOpen)renderShop();save();}
 function openShop(key){shop=SHOPS[key];shopOpen=true;document.getElementById('shopname').textContent=shop.name;shopEl.classList.add('open');setTab('inv');renderShop();chat(shop.hello);}
 function closeShop(){shopOpen=false;shop=null;shopEl.classList.remove('open');}
 document.getElementById('shopx').onclick=closeShop;
-const BUILD='0.201',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;
+const BUILD='0.202',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;
 
 /* ---------- save backup: download / restore ---------- */
 {const fin=document.createElement('input');fin.type='file';fin.accept='.json,application/json';fin.style.display='none';document.body.appendChild(fin);
@@ -2874,6 +2874,19 @@ function update(dt){if(player.dieT){player.path=[];action=null;}petUpdate(dt);rf
  for(let i=ground.length-1;i>=0;i--)if(ground[i].t&&performance.now()-ground[i].t>180000)ground.splice(i,1);}
 /* 0.131: patch notes. Newest first. When a player loads a version whose notes they haven't opened, the chat tells them where to find them. */
 const PATCHES=[
+ {v:'0.202',date:'17 December 2026',title:'Point and use',notes:[
+  '## Controls',
+  'The label in the top left now always shows what a left click will do where your mouse is, such as "Attack Rat" or "Trade Manny". Over the ground, or something you can only examine, it says "Walk here".',
+  'You can use items on things in the world again. Choose Use on an item, then click what you want to use it on. The label shows "Use item → thing" while you choose.',
+  'Clicking somewhere to walk now closes the conversation you are in.',
+  '## Settings',
+  'Lighting is now a switch in Settings instead of a button on the screen.',
+  '## Loading',
+  'If Marlowe can\'t load, you now get a message with a Try again button instead of a blank screen. If loading is slow, you can choose to keep waiting.',
+  '## Behind the scenes',
+  'The old 2D town has been removed. Marlowe is now fully 3D, and the game file is smaller.',
+  '## Fixes',
+  'Fixed some things around town not responding when clicked.']},
  {v:'0.201',date:'17 December 2026',title:'A livelier Marlowe',notes:[
   '## The town',
   'Pigeons are back in the town square. They peck, wander and fly off when you walk up.',

@@ -1,0 +1,28 @@
+# Patch notes: 0.202 (Cam, 17 Dec 2026: "LETS JUST DO .202 now. do not include any information that could potentially be abused in the patch notes")
+
+**Version:** 0.202
+**Date:** 17 December 2026
+**Title:** Point and use
+
+## Controls
+- The label in the top left now always shows what a left click will do where your mouse is, such as "Attack Rat" or "Trade Manny". Over the ground, or something you can only examine, it says "Walk here".
+- You can use items on things in the world again. Choose Use on an item, then click what you want to use it on. The label shows "Use item → thing" while you choose.
+- Clicking somewhere to walk now closes the conversation you are in.
+
+## Settings
+- Lighting is now a switch in Settings instead of a button on the screen.
+
+## Loading
+- If Marlowe can't load, you now get a message with a Try again button instead of a blank screen. If loading is slow, you can choose to keep waiting.
+
+## Behind the scenes
+- The old 2D town has been removed. Marlowe is now fully 3D, and the game file is smaller.
+
+## Fixes
+- Fixed some things around town not responding when clicked.
+
+---
+
+## Left out on purpose
+- No technical details: nothing about how the game and the 3D view talk to each other, how loading or saving works, test hooks, or which objects were affected by the click fix.
+- No storyline people or places.
