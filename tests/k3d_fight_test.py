@@ -38,6 +38,20 @@ with sync_playwright() as pw:
         time.sleep(.5); g.page.evaluate(PUMP); fr = next((f for f in g.page.frames if f != g.page.main_frame), None)
         if fr and fr.evaluate("!!(window.__k3d&&window.__k3d.model)"): break
     D = "window.__dbg"
+    # p35: the 3D map is the game's map drawn wider (K3W); page tiles and game tiles differ north of Main Street, west of the
+    # north-south street and east of the Kwik Stop lane
+    K3W = g.q("K3W")
+    def _off(v, cuts): return v + sum((-n if s < 0 and v < L else n if s > 0 and v >= L else 0) for L, n, s in cuts)
+    def tw(x, y): return [_off(x, K3W['cols']), _off(y, K3W['rows'])]
+    def tg(X, Y):
+        def inv(V, cuts):
+            for v in range(V - 8, V + 9):
+                if _off(v, cuts) == V: return v
+            for L, n, s in cuts:
+                a = _off(L - 1, cuts)
+                if a < V <= a + n: return L - 1
+            return V
+        return [inv(X, K3W['cols']), inv(Y, K3W['rows'])]
     def near(x, y):   # a tile 3 away that you can walk to the enemy from (one search out from it)
         p = fr.evaluate(f"(()=>{{const p={D}.findPath({x},{y},(a,b)=>Math.max(Math.abs(a-{x}),Math.abs(b-{y}))>=3,0);return p&&p.length?p[p.length-1]:null}})()")
         return [p[0], p[1]]
@@ -49,14 +63,14 @@ with sync_playwright() as pw:
     same = fr.evaluate(f"[...{D}.FT.foes.values()].map(f=>[f.i,f.x,f.y])")
     gpos = g.q("npcs.map((n,i)=>[i,n.tx,n.ty])")
     gp = {a: (b, c) for a, b, c in gpos}
-    check('enemies on the game tiles', all(gp[i] == (x, y) for i, x, y in same))
+    check('enemies on the game tiles', all(tuple(tw(*gp[i])) == (x, y) for i, x, y in same))
     check('each enemy shows once (the wandering copies are hidden)', fr.evaluate(f'{D}.ftOnce()') == 0)
     # find a rat and stand near it
     ri = g.q("npcs.findIndex((n,i)=>n.type==='rat'&&k3dFoe(i)&&!n.dead)")
     rx, ry = g.q(f"[npcs[{ri}].tx,npcs[{ri}].ty]")
-    start = near(rx, ry)
+    start = near(*tw(rx, ry))
     fr.evaluate(f"{D}.tp({start[0]},{start[1]})"); wait(1)
-    check('your tile goes to the game', wait(2, f"false") or g.q("[player.tx,player.ty]") == start, (g.q("[player.tx,player.ty]"), start))
+    check('your tile goes to the game', wait(2, f"false") or g.q("[player.tx,player.ty]") == tg(*start), (g.q("[player.tx,player.ty]"), start))
     # melee: punch the rat
     g.q("equip.weapon=null;renderGear();cstM=0;")
     xp0 = g.q("xp.attack")
@@ -130,7 +144,7 @@ with sync_playwright() as pw:
     g.q("equip.weapon=null;renderGear();")
     pi = g.q("npcs.findIndex((n,i)=>n.type==='punk'&&k3dFoe(i)&&!n.dead)")
     px, py = g.q(f"[npcs[{pi}].tx,npcs[{pi}].ty]")
-    st2 = near(px, py)
+    st2 = near(*tw(px, py))
     fr.evaluate(f"{D}.tp({st2[0]},{st2[1]})"); wait(1.5)
     g.q(f"npcs[{pi}].sure=2;npcs[{pi}].hpMax=npcs[{pi}].hp=900;")   # always hits, can't die: so the test can see you go down
     fr.evaluate(f"{D}.ftAttack({D}.FT.foes.get({pi}).q)")
@@ -156,7 +170,7 @@ with sync_playwright() as pw:
     back = wait(8, f"{D}.FT.dead===0")
     wait(1)
     pos = fr.evaluate(f"[{D}.player.x,{D}.player.y]")
-    check('you come to in the town square', back and pos == [21, 19], pos)
+    check('you come to in the town square', back and pos == tw(21, 19), pos)
     check('no page errors', not errs and not g.errors, (errs + g.errors)[:5])
     g.close()
 print('FAILS:', fails if fails else 'none')

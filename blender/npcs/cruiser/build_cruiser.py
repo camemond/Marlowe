@@ -1,7 +1,7 @@
 """The Marlowe PD cruiser for the 3D game (17 Dec 2026, Cam: the police cruiser after the pigeons; designed by Claude from the
 2D cruiser, no reference, no real department's markings). A black-and-white patrol sedan: black body, white doors, hood top,
 trunk top and roof, dark glass, a red and blue light bar, pale headlights, red tail lights, a gold door shield.
-Real size beside the 1.8 m player (17 Dec, Cam: "it's way smaller than that player"): 4.6 m long, 1.8 m wide, 1.45 m to the top of the light bar
+Size: 3.6 m long, 1.6 m wide (17 Dec 2026, smaller cars so the streets and stalls fit; it was 4.6 x 1.8 m), wheels inside the body
 (the first build matched the game's own small cars, 2.4 m; the body is modelled at that size and stretched by SC, the wheels are added after at their real size).
 Faces +X, +Z up, stands on z 0, origin under its middle. Rigid; flat materials `cop_*` (the page flashes cop_red / cop_blue).
 Three sizes (hi, mid, lo).   Usage: python3 -I build_cruiser.py <out dir>  -> cruiser_<hi|mid|lo>.glb, Marlowe cruiser preview.blend"""
@@ -12,7 +12,7 @@ COL.update({'black': '#1c1d22', 'white': '#e8e6e0', 'glass': '#2e3a44', 'red': '
             'lamp': '#fff4c8', 'tail': '#8a2a22', 'gold': '#c9a23a', 'bumper': '#3a3d42', 'under': '#0e0e10'})
 Y = Vector((0, 1, 0)); X = Vector((1, 0, 0))
 HW, CW = .575, .49          # half widths: body, cabin (before SC)
-SC = (1.92, 1.57, 1.22); WR = .33       # stretch of the body along the car, across it and up; wheel radius
+SC = (1.50, 1.39, 1.15); WR = .30       # stretch of the body along the car, across it and up; wheel radius (17 Dec 2026, Cam: smaller cars: 3.6 x 1.6 m)
 def cruiser(lev):
     b = B(); hi = lev == 'hi'; lo = lev == 'lo'
     # lower body (side profile, extruded across the car)
@@ -55,8 +55,8 @@ def cruiser(lev):
     n = {'hi': 12, 'mid': 8, 'lo': 6}[lev]; yo = HW * SC[1]
     for sx in (-.74 * SC[0], .74 * SC[0]):
         for sy in (-1, 1):
-            b.tube([(sx, sy * (yo - .24), WR), (sx, sy * (yo + .012), WR)], WR, n, 'tire', flat=X)
-            if not lo: b.tube([(sx, sy * (yo + .012), WR), (sx, sy * (yo + .026), WR)], WR * .55, n if hi else 6, 'hub', caps=(0, 1), flat=X)
+            b.tube([(sx, sy * (yo - .27), WR), (sx, sy * (yo - .028), WR)], WR, n, 'tire', flat=X)
+            if not lo: b.tube([(sx, sy * (yo - .028), WR), (sx, sy * (yo - .012), WR)], WR * .55, n if hi else 6, 'hub', caps=(0, 1), flat=X)
     return b.done('Cruiser')
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 for lev in ('hi', 'mid', 'lo'):

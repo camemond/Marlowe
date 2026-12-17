@@ -1,0 +1,4 @@
+{"note": "Wider streets in 3D (17 Dec 2026, Cam). The game's rules grid is unchanged; the 3D world is drawn with extra copies of a road row/column. cols/rows: [line, n, dir] = n copies of game tile line-1 added at that line; dir -1 moves everything before the line outward (west / north), dir +1 moves everything from the line on outward (east / south). knots: [game, 3d] points of the smooth map used for moving things (cruiser, cutscene points) so their lanes spread over the whole widened street.",
+ "cols": [[10, 2, -1], [30, 1, 1]],
+ "rows": [[23, 2, -1]],
+ "knots": {"x": [[9, 7], [12, 12], [29, 29], [30, 31]], "y": [[22, 20], [25, 25]]}}

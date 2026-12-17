@@ -12,6 +12,12 @@ here = os.path.dirname(os.path.abspath(__file__))
 root = os.path.dirname(here)
 t = open(os.path.join(here, 'template.html')).read()
 m = json.load(open(os.path.join(here, 'map.json')))
+# wider streets in 3D (17 Dec 2026): the 3D map is the game's map with extra road rows/columns (widen.json, widen.py); the page
+# translates positions between the two (K3W, p35) and the game's minimap draws the same (K3W in index.html, p36)
+import sys as _sys; _sys.path.insert(0, here); import widen as _widen
+K3W = json.load(open(os.path.join(here, 'widen.json'))); K3W.pop('note', None)
+_m0 = m; m, _ = _widen.widen(_m0, K3W); print('widen: %d props kept, %d fence tiles added; nothing lost or resized' % _widen.check(_m0, m, K3W))
+t = t.replace('__K3W__', json.dumps(K3W, separators=(',', ':')))
 # Smaller model files (17 Dec 2026, Cam: "Looks the same, put them in the game"): the game embeds PACKED copies of
 # player.glb and the enemies (3d-test/packed/, made by pack_glb.mjs: WebP textures, meshopt; same parts and names, about a
 # third of the size). player.glb and enemies/*.glb stay the exported originals (Blender, the viewer and the node tests
@@ -41,6 +47,8 @@ open(os.path.join(here, 'kwik3d.html'), 'w').write(page)
 b64 = base64.b64encode(page.encode()).decode()
 idx = os.path.join(root, 'index.html')
 s = open(idx).read()
+assert len(re.findall(r'const K3W=\{[^;]*\};', s)) == 1
+s = re.sub(r'const K3W=\{[^;]*\};', lambda _q: 'const K3W=' + json.dumps(K3W, separators=(',', ':')) + ';', s)
 n = len(re.findall(r'const K3D_B64="[A-Za-z0-9+/=]*";', s))
 assert n == 1, n
 s = re.sub(r'const K3D_B64="[A-Za-z0-9+/=]*";', 'const K3D_B64="' + b64 + '";', s)
