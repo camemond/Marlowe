@@ -1111,7 +1111,7 @@ const CFENCE=new Set(MAP.props.filter(p=>p.t==='cfence').map(p=>`${p.x1},${p.y1}
 const LOOKS={
   dale:{top:'#2a7a7a',top2:'#e8e4dc',leg:'#3a3226',skin:'#e0b48e',shoe:'#e8e4dc',face:'N',hat:'snap',hatC:'#2a7a7a',look:{top:'tee',topC:'#2a7a7a',top2:'#e8e4dc',legs:'chinos',legC:'#3a3226',hair:'buzz',hairC:'#4a2e1a',beard:'stubble',beardC:'#4a2e1a',hat:'visor',hatC:'#2a7a7a',skin:'#e0b48e',shoeC:'#e8e4dc'}},/* 15 Dec 2026, Cam: Dale on the new clothes (graphic tee, chinos, buzz, stubble) with the Kwik Stop visor (160 tris) */
   gus:{top:'#5a6a3a',top2:'#4a5a2e',leg:'#4a4236',skin:'#d8a882',shoe:'#3a2a1e',face:'N',hat:'snap',hatC:'#c8b878',look:{top:'puffer',topC:'#5a6a3a',top2:'#4a5a2e',legs:'cargo',legC:'#4a4236',hair:'buzz',hairC:'#9a9a94',beard:'stubble',beardC:'#9a9a94',hat:'snap',hatC:'#c8b878',skin:'#d8a882',shoes:'boots',shoeC:'#3a2a1e'}},/* 15 Dec 2026, Cam: Gus on the new clothes (= GUS_LOOK) with the work boots */
-  lenny:{top:'#4a4a3a',top2:'#3a3a2e',leg:'#3a3226',skin:'#c99a76',shoe:'#5a5248',face:'E',hat:'beanie',hatC:'#5a2a24',look:{top:'puffer',topC:'#4a4a3a',top2:'#3a3a2e',legs:'cargo',legC:'#3a3226',hair:'long',hairC:'#6a6a64',beard:'longb',beardC:'#7a7670',skin:'#c99a76',shoeC:'#5a5248',hat:'beanie',hatC:'#5a2a24'}},
+  lenny:{top:'#4a4a3a',top2:'#3a3a2e',leg:'#3a3226',skin:'#c99a76',shoe:'#5a5248',face:'E',sit:{f:.95,y:-.03,crate:.55,c:'#2f4a6a'},hat:'beanie',hatC:'#5a2a24',look:{top:'puffer',topC:'#4a4a3a',top2:'#3a3a2e',legs:'cargo',legC:'#3a3226',hair:'long',hairC:'#6a6a64',beard:'longb',beardC:'#7a7670',skin:'#c99a76',shoeC:'#5a5248',hat:'beanie',hatC:'#5a2a24'}},
   innocent:{top:'#9a9ca6',top2:'#8e909a',leg:'#8e909a',skin:'#4a2e1e',shoe:'#1a1614',face:'N',look:{top:'collared',topC:'#9a9ca6',legs:'chinos',legC:'#8e909a',hair:'afro',hairC:'#8e8e92',beard:'',skin:'#4a2e1e',shoeC:'#1a1614'}},/* cave boss (p20): existing pieces until his own suit is designed */
   ruth:{fem:1,top:'#5a5a60',top2:'#e8e4dc',leg:'#3a3a40',skin:'#d8b8a0',shoe:'#1a1a1a',face:'E',hat:'beanie',hatC:'#3a3a40',look:{top:'blazer',topC:'#5a5a60',top2:'#e8e4dc',legs:'chinos',legC:'#3a3a40',hair:'long',hairC:'#3a3a40',beard:'',skin:'#d8b8a0',shoes:'boots',shoeC:'#1a1a1a',hat:'beanie',hatC:'#3a3a40',fem:1}},/* 16 Dec 2026: Ruth in the blazer (793 tris) */
   june:{fem:1,top:'#3a4a5a',top2:'#6a9ab0',leg:'#5a8aa0',skin:'#e0bc9a',shoe:'#e8e4dc',face:'W',look:{top:'puffer',topC:'#3a4a5a',top2:'#6a9ab0',legs:'trackp',legC:'#5a8aa0',hair:'longB',hairC:'#6a4a2a',beard:'',skin:'#e0bc9a',shoeC:'#e8e4dc',fem:1}},/* 16 Dec 2026: June (puffer, track pants, long hair with the side-swept fringe) */
@@ -1619,7 +1619,12 @@ new GLTFLoader().parse(b64buf(GLB_B64),'',gltf=>{
   const relaxed=gltf.animations.find(c=>c.name==='Relaxed');
   GLTF0=gltf;for(const p of NPCS){const L=LOOKS[p.t];const n=npcDress(SkeletonUtils.clone(gltf.scene),L);NPCMAP[p.t+','+p.x1+','+p.y1]=n;if(STY.d)styHide();
     n.position.set((p.x1+.5)*S,p.fl?F2:base(p),(p.y1+.5)*S);if(p.fl)F2OBJ.push(n);n.rotation.y={N:Math.PI,S:0,E:Math.PI/2,W:-Math.PI/2}[L.face];scene.add(n);
-    const mx=new THREE.AnimationMixer(n);if(relaxed){const a=mx.clipAction(relaxed);a.time=rnd(p.x1,p.y1)*1;a.play();}NPCMIX.push(mx);}
+    const mx=new THREE.AnimationMixer(n);const sc=L.sit&&gltf.animations.find(c=>c.name==='SitLoop');
+    if(sc){const fx=Math.sin(n.rotation.y),fz=Math.cos(n.rotation.y),b=n.position.clone();   /* p51: sits on his crate (Cam, 17 Dec) */
+      n.position.set(b.x+fx*L.sit.f,b.y+L.sit.y,b.z+fz*L.sit.f);const a=mx.clipAction(sc);a.time=rnd(p.x1,p.y1)*sc.duration;a.play();
+      const cr=new THREE.Mesh(new THREE.BoxGeometry(.40,.33,.36).translate(0,.165,0),new THREE.MeshStandardMaterial({color:L.sit.c,roughness:1,metalness:0}));
+      cr.position.set(b.x+fx*L.sit.crate,b.y,b.z+fz*L.sit.crate);cr.rotation.y=n.rotation.y+Math.PI/2;cr.castShadow=cr.receiveShadow=true;cr.name='lennyCrate';if(p.fl)F2OBJ.push(cr);scene.add(cr);}
+    else if(relaxed){const a=mx.clipAction(relaxed);a.time=rnd(p.x1,p.y1)*1;a.play();}NPCMIX.push(mx);}
   heldSetup();document.getElementById('load').remove();placePlayer();
   try{parent.postMessage({marlowe3dReady:1},'*');}catch(_){}   /* p40: the game's "Couldn't load" message stands down */
 },e=>{document.getElementById('load').textContent='Could not load the player model: '+e;try{parent.postMessage({marlowe3dFail:'player model: '+e},'*');}catch(_){}});
