@@ -72,8 +72,8 @@ const candle=new THREE.PointLight('#ffa860',9,0,1.25);candle.position.set(CAND.x
 const GUS=new THREE.Vector3(.45,0,1.0);   /* just behind your head, at his desk */
 const wood=mat(null,'#4a3624'),wood2=mat(null,'#3e2c1e');
 function box(w,h,d,m,x,y,z){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=b.receiveShadow=true;scene.add(b);return b;}
-const DESK={x:GUS.x-.68,z:GUS.z,top:.665};   /* top just under his hands in WorkLoop */
-box(.7,.04,.5,wood,DESK.x,DESK.top-.02,DESK.z);for(const [dx,dz] of [[-.32,-.22],[.32,-.22],[-.32,.22],[.32,.22]])box(.04,DESK.top-.04,.04,wood2,DESK.x+dx,(DESK.top-.04)/2,DESK.z+dz);
+const DESK={x:GUS.x-.68,z:GUS.z,top:.615};   /* top just under his hands in WorkLoop */
+box(.7,.03,.5,wood,DESK.x,DESK.top-.015,DESK.z);for(const [dx,dz] of [[-.32,-.22],[.32,-.22],[-.32,.22],[.32,.22]])box(.04,DESK.top-.03,.04,wood2,DESK.x+dx,(DESK.top-.03)/2,DESK.z+dz);
 const paper=new THREE.Mesh(new THREE.PlaneGeometry(.21,.29),mat(null,'#d8d0bc'));paper.rotation.x=-Math.PI/2;paper.rotation.z=.15;paper.position.set(DESK.x+.2,DESK.top+.002,DESK.z+.02);paper.receiveShadow=true;scene.add(paper);
 const pencil=box(.006,.006,.15,mat(null,'#c8a040'),DESK.x+.2,DESK.top+.006,DESK.z-.08);pencil.rotation.y=.6;
 const chair=new THREE.Group();scene.add(chair);
@@ -88,7 +88,9 @@ const bone=(p,k)=>p.n.getObjectByName(k);
 const ARMB=/^(shoulder|upper_arm|forearm|hand)/;
 function setupGus(){const g=P.gus=person(window.WAKE_LOOKS.augie);const sit=g.clip('SitLoop'),wk=g.clip('WorkLoop');
   const legs=new THREE.AnimationClip('SitBody',sit.duration,sit.tracks.filter(t=>!ARMB.test(t.name))),arms=new THREE.AnimationClip('WorkArms',wk.duration,wk.tracks.filter(t=>ARMB.test(t.name)));
-  g.mx.clipAction(legs).play();g.arms=g.mx.clipAction(arms);g.arms.play();g.n.rotation.y=-Math.PI/2;
+  g.mx.clipAction(legs).play();g.arms=g.mx.clipAction(arms);g.arms.play();
+  /* Cam, 17 Dec: "move and lift a little less": the work motion is mixed half and half with its own first frame held still */
+  const still=g.mx.clipAction(arms.clone());still.play();still.time=0;still.paused=true;g.arms.setEffectiveWeight(window.__amp??ARM_AMP);still.setEffectiveWeight(1-(window.__amp??ARM_AMP));g.still=still;g.n.rotation.y=-Math.PI/2;
   armPre(g.n);g.mx.update(0);armPost(g.n);g.n.updateMatrixWorld(true);bone(g,'hips').getWorldPosition(V1);
   g.n.position.set(GUS.x-V1.x,-.03,GUS.z-V1.z);g.n.updateMatrixWorld(true);bone(g,'hips').getWorldPosition(V1);
   /* the chair under him: seat .44 m up (as Lenny's crate), back behind him */
@@ -112,9 +114,9 @@ function gusFrame(t,dt){const g=P.gus;const hd=bone(g,'head'),nk=bone(g,'neck');
      head flicking (Cam, 17 Dec). Head and neck are held at the clip's first frame instead, with only the slow bend below. */
   if(!g.hq0){g.hq0=hd.quaternion.clone();g.nq0=nk.quaternion.clone();}hd.quaternion.copy(g.hq0);nk.quaternion.copy(g.nq0);g.n.updateMatrixWorld(true);
   /* lift both arms a little (about the axis across his body) so his hands stay on top of the desk through the whole work motion */
-  const lift=window.__lift??ARM_LIFT;for(const k of ['upper_armR','upper_armL'])worldTurn(bone(g,k),Q1.setFromAxisAngle(ZAX,-lift));
+  if(window.__amp!=null){g.arms.setEffectiveWeight(window.__amp);g.still.setEffectiveWeight(1-window.__amp);}const lift=window.__lift??ARM_LIFT;for(const k of ['upper_armR','upper_armL'])worldTurn(bone(g,k),Q1.setFromAxisAngle(ZAX,-lift));
   hd.quaternion.multiply(Q1.setFromEuler(E1.set(.3+Math.sin(t*.6)*.025,0,0)));}
-let ARM_LIFT=.28;   /* measured: his lowest finger stays above the desk top (.665 m) through the whole WorkLoop */
+let ARM_LIFT=.16,ARM_AMP=.5;   /* Cam: "move and lift a little less". Measured: lowest finger .626 m, desk top .615 m (underside .585, knees about .56) */
 
 /* ---------------------------------------------------------------- the three versions */
 const EYE=new THREE.Vector3(-.05,.2,.05),LOOK0=new THREE.Vector3(.15,1.55,-3.2);
