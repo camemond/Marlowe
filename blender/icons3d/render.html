@@ -1,0 +1,35 @@
+<!DOCTYPE html><html><body style="margin:0;background:#3e3529">
+<script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});const N=256;R.setSize(N,N);R.setClearColor(0,0);
+R.outputColorSpace=THREE.SRGBColorSpace;R.toneMapping=THREE.NoToneMapping;
+const scene=new THREE.Scene();scene.add(new THREE.HemisphereLight(0xffffff,0x5a5048,2.2));const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-2,3,4);scene.add(sun);
+const cam=new THREE.OrthographicCamera(-1,1,1,-1,.01,100);
+const G=await new Promise(r=>new GLTFLoader().load('player.glb',r));const M={};G.scene.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){const k=(o.parent&&o.parent.type==='Group'&&!o.parent.isScene&&o.parent.name)?o.parent.name:o.name;(M[k]=M[k]||[]).push(o);}});
+window.names=Object.keys(M);
+scene.add(G.scene);const ALL=[];G.scene.traverse(o=>{if(o.isMesh)ALL.push(o);});const BN={};G.scene.traverse(o=>{if(o.isBone){BN[o.name]=o;o.userData.r0=o.quaternion.clone();}});
+R.localClippingEnabled=true;
+/* opts: {names:[], rot:[x,y,z] deg, arms: deg down, side:'L'|'R' (keep that half, x of the rig), pad} -> dataURL */
+window.shot=(o)=>{const want=new Set();for(const n of o.names){const L=M[n]||[];if(!L.length)throw new Error('no mesh '+n);L.forEach(m=>want.add(m));}
+  for(const m of ALL){m.visible=want.has(m);if(m.visible){m.frustumCulled=false;for(const x of(Array.isArray(m.material)?m.material:[m.material])){x.side=THREE.DoubleSide;x.clippingPlanes=null;}}}
+  for(const k in BN)BN[k].quaternion.copy(BN[k].userData.r0);
+  const a=(o.arms||0)*Math.PI/180;if(a){const q=new THREE.Quaternion();
+    for(const [n,sg] of [['upper_armL',1],['upper_armR',-1]]){const bn=BN[n];if(!bn)continue;bn.parent.updateWorldMatrix(true,false);
+      const wq=bn.parent.getWorldQuaternion(new THREE.Quaternion());const ax=new THREE.Vector3(0,0,1).applyQuaternion(wq.clone().invert());q.setFromAxisAngle(ax,-sg*a);bn.quaternion.premultiply(q);}}
+  const r=o.rot||[0,0,0];G.scene.rotation.set(0,0,0);G.scene.position.set(0,0,0);G.scene.updateMatrixWorld(true);
+  /* side clip in rig space (before the turn) */
+  const pts=[],v=new THREE.Vector3();
+  for(const m of want){for(let i=0;i<m.geometry.attributes.position.count;i++){m.getVertexPosition(i,v);v.applyMatrix4(m.matrixWorld);if(o.side==='L'&&v.x<0)continue;if(o.side==='R'&&v.x>0)continue;pts.push(v.clone());}}
+  if(o.side){const pl=new THREE.Plane(new THREE.Vector3(o.side==='L'?1:-1,0,0),0);for(const m of want)for(const x of(Array.isArray(m.material)?m.material:[m.material]))x.clippingPlanes=[pl];}
+  const c=new THREE.Box3().setFromPoints(pts).getCenter(new THREE.Vector3());
+  const T=new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(r[0]*Math.PI/180,r[1]*Math.PI/180,r[2]*Math.PI/180,'YXZ'));
+  /* turn the whole rig about the item's centre: scene = T * translate(-c) ; clipping planes follow by being set in turned space */
+  G.scene.matrixAutoUpdate=false;G.scene.matrix.copy(T).multiply(new THREE.Matrix4().makeTranslation(-c.x,-c.y,-c.z));G.scene.updateMatrixWorld(true);
+  if(o.side){for(const m of want)for(const x of(Array.isArray(m.material)?m.material:[m.material]))x.clippingPlanes=[new THREE.Plane(new THREE.Vector3(o.side==='L'?1:-1,0,0),-0).applyMatrix4(G.scene.matrix)];}
+  const b2=new THREE.Box3();for(const p of pts)b2.expandByPoint(p.clone().sub(c).applyMatrix4(T));
+  const s=Math.max(b2.max.x-b2.min.x,b2.max.y-b2.min.y)/2*(o.pad||1.06),cx=(b2.max.x+b2.min.x)/2,cy=(b2.max.y+b2.min.y)/2;
+  cam.position.set(0,0,10);cam.lookAt(0,0,0);cam.left=cx-s;cam.right=cx+s;cam.top=cy+s;cam.bottom=cy-s;cam.near=.01;cam.far=100;cam.updateProjectionMatrix();R.render(scene,cam);
+  G.scene.matrixAutoUpdate=true;return R.domElement.toDataURL();};
+window.ready=1;
+</script></body></html>
