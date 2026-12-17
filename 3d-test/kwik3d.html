@@ -1622,7 +1622,7 @@ new GLTFLoader().parse(b64buf(GLB_B64),'',gltf=>{
     const mx=new THREE.AnimationMixer(n);const sc=L.sit&&gltf.animations.find(c=>c.name==='SitLoop');
     if(sc){const fx=Math.sin(n.rotation.y),fz=Math.cos(n.rotation.y),b=n.position.clone();   /* p51: sits on his crate (Cam, 17 Dec) */
       n.position.set(b.x+fx*L.sit.f,b.y+L.sit.y,b.z+fz*L.sit.f);const a=mx.clipAction(sc);a.time=rnd(p.x1,p.y1)*sc.duration;a.play();
-      const cr=new THREE.Mesh(new THREE.BoxGeometry(.40,.33,.36).translate(0,.165,0),new THREE.MeshStandardMaterial({color:L.sit.c,roughness:1,metalness:0}));
+      const cr=new THREE.Mesh(new THREE.BoxGeometry(.40,.385,.36).translate(0,.1925,0),new THREE.MeshStandardMaterial({color:L.sit.c,roughness:1,metalness:0}));
       cr.position.set(b.x+fx*L.sit.crate,b.y,b.z+fz*L.sit.crate);cr.rotation.y=n.rotation.y+Math.PI/2;cr.castShadow=cr.receiveShadow=true;cr.name='lennyCrate';if(p.fl)F2OBJ.push(cr);scene.add(cr);}
     else if(relaxed){const a=mx.clipAction(relaxed);a.time=rnd(p.x1,p.y1)*1;a.play();}NPCMIX.push(mx);}
   heldSetup();document.getElementById('load').remove();placePlayer();
