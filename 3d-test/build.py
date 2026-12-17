@@ -12,10 +12,30 @@ here = os.path.dirname(os.path.abspath(__file__))
 root = os.path.dirname(here)
 t = open(os.path.join(here, 'template.html')).read()
 m = json.load(open(os.path.join(here, 'map.json')))
-g = base64.b64encode(open(os.path.join(here, 'player.glb'), 'rb').read()).decode()
+# Smaller model files (17 Dec 2026, Cam: "Looks the same, put them in the game"): the game embeds PACKED copies of
+# player.glb and the enemies (3d-test/packed/, made by pack_glb.mjs: WebP textures, meshopt; same parts and names, about a
+# third of the size). player.glb and enemies/*.glb stay the exported originals (Blender, the viewer and the node tests
+# read those). packed/manifest.json holds the SHA-256 of the original each packed copy was made from: when an original
+# changes, the copy is packed again here. That needs node and, in PACK_DIR (default THREE_DIR or /tmp/bld):
+#   npm i @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer sharp
+import hashlib, shutil, subprocess
+PK = os.path.join(here, 'packed'); os.makedirs(PK, exist_ok=True)
+MF = os.path.join(PK, 'manifest.json'); man = json.load(open(MF)) if os.path.exists(MF) else {}
+def packed(rel):
+    src = os.path.join(here, rel); name = os.path.basename(rel); dst = os.path.join(PK, name)
+    h = hashlib.sha256(open(src, 'rb').read()).hexdigest()
+    if man.get(name) != h or not os.path.exists(dst):
+        pd = os.environ.get('PACK_DIR') or os.environ.get('THREE_DIR') or '/tmp/bld'
+        if not os.path.isdir(os.path.join(pd, 'node_modules', '@gltf-transform')):
+            raise SystemExit('%s changed and has to be packed again: install the packing tools in %s (see the top of 3d-test/build.py), or set PACK_DIR' % (rel, pd))
+        shutil.copy(os.path.join(here, 'pack_glb.mjs'), os.path.join(pd, 'pack_glb.mjs'))
+        subprocess.check_call(['node', 'pack_glb.mjs', src, dst, '85'], cwd=pd)
+        man[name] = h; json.dump(man, open(MF, 'w'), indent=0, sort_keys=True)
+    return open(dst, 'rb').read()
+g = base64.b64encode(packed('player.glb')).decode()
 # the six town enemies (12 Dec 2026): blender/npcs/ -> 3d-test/enemies/npc_*.glb; yard boss, yard scrapper and the camp
 # scrappers (cscrap) rebuilt on the new bases 15 Dec 2026 by blender/npcs/v2/
-eg = {k: base64.b64encode(open(os.path.join(here, 'enemies', 'npc_%s.glb' % k), 'rb').read()).decode() for k in ('rat', 'srat', 'coon', 'punk', 'scrap', 'vet', 'cscrap', 'cbrute', 'goose', 'sdog', 'coyote')}
+eg = {k: base64.b64encode(packed(os.path.join('enemies', 'npc_%s.glb' % k))).decode() for k in ('rat', 'srat', 'coon', 'punk', 'scrap', 'vet', 'cscrap', 'cbrute', 'goose', 'sdog', 'coyote')}
 page = t.replace('__MAP__', json.dumps(m, separators=(',', ':'))).replace('__GLB__', g).replace('__ENEMY_GLB__', json.dumps(eg)).replace('__SETS_DATA__', open(os.path.join(here, 'scenes.json'), encoding='utf-8').read()).replace('/* __SETS_JS__ */', open(os.path.join(here, 'sets.js'), encoding='utf-8').read().replace('export function buildSet', 'function buildSet')).replace('__CRUISER_GLB__', base64.b64encode(open(os.path.join(here, 'cruiser', 'cruiser.glb'), 'rb').read()).decode()).replace('__PIGEON_GLB__', base64.b64encode(open(os.path.join(here, 'pigeon', 'pigeon.glb'), 'rb').read()).decode()).replace('__CRAG_GLB__', base64.b64encode(open(os.path.join(here, 'park', 'crag.glb'), 'rb').read()).decode())
 open(os.path.join(here, 'kwik3d.html'), 'w').write(page)
 b64 = base64.b64encode(page.encode()).decode()

@@ -15,6 +15,8 @@ src = """
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
+import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';   /* the embedded enemies are packed (17 Dec 2026) */
+globalThis.self??=globalThis;await MeshoptDecoder.ready;{const gp=GLTFLoader.prototype.parse;GLTFLoader.prototype.parse=function(...a){if(!this.meshoptDecoder)this.setMeshoptDecoder(MeshoptDecoder);return gp.apply(this,a);};}
 const INIT={};const MAP=""" + mapjs.group(1) + """;
 const S=1.15,F2=68*.043;const CAL=null,TOWER=null,CAL2=null;
 """ + cut('const rnd=', '\n') + "\n" + cut('const GRASS=0', 'const WALKINS') + cut('const BLK=new', '/* links between floors') + """

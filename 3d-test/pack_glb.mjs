@@ -1,4 +1,4 @@
-// node pack_glb.mjs <in.glb> <out.glb> [webp quality, 0 = keep the PNGs]   (17 Dec 2026, PREVIEW: not used by the game yet)
+// node pack_glb.mjs <in.glb> <out.glb> [webp quality, 0 = keep the PNGs]   (17 Dec 2026; run by 3d-test/build.py when an original model changes)
 // Needs npm i @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer sharp (run it from that folder).
 // Vertex positions are left exact (not quantized): quantizing them moved the transform of unskinned parts (Held_hood got a new parent).
 // Smaller model file, same parts: WebP textures, vertex data quantized and packed with meshopt. Nothing is removed,
