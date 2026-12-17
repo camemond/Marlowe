@@ -44,3 +44,14 @@ with sync_playwright() as pw:
     check('no page errors', not g.errors, g.errors[:3])
     g.close()
 print(ok, 'passed', bad, 'failed')
+# p60: time per piece like OSRS runite (about 45 ticks / 27 s at the level needed), measured over 300 pieces
+with sync_playwright() as pw:
+    g = harness.Game(pw, qa)
+    for lv, lo, hi in ((40, 38, 53), (99, 34, 47)):
+        t = g.q(f"""(()=>{{setScene('world');xp.salvage=XPT[{lv}];inv.fill(null);addItem('grinder',1);const o=SC.world.objs.find(o=>o.type==='tiwreck'&&o.v===0);
+          player.x=player.tx=player.px=105;player.y=player.ty=player.py=80;player.path=[];let n=0,t=0;const R=Math.random;
+          while(n<300){{o.dep=0;if(!action||action.type!=='gather')startGather(o);gameTick();t++;const c=countItem('titan');if(c){{n+=c;for(let i=0;i<inv.length;i++)if(inv[i]&&inv[i].id==='titan')inv[i]=null;}}}}
+          return t/n}})()""")
+        check(f'about {round((lo+hi)/2)} ticks a piece at Salvage {lv}', lo <= t <= hi, f'{t:.1f} ticks = {t*.6:.1f} s')
+    g.close()
+print(ok, 'passed', bad, 'failed')

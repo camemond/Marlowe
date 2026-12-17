@@ -1336,7 +1336,7 @@ const NODES={trash:{skill:'scav',lvl:1,xp:8,verb:'Search',loot:[['can',30],['bot
  tin:{skill:'salvage',lvl:1,xp:10,tool:1,verb:'Salvage',loot:[['tin',1]]},alum:{skill:'salvage',lvl:5,xp:17,tool:1,verb:'Salvage',loot:[['alum',1]]},
  steel:{skill:'salvage',lvl:10,xp:26,tool:2,verb:'Salvage',loot:[['steel',1]]},copper:{skill:'salvage',lvl:15,xp:35,tool:2,verb:'Salvage',loot:[['copper',1]]},
  iron:{skill:'salvage',lvl:25,xp:50,tool:3,verb:'Salvage',loot:[['iron',1]]},brass:{skill:'salvage',lvl:30,xp:65,tool:3,verb:'Salvage',loot:[['brass',1]]},
- titan:{skill:'salvage',lvl:40,xp:80,tool:4,verb:'Salvage',loot:[['titan',1]]}};
+ titan:{skill:'salvage',lvl:40,xp:80,tool:4,verb:'Salvage',loot:[['titan',1]],odds:[17,19,12],every:3}};
 const TOOLN=['','pliers','a crowbar','a hacksaw','an angle grinder'];
 const toolTier=()=>countItem('grinder')?4:countItem('hacksaw')?3:countItem('crowbar')?2:countItem('pliers')?1:0;
 const aName=id=>{const it=ITEMS[id],n=it.name.toLowerCase();return it.some?'some '+n:(/^[aeiou]/.test(n)?'an ':'a ')+n;};
@@ -1358,9 +1358,9 @@ function startGather(o){if(!nearRectAt(o,player.tx,player.ty)){approach(o,()=>st
 function gatherTick(){const a=action,o=a.o,d=a.d;if(!nearRectAt(o,player.tx,player.ty)){const p=bfsTo(player.tx,player.ty,(x,y)=>nearRectAt(o,x,y));if(!p){chat("I can't reach that!");action=null;return;}player.path=p;return;}
  player.path=[];if(o.dep>0){chat(d.skill==='scav'?'There is nothing left in here right now.':'There is nothing left to strip right now.');action=null;return;}
  if(!a.started){a.started=true;chat(d.skill==='scav'?'You start digging through it.':'You start working the metal loose.');}
- if(--a.timer>0)return;a.timer=4;if(freeSlots()<1){chat('Your inventory is too full.');action=null;return;}
+ if(--a.timer>0)return;a.timer=d.every||4;if(freeSlots()<1){chat('Your inventory is too full.');action=null;return;}
  if(storyGather(o,d)){action=null;return;}
- if(Math.random()<Math.min(.85,.35+(lvl(d.skill)-d.lvl)*.03)){let tot=0;for(const l of d.loot)tot+=l[1];let r=Math.random()*tot,id=d.loot[0][0];for(const l of d.loot){r-=l[1];if(r<=0){id=l[0];break;}}
+ if(Math.random()<(d.odds?(d.odds[0]+Math.min(d.odds[1]-d.odds[0],Math.floor((lvl(d.skill)-d.lvl)*(d.odds[1]-d.odds[0])/d.odds[2])))/256:Math.min(.85,.35+(lvl(d.skill)-d.lvl)*.03))){let tot=0;for(const l of d.loot)tot+=l[1];let r=Math.random()*tot,id=d.loot[0][0];for(const l of d.loot){r-=l[1];if(r<=0){id=l[0];break;}}
   addItem(id,1);chat('You find '+aName(id)+'.');addXp(d.skill,d.xp);storyLoot(o);renderInv();save();if(Math.random()<.2&&!storyHold(o)){o.dep=30;chat(d.skill==='scav'?'It has been picked clean for now.':'It has been stripped bare for now.');action=null;}}}
 /* making (Fabrication at the workbench, Crafting with a needle) */
 const RECIPES={fab:[['hooks',1,12,{tin:1},10],['washers',1,12,{tin:1},15],['plock',1,15,{tin:1}],['lg_card',4,15,{cardboard:2,string:1}],['padding',5,20,{cardboard:3,string:1}],['bat',5,25,{alum:2}],['pliers',5,20,{alum:1}],['mh_tin',6,25,{moto:1,tin:2}],['lg_tin',8,22,{tin:3}],['pc_tin',9,30,{tin:4}],['pipe',10,40,{steel:2}],['crowbar',10,40,{steel:2}],['nuts',10,30,{steel:1},15],['mh_alu',11,40,{moto:1,alum:3}],['lg_alu',13,38,{alum:3}],['pc_alu',14,50,{alum:4}],['coil',15,45,{copper:2}],['rspike',20,30,{iron:1},15],['mh_steel',21,70,{moto:1,steel:3}],['lg_steel',23,65,{steel:3}],['pc_steel',24,90,{steel:5}],['rebar',25,80,{iron:3}],['hacksaw',25,70,{iron:2}],['knuckles',30,100,{brass:2}],['tknife',30,60,{steel:2},10],['bearings',30,40,{brass:1},15],['mh_brass',31,120,{moto:1,brass:3}],['lg_brass',33,110,{brass:3}],['pc_brass',34,150,{brass:5}],['grinder',38,110,{steel:2,elec:1,wire:1}],['mh_ti',41,160,{moto:1,titan:3}],['lg_ti',43,150,{titan:3}],['pc_ti',44,200,{titan:5}]],
