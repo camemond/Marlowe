@@ -72,7 +72,7 @@ const candle=new THREE.PointLight('#ffa860',9,0,1.25);candle.position.set(CAND.x
 const GUS=new THREE.Vector3(.45,0,1.0);   /* just behind your head, at his desk */
 const wood=mat(null,'#4a3624'),wood2=mat(null,'#3e2c1e');
 function box(w,h,d,m,x,y,z){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=b.receiveShadow=true;scene.add(b);return b;}
-const DESK={x:GUS.x-.68,z:GUS.z,top:.615};   /* top just under his hands in WorkLoop */
+const DESK={x:GUS.x-.68,z:GUS.z,top:.603};   /* top just under his hands in WorkLoop (lowered 1.2 cm with the arms turned out) */
 box(.7,.03,.5,wood,DESK.x,DESK.top-.015,DESK.z);for(const [dx,dz] of [[-.32,-.22],[.32,-.22],[-.32,.22],[.32,.22]])box(.04,DESK.top-.03,.04,wood2,DESK.x+dx,(DESK.top-.03)/2,DESK.z+dz);
 const paper=new THREE.Mesh(new THREE.PlaneGeometry(.21,.29),mat(null,'#d8d0bc'));paper.rotation.x=-Math.PI/2;paper.rotation.z=.15;paper.position.set(DESK.x+.2,DESK.top+.002,DESK.z+.02);paper.receiveShadow=true;scene.add(paper);
 const pencil=box(.006,.006,.15,mat(null,'#c8a040'),DESK.x+.2,DESK.top+.006,DESK.z-.08);pencil.rotation.y=.6;
@@ -97,7 +97,15 @@ function setupGus(){const g=P.gus=person(window.WAKE_LOOKS.augie);const sit=g.cl
   const sx=V1.x+.04;const s=new THREE.Mesh(new THREE.BoxGeometry(.42,.04,.42),wood);s.position.set(sx,.42,V1.z);chair.add(s);
   const bk=new THREE.Mesh(new THREE.BoxGeometry(.04,.55,.42),wood);bk.position.set(sx+.2,.72,V1.z);chair.add(bk);
   for(const [dx,dz] of [[-.18,-.18],[.18,-.18],[-.18,.18],[.18,.18]]){const l=new THREE.Mesh(new THREE.BoxGeometry(.035,.42,.035),wood2);l.position.set(sx+dx,.21,V1.z+dz);chair.add(l);}
-  chair.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});}
+  chair.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});
+  /* his shadow comes from an unseen copy of him (Cam, 17 Dec: "his head/hat can be 45% shorter in only the shadow"): Gus himself casts
+     none; the copy takes his pose every frame, draws nothing on screen (no colour, no depth) and casts the shadow with its head 45% shorter */
+  g.n.traverse(o=>{if(o.isMesh)o.castShadow=false;});
+  const d=SkeletonUtils.clone(g.n),sm=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false});
+  d.traverse(o=>{if(o.isMesh){o.material=Array.isArray(o.material)?o.material.map(()=>sm):sm;o.castShadow=true;o.receiveShadow=false;o.frustumCulled=false;}});scene.add(d);
+  g.sh=d;g.pairs=[];g.n.traverse(o=>{if(o.isBone){const b=d.getObjectByName(o.name);if(b)g.pairs.push([o,b]);}});g.shHead=d.getObjectByName('head');
+  const ma=[],mb=[];g.n.traverse(o=>{if(o.isMesh&&o.morphTargetInfluences)ma.push(o);});d.traverse(o=>{if(o.isMesh&&o.morphTargetInfluences)mb.push(o);});g.mpairs=ma.map((o,i)=>[o,mb[i]]);}
+const SHADOW_HEAD=.55;
 function setupYou(){const y=P.you=person({top:'longsleeve',legs:'jeans',hair:'crop',beard:'',skin:'#c99a76',hairC:'#5e4330',topC:'#556040',top2:'#e8e4dc',legC:'#34425e',shoeC:'#e8e4dc'});
   const c=y.clip('Die'),a=y.mx.clipAction(c);a.play();a.time=c.duration-.001;a.paused=true;y.mx.update(0);y.n.updateMatrixWorld(true);
   /* lie with your head toward Gus and your feet toward the back wall */
@@ -108,15 +116,22 @@ function setupYou(){const y=P.you=person({top:'longsleeve',legs:'jeans',hair:'cr
 const PQ=new THREE.Quaternion(),WQ=new THREE.Quaternion();
 function worldTurn(b,q){b.parent.getWorldQuaternion(PQ);b.getWorldQuaternion(WQ);b.quaternion.copy(PQ.invert().multiply(q.clone().multiply(WQ)));b.updateMatrixWorld(true);}
 const ZAX=new THREE.Vector3(0,0,1);
+const XAX=new THREE.Vector3(1,0,0);
 function gusFrame(t,dt){const g=P.gus;const hd=bone(g,'head'),nk=bone(g,'neck');
   armPre(g.n);g.mx.update(dt*.6);armPost(g.n);
   /* SitLoop nods his head about 20 degrees on its loop; the candle makes his shadow about 4 times bigger, so that read as his
      head flicking (Cam, 17 Dec). Head and neck are held at the clip's first frame instead, with only the slow bend below. */
   if(!g.hq0){g.hq0=hd.quaternion.clone();g.nq0=nk.quaternion.clone();}hd.quaternion.copy(g.hq0);nk.quaternion.copy(g.nq0);g.n.updateMatrixWorld(true);
   /* lift both arms a little (about the axis across his body) so his hands stay on top of the desk through the whole work motion */
-  if(window.__amp!=null){g.arms.setEffectiveWeight(window.__amp);g.still.setEffectiveWeight(1-window.__amp);}const lift=window.__lift??ARM_LIFT;for(const k of ['upper_armR','upper_armL'])worldTurn(bone(g,k),Q1.setFromAxisAngle(ZAX,-lift));
-  hd.quaternion.multiply(Q1.setFromEuler(E1.set(.3+Math.sin(t*.6)*.025,0,0)));}
-let ARM_LIFT=.16,ARM_AMP=.5;   /* Cam: "move and lift a little less". Measured: lowest finger .626 m, desk top .615 m (underside .585, knees about .56) */
+  if(window.__amp!=null){g.arms.setEffectiveWeight(window.__amp);g.still.setEffectiveWeight(1-window.__amp);}const lift=window.__lift??ARM_LIFT;for(const k of ['upper_armR','upper_armL'])worldTurn(bone(g,k),Q1.setFromAxisAngle(ZAX,-lift));const abd=window.__abd??ARM_OUT;worldTurn(bone(g,'upper_armR'),Q1.setFromAxisAngle(XAX,abd));worldTurn(bone(g,'upper_armL'),Q1.setFromAxisAngle(XAX,-abd));
+  hd.quaternion.multiply(Q1.setFromEuler(E1.set(.3+Math.sin(t*.6)*.025,0,0)));
+  if(!window.__noPit)pitPost(g.n);   /* the game's armpit fix: the body's ArmUp keys follow how far each arm is raised */
+  /* the shadow copy follows */
+  g.sh.position.copy(g.n.position);g.sh.quaternion.copy(g.n.quaternion);for(const [a,b] of g.pairs){b.position.copy(a.position);b.quaternion.copy(a.quaternion);b.scale.copy(a.scale);}
+  g.shHead.scale.set(1,window.__shHead??SHADOW_HEAD,1);
+  for(const [a,b] of g.mpairs)for(let i=0;i<a.morphTargetInfluences.length;i++)b.morphTargetInfluences[i]=a.morphTargetInfluences[i];}
+let ARM_LIFT=.16,ARM_AMP=.5,ARM_OUT=.3;   /* Cam: "clipping at his armpit": upper arms turned out from the chest so the sleeves clear the torso */
+   /* Cam: "move and lift a little less". Measured: lowest finger .608 m, desk top .603 m (underside .573, knees about .56) */
 
 /* ---------------------------------------------------------------- the three versions */
 const EYE=new THREE.Vector3(-.05,.2,.05),LOOK0=new THREE.Vector3(.15,1.55,-3.2);
@@ -143,7 +158,7 @@ function shot(T){const dur=OPT[O].dur;let op=1,blur=0,fade=0;
   if(T<1&&O==='C')fade=1-T;if(T>dur-1.2)fade=Math.min(1,(T-(dur-1.2))/1.2);
   cam.updateProjectionMatrix();return {op,blur,fade};}
 function overlay(o){const w=lidC.width=Math.round(innerWidth*Math.min(2,devicePixelRatio)),h=lidC.height=Math.round(innerHeight*Math.min(2,devicePixelRatio));lg.clearRect(0,0,w,h);
-  if(free)return;const lid=(1-o.op)*h*.5+2;lg.fillStyle='#000';
+  if(free){r.domElement.style.filter='';return;}const lid=(1-o.op)*h*.5+2;lg.fillStyle='#000';
   if(o.op<1){lg.beginPath();lg.moveTo(-10,-10);lg.lineTo(w+10,-10);lg.lineTo(w+10,lid);lg.quadraticCurveTo(w/2,lid+h*.18*o.op,-10,lid);lg.closePath();lg.fill();
     lg.beginPath();lg.moveTo(-10,h+10);lg.lineTo(w+10,h+10);lg.lineTo(w+10,h-lid);lg.quadraticCurveTo(w/2,h-lid-h*.18*o.op,-10,h-lid);lg.closePath();lg.fill();}
   if(o.fade>0){lg.fillStyle='rgba(0,0,0,'+o.fade.toFixed(3)+')';lg.fillRect(0,0,w,h);}
@@ -169,5 +184,9 @@ function start(buf){const L=new GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder)
 window.__at=(k,tt)=>{pick(k);t=tt;window.__freeze=true;};
 window.__free=(p,tg)=>{free=true;ctl.enabled=true;cam.fov=55;cam.updateProjectionMatrix();cam.position.set(...p);ctl.target.set(...tg);ctl.update();};
 window.__handMin=()=>{const g=P.gus;g.n.updateMatrixWorld(true);let m=9,v=new THREE.Vector3();g.n.traverse(o=>{if(o.isSkinnedMesh&&(o.name==='Hands'||(o.parent&&o.parent.name==='Hands'))){const n=o.geometry.attributes.position.count;for(let i=0;i<n;i++){o.getVertexPosition(i,v);o.localToWorld(v);if(v.x<.3&&v.y<m)m=v.y;}}});return +m.toFixed(3);};
+window.__mark=()=>{const g=P.gus;g.n.traverse(o=>{if(!o.isMesh||!(o.name==='Head'||(o.parent&&o.parent.name==='Head')))return;const mn=(o.material.name||'').split('.')[0];if(mn!=='skin')return;
+  const ge=o.geometry,p=ge.attributes.position,c=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const x=Math.abs(p.getX(i)),y=p.getY(i),on=x>.10&&x<.46&&y>1.12&&y<1.40;c[i*3]=on?1:0;c[i*3+2]=on?1:0;}
+  ge.setAttribute('color',new THREE.BufferAttribute(c,3));o.material=new THREE.MeshBasicMaterial({vertexColors:true});});return 1;};
+window.__count=()=>{r.render(scene,cam);const gl=r.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,b=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,b);let n=0;for(let i=0;i<b.length;i+=4)if(b[i]>150&&b[i+2]>150&&b[i+1]<80)n++;return n;};
 window.__headQ=()=>{const b=P.gus.n.getObjectByName('head');return b.quaternion.toArray().map(v=>+v.toFixed(3));};
 window.__bone=(who,n)=>{const b=P[who].n.getObjectByName(n);P[who].n.updateMatrixWorld(true);return b.getWorldPosition(new THREE.Vector3()).toArray().map(v=>+v.toFixed(3));};
