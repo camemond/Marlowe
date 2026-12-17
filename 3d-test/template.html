@@ -20,7 +20,8 @@
   body.ui #title,body.ui #chat{display:none}
   body.ui #hud{right:auto;left:8px;top:30px;align-items:flex-start}
   body.ui .row{justify-content:flex-start}
-  body.ui #hover{top:8px;left:250px}
+  body.ui #hover{top:6px;left:8px}   /* p44: the only hover label, where the game's old one was */
+  #hover .ye{color:#ff0}#hover .cy{color:#0ff}#hover .or{color:#ff9040}
   /* right-click menu, the same look as the 2D game's (and OSRS): Choose Option, actions in white, names in yellow (people) or cyan (things) */
   #menu{position:fixed;display:none;background:#5d5447;border:2px solid #000;min-width:160px;z-index:5;font:14px Georgia,serif}
   #menu .hd{background:#000;color:#5d5447;padding:2px 6px}
@@ -1570,7 +1571,21 @@ function openMenu(...a){if(CH.on||CN.on||LK.on)return;return openMenu0(...a);} f
 menuEl.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')closeMenu();});   /* OSRS: the menu closes when the mouse leaves it */
 addEventListener('keydown',e=>{if(e.key==='Escape'&&menuEl.style.display==='block'){closeMenu();e.stopImmediatePropagation();}});   /* Esc closes the menu first (not Leave) */
 function examineAt(cx,cy){if(!model)return;const {obj}=pickAt(cx,cy,true);if(obj)chat(obj.ex||obj.name,'ex');}
-function hoverAt(cx,cy){const {obj}=pickAt(cx,cy);document.getElementById('hover').textContent=obj?(obj.npc?'Talk-to ':obj.act==='obj'?objVerb(obj):obj.act?skVerb(obj):obj.building&&obj.building.bank?'Bank ':'Examine ')+obj.name:'Walk here';}
+/* p44 (Cam, 17 Dec 2026): the hover label always says what a left click there would do ("Attack Rat", "Trade Manny");
+   nothing, scenery, or a thing whose left click only examines: "Walk here". It follows the mouse and refreshes 6 times
+   a second, so it stays right while things move under a still mouse. */
+const HOV={x:-1,y:-1,in:false,k:''};
+function hoverVerb(obj){if(!obj)return null;let v=null;
+  if(obj.npc)v=OBJ.verbs['n,'+obj.t+','+obj.x1+','+obj.y1]||OBJ.verbs['n,'+obj.t]||'Talk-to ';
+  else if(obj.act==='obj')v=objVerb(obj);else if(obj.act)v=skVerb(obj);
+  else if(obj.building)v=OBJ.verbs['b,'+obj.building.name]||null;
+  return v==='Examine '||v==='Walk here '?null:v;}
+function hoverAt(cx,cy){HOV.x=cx;HOV.y=cy;HOV.in=true;const el=document.getElementById('hover');
+  const off=!model||CN.on||LK.on||CH.on||FT.dead;let obj=null,v=null;if(!off){obj=pickAt(cx,cy).obj;v=hoverVerb(obj);}
+  const cls=obj&&(obj.npc||obj.act==='foe')?'ye':obj&&obj.act==='take'?'or':'cy',k=off?'':v?v+'|'+obj.name+'|'+cls:'w';if(k===HOV.k)return;HOV.k=k;
+  el.textContent='';if(off)return;if(!v){el.textContent='Walk here';return;}
+  const sp=document.createElement('span');sp.className=cls;sp.textContent=obj.name;el.append(v,sp);}
+setInterval(()=>{if(HOV.in&&!ptr.size)hoverAt(HOV.x,HOV.y);},160);
 
 /* ------------------------------------------------------------------ fishing and Larceny (12 Dec 2026)
    The game owns the rules (levels, XP, chances, bait, catches, pins, the lock screen). The 3D page walks; when it
@@ -1704,7 +1719,7 @@ function skFrame(dt,now){
 /* ------------------------------------------------------------------ everything else through the game (p16, 15 Dec 2026)
    Job stations, salvage, cooking, church pews, story props, buildings with a visit or a shop: the page sends the game a
    key, the game runs its own 2D click or menu option, walks its player and the page walks with it (drive). */
-const OBJ={keys:{},kj:'',rid:0,pend:null,drv:null,dgoal:'',scn:'world'};
+const OBJ={keys:{},kj:'',verbs:{},rid:0,pend:null,drv:null,dgoal:'',scn:'world'};
 const objKey=q=>'p,'+q.t+','+q.x1+','+q.y1;
 const objOn=q=>!!(SK.st&&(q.t+','+q.x1+','+q.y1) in OBJ.keys);
 const objVerb=q=>(OBJ.keys[q.t+','+q.x1+','+q.y1]||'Examine ');
@@ -1721,6 +1736,7 @@ addEventListener('message',e=>{const d=e.data&&e.data.marlowe3dOpts;if(!d||!OBJ.
   OBJ.pend.got.set(d.key,Array.isArray(d.opts)?d.opts:[]);if(OBJ.pend.got.size>=OBJ.pend.n)objDone(d.rid);});
 function objState(st){
   if(st.objk){const j=JSON.stringify(st.objk);if(j!==OBJ.kj){OBJ.kj=j;OBJ.keys=st.objk;}}
+  if(st.verbs)OBJ.verbs=st.verbs;   /* p44: left-click verbs of people and buildings for the hover label */
   if(st.drive&&!FT.dead){const [x,y,f]=st.drive,g=x+','+y+','+f,userWalk=player.path.length&&player.path!==OBJ.drv;
     if(!userWalk&&g!==OBJ.dgoal){OBJ.dgoal=g;if(player.x!==x||player.y!==y||(player.fl||0)!==f){if(walkTo(x,y,f)&&player.path.length){OBJ.drv=player.path;marker.visible=false;}else tp(x,y,f);}}}
   else{OBJ.dgoal='';OBJ.drv=null;}
