@@ -1873,7 +1873,7 @@ function heldProj(sl){const id=sl?EQ.ammo:EQ.weapon,b=id&&HELD[id];if(!b||!(sl||
   m.traverse(o=>{o.visible=true;if(o.isMesh)o.castShadow=true;});m.userData.spin=1;return m;}
 
 /* ------------------------------------------------------------------ camera controls */
-const cam={yaw:Math.PI*.75,pitch:.72,dist:13,ty:new THREE.Vector3()};const hold={};
+const cam={yaw:Math.PI*.75,pitch:.72,dist:13,ty:new THREE.Vector3()};const VIEWP={t:0,yaw:9,x:0,y:0,v:new THREE.Vector3()};const hold={};
 function bindHold(id,k){const b=document.getElementById(id);const on=e=>{e.preventDefault();hold[k]=1;},off=()=>{hold[k]=0;};
   b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off);}
 for(const k of ['rl','rr','tu','td','zi','zo'])if(document.getElementById(k))bindHold(k,k);   /* the on-screen camera buttons were removed (Cam); drag, keys, pinch and wheel still work */
@@ -1969,6 +1969,9 @@ function frame(){
   fireLight.intensity=2+Math.sin(now*.02)*.5;
   if(model&&FIRE.length){let bf=null,bd=1e9;for(const f of FIRE){const d=(f.x-model.position.x)**2+(f.z-model.position.z)**2;if(d<bd){bd=d;bf=f;}}fireLight.position.set(bf.x,bf.y+.6,bf.z);}
   if(CH.on)chFrame(dt,now);else styFrame(dt);renderer.render(scene,camera);
+  /* p33: the game's minimap and compass follow this view (camera heading, exact position in tiles) */
+  if(model&&!CH.on&&now-VIEWP.t>50){const f=camera.getWorldDirection(VIEWP.v),yaw=Math.atan2(-f.x,-f.z),x=model.position.x/S,y=model.position.z/S;
+    if(Math.abs(yaw-VIEWP.yaw)>.002||Math.abs(x-VIEWP.x)>.01||Math.abs(y-VIEWP.y)>.01){VIEWP.t=now;VIEWP.yaw=yaw;VIEWP.x=x;VIEWP.y=y;skPost({marlowe3dView:{yaw,x,y}});}}
   fpsN++;fpsT+=dt;if(fpsT>1){fpsEl.textContent='· '+Math.round(fpsN/fpsT)+' fps';fpsN=0;fpsT=0;}
   requestAnimationFrame(frame);
 }
