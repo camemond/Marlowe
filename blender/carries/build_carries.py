@@ -21,6 +21,10 @@ def fish(hi):
         b.plate([(-.06, h + .040), (-.01, h + .062), (.04, h + .036)], .003, 'fish_dk')                      # back fin
         b.plate([(-.07, h - .040), (-.045, h - .058), (-.03, h - .038)], .003, 'fish_dk')
         for sy in (-1, 1): b.box((-.118, sy * .0165, h + .006), (.007, .003, .007), 'fish_dk')              # eyes
+    else:                                                                                                   # 17 Dec 2026, Cam: "paint eyes on it 2d": a flat dark patch each side
+        for sy in (-1, 1):
+            q = [b.bm.verts.new((x, sy * y, h + z)) for x, y, z in ((-.126, .0105, .001), (-.112, .0150, .001), (-.112, .0150, .015), (-.126, .0105, .015))]
+            b.face(q if sy < 0 else q[::-1], 'fish_dk')
     return b.done('Carry_fish')
 def bottle(hi):
     b = B(); n = 10 if hi else 6

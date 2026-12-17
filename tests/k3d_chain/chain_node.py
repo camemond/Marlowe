@@ -78,6 +78,9 @@ for(const [nm,L,want] of [['Sal',%s,['Top_denim','Bottom_cargo','Beard_goatee','
 {const T={shovel:41,hammer:57,pliers:84,crowbar:46,hacksaw:68,knife:28,pan:34},bad=[];
   for(const [k,n] of Object.entries(T)){const o=M.getObjectByName('Held_'+k);let c=0;if(o)o.traverse(q=>{if(q.isMesh)c+=(q.geometry.index?q.geometry.index.count:q.geometry.attributes.position.count)/3;});if(c!==n)bad.push(k+':'+c);}
   check('hand tools: Held_shovel, hammer, pliers, crowbar, hacksaw, knife, pan with their sizes',!bad.length,bad);}
+{const T={job_fish:52,job_bottle:44,job_can:44,job_scrap:152,job_radio:176,job_lamp:148,job_toaster:60,job_clothes:48,job_body:76,job_urn:88},bad=[];
+  for(const [k,n] of Object.entries(T)){const o=M.getObjectByName('Held_'+k);let c=0;if(o)o.traverse(q=>{if(q.isMesh)c+=(q.geometry.index?q.geometry.index.count:q.geometry.attributes.position.count)/3;});if(c!==n)bad.push(k+':'+c);}
+  check('job items: Held_job_fish ... urn with their sizes',!bad.length,bad);}
 /* 16 Dec 2026: slides (200 tris, with their own bare foot) */
 {applyLook(M,{skin:'#c99a76',hair:'crop',top:'tee',legs:'shorts',shoes:'slides',shoeC:'#1e1e22'},{});
   check('player in slides: slides (200 tris) alone, sneakers and other shoes hidden',shown('Boots_').every(n=>n.startsWith('Boots_slide'))&&shown('Boots_slide').length>0&&tris('Boots_slide')===200&&!sneak(),[shown('Boots_'),tris('Boots_slide'),sneak()]);}

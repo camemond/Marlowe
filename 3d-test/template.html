@@ -1545,7 +1545,7 @@ function digFrame(){if(WORKK.has(SK.kind)&&model&&!player.moving&&!player.path.l
   SHOV.g.visible=on&&!!SHOV.L;if(!SHOV.g.visible)return;const A=SHOV.L.getWorldPosition(new THREE.Vector3()),B=SHOV.R.getWorldPosition(new THREE.Vector3()),d=B.clone().sub(A).normalize(),U=new THREE.Vector3(0,1,0);
   const top=A.clone().addScaledVector(d,-.08),end=A.clone().addScaledVector(d,1.15),q=new THREE.Quaternion().setFromUnitVectors(U,d);
   SHOV.s.position.copy(top).add(end).multiplyScalar(.5);SHOV.s.quaternion.copy(q);SHOV.s.scale.set(1,top.distanceTo(end),1);SHOV.b.position.copy(end).addScaledVector(d,.1);SHOV.b.quaternion.copy(q);SHOV.h.position.copy(top);SHOV.h.quaternion.copy(q);}
-function skAnim(act){const key=act?act.type+':'+JSON.stringify(act.at)+(act.rod?'r':'')+(act.tool||''):'';if(key===SK.akey)return;SK.akey=key;SK.act=act;SK.tool=act&&act.tool||null;
+function skAnim(act){const key=act?act.type+':'+JSON.stringify(act.at)+(act.rod?'r':'')+(act.tool||'')+(act.item||''):'';if(key===SK.akey)return;SK.akey=key;SK.act=act;SK.tool=act&&act.tool||null;SK.item=act&&act.item||null;
   const kind=!act?null:act.type==='weld'?'weld':act.type==='fish'?(act.rod?'fish':'fishline'):act.type==='lpick'||act.type==='lock'||act.type==='lsearch'&&act.box?'pick':WORKK.has(act.type)?act.type:null;
   if(kind){const a=act.at||[];if(a.length>=2){const fx=(a[0]+(a.length>2?a[2]:a[0])+1)/2,fy=(a[1]+(a.length>2?a[3]:a[1])+1)/2;player.face=Math.atan2(fx-(player.x+.5),fy-(player.y+.5));}
     /* welding (15 Dec 2026): the weld was keyed with the bench top 30 cm in front of him, so he steps up to it from his tile */
@@ -1737,6 +1737,9 @@ const HELD_MELEE=new Set(['bat','pipe','rebar']),HELD_P=[new THREE.Vector3(),new
 const HELD_HAND=new Set(['bat','pipe','rebar','bottle','brick','rspike','tknife']),HELD_THROWN=new Set(['bottle','brick','rspike','tknife']);
 const HELD_SET=['bat','pipe','rebar','bottle','brick','rspike','tknife','slingshot','rocket','washers','nuts','bearings','torch','hood','spool','shovel','hammer','pliers','crowbar','hacksaw','knife','pan'];
 /* hand tools (16 Dec 2026): shown with the work motions. The game's action names the tool (act.tool -> SK.tool); cooking always has the pan (left hand), digging the shovel (laid along both hands) */
+/* job items (17 Dec 2026, Cam's picks): the thing a job step takes or works on (act.item -> SK.item), placed by the hands: under the left hand while he works, hammers or sews (the hand that steadies the piece), between the hands once PickUp has it, lying ahead of the hands on the retort tray (the body) */
+const JOB_K=['fish','bottle','can','scrap','radio','lamp','toaster','clothes','body','urn'],JOB_ACT=new Set(['work','hammer','sew','pickup','retort']),JOB_V=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Matrix4()];
+const JOB_DROP={bottle:.14,radio:.165,lamp:.045};
 const HELD_WORK=new Set(['work','rummage','cook','dig','hammer']),HELD_SV=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Matrix4()];
 let HELD_WS=1;
 function heldSetup(){const all=[];model.traverse(o=>{if(o.name.startsWith('Held_')&&!(o.parent&&o.parent.name.startsWith('Held_')))all.push(o);});
@@ -1750,6 +1753,7 @@ function heldSetup(){const all=[];model.traverse(o=>{if(o.name.startsWith('Held_
   model.updateMatrixWorld(true);HELD_WS=HELD.float&&HELD.float.parent?HELD.float.parent.getWorldScale(HELD_V).x:1;
   for(const k of ['band_slingshot','band_rocket','pouch_slingshot','pouch_rocket','float','shovel']){const o=HELD[k];if(!o)continue;scene.add(o);o.position.set(0,0,0);o.quaternion.identity();o.scale.setScalar(HELD_WS);
     if(k!=='float')o.matrixAutoUpdate=false;}
+  for(const k of JOB_K){const o=HELD['job_'+k];if(!o)continue;scene.add(o);o.position.set(0,0,0);o.quaternion.identity();o.scale.setScalar(HELD_WS);o.updateMatrix();o.updateMatrixWorld(true);o.userData.h=new THREE.Box3().setFromObject(o).getSize(HELD_V).y;o.matrixAutoUpdate=false;o.visible=false;}
   for(const k of ['slingshot','rocket'])if(HELD['band_'+k]){const b=HELD['band_'+k].clone();scene.add(b);HELD['band2_'+k]=b;}
   HOOD.o=model.getObjectByName('Hood_shell');if(HOOD.o)HOOD.q0=HOOD.o.quaternion.clone();}
 /* the welding hood flips down on the nod (15 Dec 2026, Cam): Hood_shell (blender/handgear/hood_hinge.py) hangs from the
@@ -1775,6 +1779,16 @@ function heldFrame(){if(!model||!HELD_BONE.length)return;
   for(const k of HELD_SET)if(HELD[k])HELD[k].visible=!!vis[k];
   if(HOOD.o&&HOOD.q0)HOOD.o.quaternion.copy(HOOD.q0).multiply(HOOD.q.setFromAxisAngle(HOOD.x,hoodAngle(clip0,f0)*Math.PI/180));
   model.updateMatrixWorld(true);
+  {const jk=!mv&&doing&&JOB_ACT.has(doing.k)&&SK.item&&HELD['job_'+SK.item]?doing.k:null;for(const n of JOB_K){const o=HELD['job_'+n];if(o)o.visible=false;}
+    const L=jk&&model.getObjectByName('handL'),R=jk&&model.getObjectByName('handR');
+    if(L&&R&&(jk!=='pickup'||clip==='PickUp'&&t>=14/24)){const o=HELD['job_'+SK.item],h=o.userData.h||.1,[A,B,x,z,u,M]=JOB_V;
+      if(HELD.pan&&HELD.pan.userData.m0)A.setFromMatrixPosition(HELD.pan.userData.m0).applyMatrix4(L.matrixWorld);else L.getWorldPosition(A);
+      if(HELD.hammer&&HELD.hammer.userData.m0)B.setFromMatrixPosition(HELD.hammer.userData.m0).applyMatrix4(R.matrixWorld);else R.getWorldPosition(B);
+      model.getWorldDirection(z);z.y=0;z.normalize();u.set(0,1,0);x.crossVectors(u,z);   /* x = his left */
+      if(jk==='pickup'){A.add(B).multiplyScalar(.5);A.y-=h/2;M.makeBasis(x,u,z);}
+      else if(jk==='retort'){A.add(B).multiplyScalar(.5).addScaledVector(z,1.0);A.y-=.16;M.makeBasis(z,u,B.crossVectors(z,u));}
+      else{A.addScaledVector(x,-.08).addScaledVector(z,.03);A.y-=Math.min(h+.015,JOB_DROP[SK.item]||9);M.makeBasis(x,u,z);}   /* its top just under the hand; tall things stand beside it (JOB_DROP = how far its foot is below the hand) */
+      o.matrix.copy(M).scale(x.set(HELD_WS,HELD_WS,HELD_WS)).setPosition(A);o.matrixWorldNeedsUpdate=true;o.visible=true;}}
   if(vis.shovel&&HELD.shovel){const L=model.getObjectByName('handL'),R=model.getObjectByName('handR');if(L&&R){const [A,d,z,x,M]=HELD_SV;/* 17 Dec 2026 (Cam: it stabbed through the right wrist): the shaft runs through the palms, not the wrist joints: each hand's fist centre is where its own tool's grip sits (hammer right, pan left) */
     if(HELD.pan&&HELD.pan.userData.m0)A.setFromMatrixPosition(HELD.pan.userData.m0).applyMatrix4(L.matrixWorld);else L.getWorldPosition(A);
     if(HELD.hammer&&HELD.hammer.userData.m0)d.setFromMatrixPosition(HELD.hammer.userData.m0).applyMatrix4(R.matrixWorld);else R.getWorldPosition(d);d.sub(A).normalize();
