@@ -14,13 +14,23 @@ code = cut('/* -----------------------------------------------------------------
 code += cut('/* game item id -> the meshes', 'new GLTFLoader().parse(b64buf(GLB_B64)')
 code += cut('const ARMSET=', 'function enemiesFrame')
 code += cut('/* ------------------------------------------------------------------ held items', '/* ------------------------------------------------------------------ camera controls')
-m = open(os.path.join(here, 'main.js')).read().replace('/*__GAME_CODE__*/', code)
+FORMS = '--forms' in sys.argv
+m = open(os.path.join(here, 'forms_main.js' if FORMS else 'main.js')).read().replace('/*__GAME_CODE__*/', code)
 TDIR = os.environ.get('TURTLE_DIR', '/tmp/turtle_glb')
 import glob
-looks = 'window.TURTLES=' + json.dumps({os.path.basename(p)[8:-4]: base64.b64encode(open(p, 'rb').read()).decode() for p in sorted(glob.glob(os.path.join(TDIR, 'snapper_*.glb')))}) + ';window.TURTLE_TRIS=' + open(os.path.join(TDIR, 'tris.json')).read() + ';'
+if FORMS:
+    src = open(os.path.join(repo, 'index.html'), encoding='utf-8').read(); i = src.index('const PETF='); PETF = json.loads(src[i + 11:src.index(';\n', i)])
+    keys = ['snapper', 'capshell', 'puddler', 'hoodlum', 'glassback', 'treadle', 'lanternback', 'flapjack', 'gilly', 'hardhat']
+    files = {'snapper_mid': os.path.join(repo, '3d-test', 'pet', 'canal_snapper.glb'), 'snapper_low': os.path.join(repo, 'models', 'preview', 'turtle', 'snapper_B_low.glb')}
+    tri = json.load(open(os.path.join(TDIR, 'forms_tris.json'))); tri.update({'snapper_mid': 628, 'snapper_low': json.load(open(os.path.join(repo, 'models', 'preview', 'turtle', 'tris.json')))['B_low']})
+    for k in keys[1:]:
+        for lv in ('mid', 'low'): files[k + '_' + lv] = os.path.join(TDIR, 'form_%s_%s.glb' % (k, lv))
+    looks = 'window.TURTLES=' + json.dumps({k: base64.b64encode(open(p, 'rb').read()).decode() for k, p in files.items()}) + ';window.TURTLE_TRIS=' + json.dumps(tri) + ';window.FORM_NAMES=' + json.dumps({k: PETF[i][0] for i, k in enumerate(keys)}) + ';window.FORM_TEXT=' + json.dumps({k: PETF[i][1] for i, k in enumerate(keys)}) + ';'
+else:
+    looks = 'window.TURTLES=' + json.dumps({os.path.basename(p)[8:-4]: base64.b64encode(open(p, 'rb').read()).decode() for p in sorted(glob.glob(os.path.join(TDIR, 'snapper_*.glb')))}) + ';window.TURTLE_TRIS=' + open(os.path.join(TDIR, 'tris.json')).read() + ';'
 open(os.path.join(TD, 'turtle_main.js'), 'w').write(m)
 subprocess.check_call([shutil.which('npx') or 'npx', 'esbuild', 'turtle_main.js', '--bundle', '--minify', '--format=iife', '--outfile=turtle_bundle.js'], cwd=TD)
-h = open(os.path.join(here, 'head.html')).read(); b = open(os.path.join(TD, 'turtle_bundle.js')).read()
+h = open(os.path.join(here, 'forms_head.html' if FORMS else 'head.html')).read(); b = open(os.path.join(TD, 'turtle_bundle.js')).read()
 glb = open(os.path.join(repo, '3d-test', 'packed', 'player.glb'), 'rb').read()
 emb = ''
 os.makedirs(out, exist_ok=True)
