@@ -2,7 +2,7 @@
 
 Marlowe is Cam's crime-sim RPG inspired by Old School RuneScape. The whole game is one file, `index.html`. The rules still run on the old 2D code, but players only ever see the 3D view (three.js), which is embedded in the same file.
 
-These notes were cleaned up on 17 Dec 2026. The full day-by-day log they replace (every script option, measurement and quote, 333 KB) is in git: `git show 689e232:CLAUDE.md`. Look there for the details of a past build before redoing it. `3D_HANDOFF.md` is an 11 Dec snapshot and out of date; the only part still worth reading is Part 8 onward (the full text of the design docs).
+These notes were cleaned up on 17 Dec 2026. The full day-by-day log they replace (every script option, measurement and quote, 333 KB) is in git: `git show 689e232:CLAUDE.md`. Look there for the details of a past build before redoing it. The old `3D_HANDOFF.md` (an 11 Dec snapshot with a dated copy of the design docs) was deleted; it is in git as `git show 818c29e:3D_HANDOFF.md`. Don't read either old file unless a detail is missing here.
 
 ## Cam's standing rules
 - **Start every reply with "Cam".**
