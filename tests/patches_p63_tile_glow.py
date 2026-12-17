@@ -1,7 +1,7 @@
 """p63 (17 Dec 2026, Cam: "add destination tile highlighting when walking to a tile, and also highlight the hovered tile.
 add a soft subtle glow around buildings and objects and npcs when you click on them").
 Cam picked (17 Dec): tile look A, a thin outline (yellow where you walk to, faint white under the mouse, ground only), and glow 2:
-a soft halo on the ground round the thing plus a light fading up its sides, the side light 50% more subtle than the preview; then "make the glow thinner, and increase opacity by 25%" (halo 0.35 m, not 0.6); then "glow 50% thinner, increase opacity by another 25%" (0.175 m); then "width 75% thinner ... i meant to make it more see through" (0.044 m; halo .28 and side .045, i.e. the first picks made 25% more see-through twice).
+a soft halo on the ground round the thing plus a light fading up its sides, the side light 50% more subtle than the preview; then "make the glow thinner, and increase opacity by 25%" (halo 0.35 m, not 0.6); then "glow 50% thinner, increase opacity by another 25%" (0.175 m); then "width 75% thinner ... i meant to make it more see through" (0.044 m; halo .28 and side .045, i.e. the first picks made 25% more see-through twice); then "feather it a bunch" (a soft fade both ways from the edge, sigma 0.1 m).
 Props and buildings are merged meshes, so the glow follows each thing's pick footprint (a building's whole plot + 0.6 m), not its outline.
 Designed by Claude, no reference."""
 P = '3d-test/template.html'; h = open(P, encoding='utf-8').read()
@@ -26,11 +26,11 @@ function hlHover(pk){const g=pk&&!pk.obj&&pk.ground;if(!g){hovTile.visible=false
 /* the glow: a soft rounded halo on the ground round the footprint (a distance field, so the falloff is the same size on a
    bin and a building), and for a faint light fading up the sides. Additive, no depth write, about 1.4 s. */
 const hlVS=`varying vec2 vP;varying float vY;void main(){vP=position.xz;vY=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
-function hlHalo(w,d){const pad=.044,r=Math.min(.45,Math.min(w,d)*.45);
+function hlHalo(w,d){const pad=.36,r=Math.min(.45,Math.min(w,d)*.45);
   const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uH:{value:new THREE.Vector2(w/2,d/2)},uR:{value:r},uPad:{value:pad},uA:{value:0},uC:{value:new THREE.Color('#ffd98a')}},
     vertexShader:hlVS,fragmentShader:`uniform vec2 uH;uniform float uR,uPad,uA;uniform vec3 uC;varying vec2 vP;
 void main(){vec2 q=abs(vP)-uH+uR;float d=length(max(q,0.))+min(max(q.x,q.y),0.)-uR;
-float a=d<0.?mix(.056,.28,smoothstep(-.06,0.,d)):.28*pow(1.-clamp(d/uPad,0.,1.),2.);gl_FragColor=vec4(uC*a*uA,1.);}`});
+float a=.28*exp(-d*d/.02);gl_FragColor=vec4(uC*a*uA,1.);}`});
   const o=new THREE.Mesh(new THREE.PlaneGeometry(w+2*pad,d+2*pad).rotateX(-Math.PI/2),m);o.renderOrder=7;return o;}
 function hlSide(w,d,hh){const g=new THREE.CylinderGeometry(Math.SQRT1_2,Math.SQRT1_2,1,4,1,true).rotateY(Math.PI/4).translate(0,.5,0);
   const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{uA:{value:0},uC:{value:new THREE.Color('#ffd98a')}},
