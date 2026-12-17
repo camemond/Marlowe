@@ -1,7 +1,8 @@
 """The Marlowe PD cruiser for the 3D game (17 Dec 2026, Cam: the police cruiser after the pigeons; designed by Claude from the
 2D cruiser, no reference, no real department's markings). A black-and-white patrol sedan: black body, white doors, hood top,
 trunk top and roof, dark glass, a red and blue light bar, pale headlights, red tail lights, a gold door shield.
-Sized like the game's other cars (they are small: the parked sedans are 2.1 m long): 2.4 m long, 1.15 m wide, 1.2 m tall.
+Real size beside the 1.8 m player (17 Dec, Cam: "it's way smaller than that player"): 4.6 m long, 1.8 m wide, 1.45 m to the top of the light bar
+(the first build matched the game's own small cars, 2.4 m; the body is modelled at that size and stretched by SC, the wheels are added after at their real size).
 Faces +X, +Z up, stands on z 0, origin under its middle. Rigid; flat materials `cop_*` (the page flashes cop_red / cop_blue).
 Three sizes (hi, mid, lo).   Usage: python3 -I build_cruiser.py <out dir>  -> cruiser_<hi|mid|lo>.glb, Marlowe cruiser preview.blend"""
 import os, sys, math
@@ -10,7 +11,8 @@ exec(_t[_t.index('import bpy'):_t.index('def shovel(hi):')].replace("bpy.data.ma
 COL.update({'black': '#1c1d22', 'white': '#e8e6e0', 'glass': '#2e3a44', 'red': '#c8282a', 'blue': '#2a50c8', 'bar': '#2a2b31', 'tire': '#151515', 'hub': '#9a978e',
             'lamp': '#fff4c8', 'tail': '#8a2a22', 'gold': '#c9a23a', 'bumper': '#3a3d42', 'under': '#0e0e10'})
 Y = Vector((0, 1, 0)); X = Vector((1, 0, 0))
-HW, CW = .575, .49          # half widths: body, cabin
+HW, CW = .575, .49          # half widths: body, cabin (before SC)
+SC = (1.92, 1.57, 1.22); WR = .33       # stretch of the body along the car, across it and up; wheel radius
 def cruiser(lev):
     b = B(); hi = lev == 'hi'; lo = lev == 'lo'
     # lower body (side profile, extruded across the car)
@@ -39,12 +41,6 @@ def cruiser(lev):
         b.box((1.203, sy * .40, .47), (.012, .22, .08), 'lamp'); b.box((-1.203, sy * .42, .50), (.012, .20, .07), 'tail')
     b.box((1.215, 0, .30), (.05, HW * 2 + .02, .09), 'bumper'); b.box((-1.215, 0, .30), (.05, HW * 2 + .02, .09), 'bumper')
     if not lo: b.box((1.205, 0, .44), (.012, .36, .10), 'bar')                                             # grille
-    # wheels
-    n = {'hi': 12, 'mid': 8, 'lo': 6}[lev]
-    for sx in (-.74, .74):
-        for sy in (-1, 1):
-            b.tube([(sx, sy * (HW - .15), .2), (sx, sy * (HW + .012), .2)], .2, n, 'tire', flat=X)
-            if not lo: b.tube([(sx, sy * (HW + .012), .2), (sx, sy * (HW + .022), .2)], .105, n if hi else 6, 'hub', caps=(0, 1), flat=X)
     if lev != 'lo':
         for sy in (-1, 1): b.box((.02, sy * (HW + .008), .47), (.11, .008, .13), 'gold')                   # door shield
     if hi:
@@ -54,6 +50,13 @@ def cruiser(lev):
         b.tube([(1.30, -.22, .50), (1.30, .22, .50)], .014, 4, 'bumper'); b.tube([(1.30, -.22, .36), (1.30, .22, .36)], .014, 4, 'bumper')
         b.tube([(.42, HW - .02, .70), (.44, HW + .04, .76)], [.012, .03], 6, 'lamp', flat=X)               # driver's spotlight
         b.tube([(-.70, .25, .66), (-.78, .25, 1.15)], .004, 3, 'bar')                                      # aerial
+    for v in b.bm.verts: v.co = Vector((v.co.x * SC[0], v.co.y * SC[1], v.co.z * SC[2]))
+    # wheels, real size (added after the stretch so they stay round)
+    n = {'hi': 12, 'mid': 8, 'lo': 6}[lev]; yo = HW * SC[1]
+    for sx in (-.74 * SC[0], .74 * SC[0]):
+        for sy in (-1, 1):
+            b.tube([(sx, sy * (yo - .24), WR), (sx, sy * (yo + .012), WR)], WR, n, 'tire', flat=X)
+            if not lo: b.tube([(sx, sy * (yo + .012), WR), (sx, sy * (yo + .026), WR)], WR * .55, n if hi else 6, 'hub', caps=(0, 1), flat=X)
     return b.done('Cruiser')
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 for lev in ('hi', 'mid', 'lo'):
