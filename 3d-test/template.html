@@ -1675,7 +1675,7 @@ function ptFrame(now){if(!PT.on||PT.busy||now-PT.t<33)return;const dt=Math.min(.
   const w=PT.on.w,P=ptModel(w);if(!P||!P.head)return;
   for(const k in PT.m)PT.m[k].n.visible=PT.m[k]===P;
   if(PT.on.m>.05)PT.talkT=now;PT.env+=((now-PT.talkT<350?1:0)-PT.env)*Math.min(1,dt*4);
-  P.mx.update(0);   /* Relaxed, first frame; then option B's nod, turn and tilt on the head bone */
+  if(!P.hq){P.mx.update(0);P.hq=P.head.quaternion.clone();}P.head.quaternion.copy(P.hq);   /* Relaxed, first frame, kept (p62: the mixer does not write it again); then option B's nod, turn and tilt on the head bone */
   const D=THREE.MathUtils.degToRad;PT.e.set(D(3.2)*PT.env*Math.sin(now/260)**2,D(2)*Math.sin(now/1300),D(2.5)*Math.sin(now/900));P.head.quaternion.multiply(PT.q.setFromEuler(PT.e));
   for(const o of P.ms){const d=o.morphTargetDictionary;if(d.Talk!==undefined)o.morphTargetInfluences[d.Talk]=PT.on.m;if(d.Blink!==undefined)o.morphTargetInfluences[d.Blink]=PT.on.b;}
   P.n.updateMatrixWorld(true);P.head.getWorldPosition(PT.v);PT.v.y+=.05;

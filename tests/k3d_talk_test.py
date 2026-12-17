@@ -51,6 +51,12 @@ with sync_playwright() as pw:
     fr.evaluate("__k3dtalk.t=0"); wait(.4)
     P = "(()=>{const P=__k3dtalk.m.ray;let t=0,b=0;for(const o of P.ms){const d=o.morphTargetDictionary;if(d.Talk!==undefined)t=Math.max(t,o.morphTargetInfluences[d.Talk]);if(d.Blink!==undefined)b=Math.max(b,o.morphTargetInfluences[d.Blink]);}return [t,b]})()"
     check('Talk and Blink keys are set on the portrait', fr.evaluate(P) == [1, 1], fr.evaluate(P))
+    # p62: the head stays within a few degrees of its rest pose however long he talks (it used to pile up and spin round)
+    fr.evaluate("__k3dtalk.on={w:'ray',m:.6,b:0}"); mx = 0
+    for _ in range(40):
+        wait(.5); mx = max(mx, fr.evaluate("(()=>{const P=__k3dtalk.m.ray;return P.hq?P.head.quaternion.angleTo(P.hq)*180/Math.PI:0})()"))
+    check('head stays steady over 20 s of talking (under 6 degrees)', mx < 6, round(mx, 2))
+    fr.evaluate("__k3dtalk.on={w:'ray',m:1,b:1}"); wait(.4)
     open(f'{OUT}/ray_open_shut.png','wb').write(base64.b64decode(g.q("dlgCv.toDataURL()").split(',')[1]))
     g.q("k3dTalk=window.__kt;dlgClose()"); wait(.4)
     check('closing the dialogue stops the portrait', fr.evaluate("__k3dtalk.on===null"))
