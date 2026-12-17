@@ -9,11 +9,20 @@
 - You can use items on things in the world again. Choose Use on an item, then click what you want to use it on. The label shows "Use item → thing" while you choose.
 - Clicking somewhere to walk now closes the conversation you are in.
 
+## Conversations
+- The person you are talking to now appears in 3D in the conversation box. They talk as their words appear, blink, and nod along. This includes your own character.
+
 ## Nerve
 - Getting rid of evidence now carries on by itself until you have none left, instead of one piece at a time.
 
 ## Settings
 - Lighting is now a switch in Settings instead of a button on the screen.
+
+## Map
+- The world map now shows the wider streets of the 3D town, so it matches what you see.
+
+## Around town
+- Some people around town now sit down instead of standing.
 
 ## Loading
 - If Marlowe can't load, you now get a message with a Try again button instead of a blank screen. If loading is slow, you can choose to keep waiting.
