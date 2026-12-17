@@ -1861,7 +1861,7 @@ function walkToObj(o){
   if(p){player.path=p;player.target=o;marker.visible=false;if(!p.length)gameTick();}else chat("You can't reach that.");
 }
 function onTap(...a){if(CN.on||LK.on)return;if(CH.on){if(CH.d&&CH.d.walk)chTap(...a);return;}return onTap0(...a);} function onTap0(cx,cy){if(!model||FT.dead)return;const {obj,ground,gfl}=pickAt(cx,cy);if(obj){skPend=null;walkToObj(obj);return;}
-  if(ground){player.target=null;const tx=Math.floor(ground.x/S),ty=Math.floor(ground.z/S);walkTo(tx,ty,CAL2&&tx===22&&ty===34?1:gfl);}}
+  if(ground){player.target=null;const tx=Math.floor(ground.x/S),ty=Math.floor(ground.z/S);walkTo(tx,ty,CAL2&&tx===22&&ty===34?1:gfl);skPost({marlowe3dWalked:1});}}   /* p39: the game closes an open dialogue */
 /* everything under the cursor, nearest first (the same floor and inside rules as a left click) */
 function picksAt(cx,cy){mouse.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(mouse,camera);const out=[],pt=new THREE.Vector3(),inside=walkinAt(player.x,player.y);
   for(const p of PICK){if(p.building&&inside===p.building)continue;if(p.building&&WI.some(w=>w.b===p.building&&w.grp.faded))continue;if(!pickFloorOK(p))continue;
@@ -1875,7 +1875,7 @@ function openMenu(...a){if(CH.on||CN.on||LK.on)return;return openMenu0(...a);} f
   for(const p of hits){const ok=p.act==='obj'?objKey(p):p.building&&objBld(p.building)?'b,'+p.building.name:null;
     if(ok&&got){const L=got.get(ok)||[];L.forEach(([v,n,c],i)=>opts.push([v,n||p.name,c||'cy',()=>objClick(ok,i,v)]));continue;}
     if(p.act&&SK.st)opts.push(...skOpts(p));else if(p.npc)opts.push(['Talk-to ',p.name,'ye',()=>walkToObj(p)]);else if(p.building)opts.push([p.building.bank?'Bank ':'Enter ',p.name,'cy',()=>walkToObj(p)]);}
-  if(ground)opts.push(['Walk here','','',()=>{player.target=null;const tx=Math.floor(ground.x/S),ty=Math.floor(ground.z/S);walkTo(tx,ty,CAL2&&tx===22&&ty===34?1:gfl);}]);
+  if(ground)opts.push(['Walk here','','',()=>{player.target=null;skPost({marlowe3dWalked:1});const tx=Math.floor(ground.x/S),ty=Math.floor(ground.z/S);walkTo(tx,ty,CAL2&&tx===22&&ty===34?1:gfl);}]);
   for(const p of hits)opts.push(['Examine ',p.name,p.npc||p.act==='foe'?'ye':p.act==='take'?'or':'cy',()=>chat(p.ex||p.name,'ex')]);
   opts.push(['Cancel','','',()=>{}]);
   menuEl.textContent='';const hd=document.createElement('div');hd.className='hd';hd.textContent='Choose Option';menuEl.appendChild(hd);
