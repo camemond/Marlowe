@@ -39,7 +39,7 @@ def turtle(q, F):
         rings = []
         for k in range(n):
             t = 2 * math.pi * k / n; cx, cz = math.cos(t), math.sin(t); o = 1.15 + (cr if k % 2 else -cr * .3)
-            pts = [bm.verts.new((rx * rad * cx, y * th, BC[2] + rz * rad * cz)) for (rad, y) in ((.96, .012), (o, -.002), (o - .01, -.016), (.96, -.024))]
+            pts = [bm.verts.new((rx * rad * cx, ((y + .024) * th - .024 if th > 1 else y * th), BC[2] + rz * rad * cz)) for (rad, y) in ((.96, .012), (o, -.002), (o - .01, -.016), (.96, -.024))]
             rings.append(pts)
         for k in range(n):
             r0, r1 = rings[k], rings[(k + 1) % n]
@@ -104,12 +104,28 @@ FORMS.append(dict(k='capshell', name='Capshell', c=dict(skin='#3f7472', shell='#
   head_x=lambda q: [(lambda bm: crimp_disc(bm, (0, -.02, .438), .036, .012, q['cap']), mat('capshell_cap', '#a85a2c'))]))
 # 2 Puddler: rounder, slate shell, a fin of a tail
 FORMS.append(dict(k='puddler', name='Puddler', body=(.13, .09, .075, .13), c=dict(skin='#4f80aa', shell='#56606e', belly='#c2d2da', rim='#46505c'), fin='#6a9cc8'))
-# 3 Hoodlum: the shell pulled up over the head like a hood (part of the shell, so the head turns inside it)
-def hood(q):
-    def fn(bm):
-        sphere(bm, (0, -.005, .385), (.085, .082, .088), q['s'], q['r'], lambda co: co.y >= -.035 and co.z >= -.05)
-    return [(fn, two_sided(mat('hoodlum_hood', '#36364a')))]
-FORMS.append(dict(k='hoodlum', name='Hoodlum', c=dict(skin='#6f8e60', shell='#36364a', belly='#585868', rim='#2a2a3a'), body_x=hood))
+# 3 Hoodlum (Cam, 17 Dec: "borrow the hood from the scrap npc for hoodlum"): the hood is copied from the game's NPC hoodies
+# (npc_hoods.json, cut by extract_npc_hoods.py from 3d-test/enemies): 'up' = the street punk's Hood_up (A, on the Head, so it
+# turns with it), 'down' = the rail yard scrapper's hood lying on his back (B, on the Body behind the neck).
+HOODS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'npc_hoods.json')))
+def npc_hood(key, q, src, dst, s, inner):
+    H = HOODS[key + ('_low' if q['s'] >= 12 else '_lowest')] if key + '_lowest' in HOODS else HOODS[key + ('' if q['s'] >= 12 else '_low')]
+    def fn_for(mi_keep):
+        def fn(bm):
+            vs = [bm.verts.new((dst[0] + (v[0] - src[0]) * s[0], dst[1] + (v[1] - src[1]) * s[1], dst[2] + (v[2] - src[2]) * s[2])) for v in H['v']]
+            for f in H['f']:
+                if (f[3] if len(H['m']) > 1 else 0) in mi_keep:
+                    try: bm.faces.new([vs[i] for i in f[:3]])
+                    except ValueError: pass
+            for v in [v for v in vs if not v.link_faces]: bm.verts.remove(v)
+        return fn
+    if len(H['m']) > 1 and inner:
+        return [(fn_for({0}), two_sided(mat('hoodlum_hood', '#36364a'))), (fn_for({1}), two_sided(mat('hoodlum_hood_in', '#1e1e28')))]
+    return [(fn_for({0, 1}), two_sided(mat('hoodlum_hood', '#36364a')))]
+HOOD_C = dict(skin='#6f8e60', shell='#36364a', belly='#585868', rim='#2a2a3a')
+FORMS.append(dict(k='hoodlum', name='Hoodlum', c=HOOD_C,
+  head_x=lambda q: npc_hood('up', q, (0, -.01, 1.67), (0, -.026, .392), (.56, .56, .56), True)))
+# (the scrapper's lying hood was tried as option B on 17 Dec: on the shell it read as a ragged lump, so it was left out)
 # 4 Glassback: chunks of tumbled sea glass set in the shell, a glass bead on the belly
 def glass(q):
     random.seed(7); cols = ['#8acfc0', '#b6e4d6', '#6fb8a8']; out = []

@@ -23,9 +23,15 @@ if FORMS:
     keys = ['snapper', 'capshell', 'puddler', 'hoodlum', 'glassback', 'treadle', 'lanternback', 'flapjack', 'gilly', 'hardhat']
     files = {'snapper_mid': os.path.join(repo, '3d-test', 'pet', 'canal_snapper.glb'), 'snapper_low': os.path.join(repo, 'models', 'preview', 'turtle', 'snapper_B_low.glb')}
     tri = json.load(open(os.path.join(TDIR, 'forms_tris.json'))); tri.update({'snapper_mid': 628, 'snapper_low': json.load(open(os.path.join(repo, 'models', 'preview', 'turtle', 'tris.json')))['B_low']})
+    NM = {k: PETF[i][0] for i, k in enumerate(keys)}; TX = {k: PETF[i][1] for i, k in enumerate(keys)}
+    if os.path.exists(os.path.join(TDIR, 'form_hoodlum_down_mid.glb')):   # Hoodlum: two hood options (17 Dec)
+        keys.insert(4, 'hoodlum_down'); NM['hoodlum'] = 'Hoodlum A'; NM['hoodlum_down'] = 'Hoodlum B'
+        TX['hoodlum'] = TX['hoodlum'] + ' Hood up: the street punk\'s hood.'; TX['hoodlum_down'] = TX['hoodlum'].replace(" Hood up: the street punk's hood.", '') + " Hood down: the rail yard scrapper's hood."
+        NM = {k: NM[k] for k in keys}; TX = {k: TX[k] for k in keys}
+    TX['hoodlum'] += " Its hood is the street punk's hoodie hood from the game (Cam's pick)."
     for k in keys[1:]:
         for lv in ('mid', 'low'): files[k + '_' + lv] = os.path.join(TDIR, 'form_%s_%s.glb' % (k, lv))
-    looks = 'window.TURTLES=' + json.dumps({k: base64.b64encode(open(p, 'rb').read()).decode() for k, p in files.items()}) + ';window.TURTLE_TRIS=' + json.dumps(tri) + ';window.FORM_NAMES=' + json.dumps({k: PETF[i][0] for i, k in enumerate(keys)}) + ';window.FORM_TEXT=' + json.dumps({k: PETF[i][1] for i, k in enumerate(keys)}) + ';'
+    looks = 'window.TURTLES=' + json.dumps({k: base64.b64encode(open(p, 'rb').read()).decode() for k, p in files.items()}) + ';window.TURTLE_TRIS=' + json.dumps(tri) + ';window.FORM_NAMES=' + json.dumps(NM) + ';window.FORM_TEXT=' + json.dumps(TX) + ';'
 else:
     looks = 'window.TURTLES=' + json.dumps({os.path.basename(p)[8:-4]: base64.b64encode(open(p, 'rb').read()).decode() for p in sorted(glob.glob(os.path.join(TDIR, 'snapper_*.glb')))}) + ';window.TURTLE_TRIS=' + open(os.path.join(TDIR, 'tris.json')).read() + ';'
 open(os.path.join(TD, 'turtle_main.js'), 'w').write(m)
