@@ -46,7 +46,7 @@ These notes were cleaned up on 17 Dec 2026. The full day-by-day log they replace
   - Harness: `$env:CHROME="C:\Program Files\Google\Chrome\Application\chrome.exe"; py -X utf8 tests\harness.py index.html`.
 
 ## Making a change
-1. **Write a patch script** `tests/patches_pNN_<what>.py`: string replacements, each asserting its target appears exactly once, on `index.html` and/or `3d-test/template.html`. The latest is p47; the next is p48.
+1. **Write a patch script** `tests/patches_pNN_<what>.py`: string replacements, each asserting its target appears exactly once, on `index.html` and/or `3d-test/template.html`. The latest is p48; the next is p49.
 2. **Rebuild** with `python3 3d-test/build.py` if template.html, map.json, widen.json, sets.js, scenes.json or any embedded model changed. It rewrites `K3D_B64` and `K3W` in index.html and kwik3d.html.
 3. **Syntax check:** `python3 tests/check_syntax.py index.html`.
 4. **Test:** see Tests below. For a quick browser check, use the harness's `make_qa_copy()` and `Game`, then `g.q("tutActive=false;cine=null;dlgClose();")` before testing.
@@ -246,6 +246,7 @@ These notes were cleaned up on 17 Dec 2026. The full day-by-day log they replace
 - **Other preview viewers** (slugs in the old log): church sets, work motions, Manny torso, park animals, NPCs v2, hand tools, job items, pigeon, cruiser, cars preview, held items, hand gear, level-20/30 gear, vests, gaiter, cargo, ripstop, gloves, canvas jacket, chain.
 
 ## Recent changes (newest first; keep each to a line or two)
+- **17 Dec:** getting rid of evidence keeps going until none is left (p48, Cam): first piece at once, then one every 4 ticks (OSRS bones used on an altar, left to carry on); every way in goes through `ditch()` → `action {type:'ditch'}` / `ditchTick`; moving stops it. Not pushed yet.
 - **17 Dec:** 0.202 "Point and use" released (p47; Cam: "LETS JUST DO .202 now. do not include any information that could potentially be abused in the patch notes"): covers p38-p46. Notes in `patch_notes_0.202_draft.md` keep out technical details. The 2D removal plan's Part 2 (world map, Lenny sits, 3D talking face, wake-up scene, turtle pet) is still to do and goes in a later patch.
 - **17 Dec:** Use item → thing in 3D (p46, Cam's Q19): with an item picked by Use, the hover label reads "Use <item> → <thing>", the menu offers it for everything under the cursor (scenery too), a click uses it (`useRes`, shared with the old walk-up; props via `marlowe3dClick` i -2, people and fishing spots via `marlowe3dUseAt`), a ground walk drops the item. Also fixed: since p35 the page sent prop keys (`p,type,x,y`) in 3D positions, so 32 of 54 clickable props east/south of a widened street (morgue, Kwik returns, trash, dumpsters, scrap, fence hole...) did nothing on a 3D click; `iKey` now translates them. Test hook `window.__k3duse`. Not pushed or live yet.
 - **17 Dec:** 2D removal step 6 (p45): the leftover 2D screen camera (camX/camY, the zoom transform on the hidden canvas) and unused mouse/pick leftovers removed; `camW`/`ang`/`pitch`/`zoom` stay as the cutscene camera directions sent to 3D (`marlowe3dCine`/`marlowe3dChap`), unchanged. Part 1 done. Next: Q19 "Use item ->" on world things in 3D.
