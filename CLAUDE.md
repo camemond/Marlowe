@@ -46,7 +46,7 @@ These notes were cleaned up on 17 Dec 2026. The full day-by-day log they replace
   - Harness: `$env:CHROME="C:\Program Files\Google\Chrome\Application\chrome.exe"; py -X utf8 tests\harness.py index.html`.
 
 ## Making a change
-1. **Write a patch script** `tests/patches_pNN_<what>.py`: string replacements, each asserting its target appears exactly once, on `index.html` and/or `3d-test/template.html`. The latest is p62; the next is p63.
+1. **Write a patch script** `tests/patches_pNN_<what>.py`: string replacements, each asserting its target appears exactly once, on `index.html` and/or `3d-test/template.html`. The latest is p63; the next is p64.
 2. **Rebuild** with `python3 3d-test/build.py` if template.html, map.json, widen.json, sets.js, scenes.json or any embedded model changed. It rewrites `K3D_B64` and `K3W` in index.html and kwik3d.html.
 3. **Syntax check:** `python3 tests/check_syntax.py index.html`.
 4. **Test:** see Tests below. For a quick browser check, use the harness's `make_qa_copy()` and `Game`, then `g.q("tutActive=false;cine=null;dlgClose();")` before testing.
@@ -65,7 +65,7 @@ These notes were cleaned up on 17 Dec 2026. The full day-by-day log they replace
 
 ## Tests
 - **`python3 -I tests/harness.py [file]`** (about 4 min, 39 checks): new game, late-game save round trip, old-save conversions, a seeded 5,400-tick soak fingerprint (`tests/baseline.txt`), jobs (`tests/jobs_baseline.txt`) and drawing.
-  - It closes the 3D page (`close3d`) and tests the rules directly; it no longer uses the 2D picture (17 Dec), so 2D code can be deleted without breaking it. Fingerprint on 0.201 and 0.202: `b6ebc751697d`.
+  - It closes the 3D page (`close3d`) and tests the rules directly; it no longer uses the 2D picture (17 Dec), so 2D code can be deleted without breaking it. Fingerprint now `6b54670cd8cd` (checked 17 Dec on the p62 commit and on p63; the old `b6ebc751697d` was from before titanium).
   - In the cloud, 5 checks fail only on blocked web fonts.
   - A cleanup that shouldn't change behaviour must keep the fingerprint.
 - **Jobs:**
@@ -246,6 +246,7 @@ These notes were cleaned up on 17 Dec 2026. The full day-by-day log they replace
 - **Other preview viewers** (slugs in the old log): church sets, work motions, Manny torso, park animals, NPCs v2, hand tools, job items, pigeon, cruiser, cars preview, held items, hand gear, level-20/30 gear, vests, gaiter, cargo, ripstop, gloves, canvas jacket, chain.
 
 ## Recent changes (newest first; keep each to a line or two)
+- **17 Dec:** tile highlights and click glow in 3D (p63, Cam picked **A + glow 2**, then side light 50% more subtle, then "make the glow thinner, and increase opacity by 25%"). The destination is a thin yellow tile outline (was a ring, still `marker`); a faint white outline marks the ground tile under the mouse (`hovTile`, mouse only, not over things). A click, Use, Attack or prop/building menu option (not Examine) gives a soft gold glow for about 1.4 s (`hlGlow`/`hlFrame`, `HL.G`): a distance-field halo 0.35 m round the pick footprint (a building's whole plot + 0.6 m, since walls stand outside the tiles) plus a faint light fading up the sides. Designed by Claude, no reference. Preview `tests/k3d_hl_preview.py`, pictures `models/preview/hl/`. Harness 40/40, fingerprint 6b54670cd8cd (same as p62). Committed locally; not pushed or live.
 - **17 Dec:** talking heads no longer spin (p62, Cam): since p52 `ptFrame` multiplied the nod into the head bone each frame and relied on `mixer.update(0)` to reset it, but three.js only writes a changed value, so the turns piled up. The Relaxed head rotation is kept (`P.hq`) and copied back each frame. `k3d_talk_test.py` checks 20 s of talking stays under 6 degrees (4.3). Pushed and live.
 - **17 Dec:** titanium takes as long as OSRS runite (p60, Cam): the grinder rolls every 3 ticks at 17/256 (Salvage 40) rising to 19/256 (52+), about 27 s a piece, 125 XP each like runite (p61, Cam: "Yes, 125 XP"; about 16,400 XP/h); nodes can carry `odds:[low,high,levels]` and `every`. Measured in `tests/titanium_test.py` (14/14). Pushed and live.
 - **17 Dec:** titanium (level 40) in the game, local only (p59 rules, p59b 3D, p59c icons, p59d wreck fit). Two wrecked pickups (`tiwreck`, v 0 upright / 1 on its side, node `titan`, Salvage 40, 80 XP) in a cleared patch west of the scrappers' camp (game x98-104, y78-83); angle grinder `grinder` = tool tier 4 (Fab 38: 2 steel, elec, wire); `mh_ti`/`lg_ti`/`pc_ti` Fab 41/43/44, Defence 40, def 32/49/80 (OSRS rune). Models: `models/Marlowe player titanium set.blend` + `Held_grinder` (`blender/titanium/ti_game.py`), `3d-test/tiwreck/pickup_a|b.glb` (`__TIWRECK_GLBS__`, centred on the footprint). Icons via `blender/icons3d/shot_py.py` (Windows: `--use-angle=swiftshader`). Tests `tests/titanium_test.py` 12/12, `tests/k3d_titanium_test.py` all pass. Pictures `models/preview/titanium_ingame*.png`, `icons3d_titanium.png`. `3d-test/dump_region.py` = Python map dumper. Pushed and live with p60-p61 (no patch, BUILD stays 0.202).

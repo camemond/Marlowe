@@ -1,1 +1,1 @@
-b6ebc751697d BUILD 0.201 (f14abde), 17 Dec 2026: re-taken when the tests stopped using the 2D picture (the 0.132 value was out of date)
+6b54670cd8cd BUILD 0.202 (p62/p63), 17 Dec 2026: re-taken after titanium (p59-p61) changed the soak; p63 only touches the 3D page
