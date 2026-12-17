@@ -1,7 +1,7 @@
 """Small 3D models for the inventory items that had none, so their icons can be drawn from 3D like the rest (17 Dec 2026,
 Cam: "Model the rest first"). Only used to draw icons (style C), never shown in the 3D world, so they stay simple.
 All designed by Claude from the items' names, examine texts and old 2D icons; no other reference.
-Each item is one object named by its item id. Batch 1: fish and food. Batch 2: scrap and materials.
+Each item is one object named by its item id. Batch 1: fish and food. Batch 2: scrap and materials. Batch 3: papers, keys and story items.
 Run: python3 -I make_items.py <out.glb>"""
 import os, sys, math
 src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'turtle3d', 'make_snapper.py')).read()
@@ -414,6 +414,152 @@ def _():
         pts = [(.06, .04, .004), (.075, .05, .004), (.085, .065, .004)] + [(.085 + .006 * (1 - math.cos(t)), .065 - .006 * math.sin(t), .004) for t in [j * .5 for j in range(1, 7)]]
         sweep(bm, pts, .0009, 4)
     return obj('handline', (0, 0, 0), [(frame, mat('hl_wood', '#8a5a32')), (line, mat('hl_line', '#e8e2d0')), (hook, mat('hook', '#b8bcc0'))])
+
+# ---------------------------------------------------------------- batch 3: papers, keys and story items
+def paper(bm, w, d, th=.0015): prism(bm, [(-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2)], 0, th)
+def lines(bm, x0, x1, ys, z=.0016, h=.0035):
+    for y in ys: box(bm, ((x0 + x1) / 2, y, z), (x1 - x0, h, .0006))
+def disc(bm, c, r, h=.0008, n=12): tube(bm, c, (c[0], c[1], c[2] + h), r, r, n)
+def item_obj(k, parts, rz=0):
+    o = obj(k, (0, 0, 0), parts); o.rotation_euler = (0, 0, math.radians(rz)); return o
+INK, GREY = '#3a3a44', '#6a665e'
+@item('slip')
+def _(): return item_obj('slip', [(lambda bm: paper(bm, .07, .11), mat('slip_p', '#efe6cc')), (lambda bm: lines(bm, -.025, .02, (.035, .022, .009, -.004)), mat('slip_l', GREY)),
+    (lambda bm: disc(bm, (.018, -.034, .0016), .011), mat('slip_stamp', '#b8322a'))], 8)
+@item('kslip')
+def _(): return item_obj('kslip', [(lambda bm: paper(bm, .07, .11), mat('kslip_p', '#eef2ea')), (lambda bm: box(bm, (0, .045, .0016), (.07, .02, .0006)), mat('kslip_h', '#2e8a42')),
+    (lambda bm: lines(bm, -.025, .025, (.02, .007, -.006, -.019, -.032)), mat('slip_l', GREY))], -6)
+@item('pticket')
+def _(): return item_obj('pticket', [(lambda bm: paper(bm, .1, .05), mat('pt_p', '#ecd48a')), (lambda bm: box(bm, (0, .019, .0016), (.1, .012, .0006)), mat('pt_h', '#b8322a')),
+    (lambda bm: lines(bm, -.035, .03, (.0, -.012), h=.006), mat('pt_t', '#5a4a2a')), (lambda bm: disc(bm, (.04, -.012, .0016), .005), mat('pt_hole', '#3a3226'))], 10)
+@item('ttag')
+def _():
+    def tag(bm): prism(bm, [(-.045, -.022), (.025, -.022), (.045, 0), (.025, .022), (-.045, .022)], 0, .0015)
+    def loop(bm): sweep(bm, [(.03, 0, .002), (.05, .01, .004), (.07, .03, .002), (.08, .05, .002)], .0012, 4)
+    return item_obj('ttag', [(tag, mat('tag_p', '#e8d8a8')), (lambda bm: disc(bm, (.028, 0, .0016), .005), mat('tag_hole', '#3a3226')),
+        (lambda bm: lines(bm, -.03, .0, (.006, -.006), h=.005), mat('tag_t', '#9a3a2a')), (loop, mat('tag_s', '#d8ccaa'))], -15)
+@item('popnote')
+def _():
+    def pp(bm):
+        prism(bm, [(-.06, -.04), (0, -.04), (0, .04), (-.06, .04)], 0, .0015)
+        vs = [bm.verts.new(v) for v in ((0, -.04, 0), (.06, -.04, .012), (.06, .04, .012), (0, .04, 0))]; bm.faces.new(vs)
+        vs = [bm.verts.new(v) for v in ((0, -.04, .0015), (0, .04, .0015), (.06, .04, .0135), (.06, -.04, .0135))]; bm.faces.new(vs)
+    def ink(bm):
+        lines(bm, -.054, -.006, (.026, .014, .002, -.01, -.022))
+        for y in (.026, .014, .002, -.01):
+            box(bm, (.03, y, .0075 + .0005), (.046, .0035, .0006))
+    return item_obj('popnote', [(pp, mat('pop_p', '#dccfa8')), (ink, mat('pop_ink', '#3a4a8a')), (lambda bm: disc(bm, (.035, -.025, .008), .011, .0005), mat('pop_stain', '#b8a070'))], -8)
+@item('rlist')
+def _():
+    def pp(bm):
+        vs = [bm.verts.new(v) for v in ((-.05, -.065, .01), (0, -.065, 0), (0, .065, 0), (-.05, .065, .01))]; bm.faces.new(vs)
+        vs = [bm.verts.new(v) for v in ((0, -.065, 0), (.05, -.065, .01), (.05, .065, .01), (0, .065, 0))]; bm.faces.new(vs)
+    def ink(bm):
+        for sx in (-1, 1):
+            for y in (.045, .03, .015, 0, -.015, -.03, -.045): box(bm, (sx * .025, y, .0058), (.036, .004, .0006))
+    return item_obj('rlist', [(pp, mat('rl_p', '#efe8d6')), (ink, mat('rl_ink', '#4a4a56'))], 5)
+def key(bm, at, rz, L=.06, col=None, bit=True):
+    x0, y0 = at; ca, sa = math.cos(rz), math.sin(rz)
+    def P(x, y, z=0): return (x0 + x * ca - y * sa, y0 + x * sa + y * ca, z)
+    sweep(bm, [P(.012 * math.cos(t) - .012, .012 * math.sin(t)) for t in [i * math.pi / 6 for i in range(13)]], .003, 5)   # bow
+    sweep(bm, [P(0, 0), P(L, 0)], .0028, 6)
+    if bit:
+        for i, h in enumerate((.01, .007, .011, .006)): box(bm, P(L - .004 - i * .006, -h / 2 - .002, 0), (.005, h, .004))
+@item('mkey')
+def _():
+    def k(bm): key(bm, (-.01, 0), .2, .07)
+    def fob(bm):
+        prism(bm, [(-.075, -.014), (-.04, -.012), (-.035, .0), (-.04, .012), (-.075, .014)], -.002, .002)
+    def ring(bm): sweep(bm, [(-.033 + .01 * math.cos(t), .01 * math.sin(t), 0) for t in [i * math.pi / 6 for i in range(13)]], .0015, 4)
+    return item_obj('mkey', [(k, mat('mkey', '#c8a040')), (fob, mat('mkey_fob', '#6a4228')), (ring, mat('ring_s', '#9aa0a4'))], 15)
+@item('ykeys')
+def _():
+    def ring(bm): sweep(bm, [(.022 * math.cos(t), .022 * math.sin(t), 0) for t in [i * math.pi / 10 for i in range(21)]], .0022, 5)
+    def k1(bm): key(bm, (.02, -.01), -.6, .055); key(bm, (-.005, -.02), -1.3, .05)
+    def k2(bm): key(bm, (-.018, -.012), -2.2, .05); key(bm, (.022, .006), .1, .045)
+    return item_obj('ykeys', [(ring, mat('ring_s', '#9aa0a4')), (k1, mat('key_steel', '#a8acb0')), (k2, mat('key_brass', '#c8a040'))])
+def envelope(k, base, extra, rz=0, flap=True):
+    def env(bm): paper(bm, .12, .075, .002)
+    def fl(bm):
+        for a, b in (((-.06, .0375), (0, -.005)), ((0, -.005), (.06, .0375))): box(bm, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, .0021), (math.hypot(b[0] - a[0], b[1] - a[1]), .0015, .0004))
+    parts = [(env, mat(k + '_p', base))] + ([(lambda bm: None, None)] if False else [])
+    if flap:
+        o = obj(k, (0, 0, 0), [(env, mat(k + '_p', base))] + extra)
+        # flap lines as rotated thin boxes
+        bm = bmesh.new(); me = bpy.data.meshes.new(k + '_flap')
+        for (x0, y0, x1, y1) in ((-.06, .0375, 0, -.005), (0, -.005, .06, .0375)):
+            L = math.hypot(x1 - x0, y1 - y0); g = bmesh.ops.create_cube(bm, size=1)
+            a = math.atan2(y1 - y0, x1 - x0)
+            for v in g['verts']:
+                x, y, z = v.co.x * L, v.co.y * .0016, v.co.z * .0005
+                v.co = Vector(((x0 + x1) / 2 + x * math.cos(a) - y * math.sin(a), (y0 + y1) / 2 + x * math.sin(a) + y * math.cos(a), .0022 + z))
+        bm.to_mesh(me); bm.free(); f = bpy.data.objects.new(k + '_flap', me); bpy.context.collection.objects.link(f); me.materials.append(mat(k + '_fl', shade(base, .8)))
+        f.parent = o
+    else: o = obj(k, (0, 0, 0), [(env, mat(k + '_p', base))] + extra)
+    o.rotation_euler = (0, 0, math.radians(rz)); return o
+ITEMS['ltrwen'] = lambda: envelope('ltrwen', '#d8ccaa', [(lambda bm: disc(bm, (.02, -.012, .002), .02, .0004, 14), mat('ltrwen_st', '#b8a880'))], -6)
+ITEMS['ltrman'] = lambda: envelope('ltrman', '#e6e2d6', [(lambda bm: box(bm, (-.01, -.008, .0022), (.06, .022, .0005)), mat('ltrman_w', '#a8c4d0'))], 6, flap=False)
+ITEMS['ltrsab'] = lambda: envelope('ltrsab', '#e2d8c0', [(lambda bm: lines(bm, -.035, .02, (-.004, -.014, -.024), z=.0022, h=.003), mat('ltrsab_ink', '#4a4a56')),
+    (lambda bm: box(bm, (.045, .024, .0022), (.016, .02, .0006)), mat('ltrsab_stamp', '#b8322a'))], -4, flap=False)
+ITEMS['sealed'] = lambda: envelope('sealed', '#e2dcc8', [(lambda bm: disc(bm, (0, -.004, .0022), .009, .002, 12), mat('wax', '#8a1e1e'))], 4)
+@item('ltrdee')
+def _():
+    def card(bm): paper(bm, .12, .08, .0018)
+    def sky(bm): box(bm, (0, .012, .0019), (.116, .052, .0004))
+    def sand(bm): box(bm, (0, -.028, .0019), (.116, .02, .0004))
+    def palm(bm): box(bm, (-.03, -.006, .0021), (.004, .03, .0004)); box(bm, (-.03, .01, .0022), (.026, .006, .0004))
+    def sun(bm): disc(bm, (.03, .022, .0021), .009, .0004)
+    return item_obj('ltrdee', [(card, mat('pc_p', '#f0ead8')), (sky, mat('pc_sky', '#4a9ad0')), (sand, mat('pc_sand', '#e8cc80')), (palm, mat('pc_palm', '#2e7a3a')), (sun, mat('pc_sun', '#f0c840'))], 6)
+@item('stamps')
+def _():
+    def sh(bm): paper(bm, .09, .09, .0015)
+    out = [(sh, mat('stamps_p', '#f2eee4'))]
+    for i, (x, y, c) in enumerate(((-.022, .022, '#b8322a'), (.022, .022, '#2e5ab8'), (-.022, -.022, '#2e8a52'), (.022, -.022, '#e0a830'))):
+        out.append((lambda bm, x=x, y=y: box(bm, (x, y, .0017), (.032, .032, .0005)), mat('stamp%d' % i, c)))
+    return item_obj('stamps', out, -8)
+@item('psquare')
+def _():
+    def fn(bm):
+        for i, (x, h) in enumerate(((-.02, .05), (0, .065), (.02, .045))):
+            vs = [bm.verts.new(v) for v in ((x - .025, -.002 * i, 0), (x + .025, -.002 * i, 0), (x + .004, -.002 * i, h))]; bm.faces.new(vs)
+        prism(bm, [(-.05, -.012), (.05, -.012), (.05, .0), (-.05, 0)], -.03, 0)
+    def dots(bm):
+        for (x, z) in ((-.02, .02), (0, .035), (.018, .015), (-.03, -.015), (.02, -.012), (0, -.02)): box(bm, (x, -.008, z), (.005, .001, .005))
+    o = obj('psquare', (0, 0, 0), [(fn, mat('psq', '#e8dcc0')), (dots, mat('psq_dot', '#8a5a2a'))]); return o
+@item('ltie')
+def _():
+    def fn(bm):
+        prism(bm, [(-.012, .1), (.012, .1), (.018, .08), (.032, -.08), (0, -.11), (-.032, -.08), (-.018, .08)], 0, .004)
+        prism(bm, [(-.016, .1), (.016, .1), (.012, .12), (-.012, .12)], 0, .008)
+    def st(bm):
+        for y in (.05, .0, -.05): 
+            vs = [bm.verts.new(v) for v in ((-.03, y - .01, .0042), (.03, y + .012, .0042), (.03, y + .02, .0042), (-.03, y - .002, .0042))]; bm.faces.new(vs)
+    return item_obj('ltie', [(fn, mat('tie', '#ece0b8')), (st, mat('tie_s', '#c8a040'))], -25)
+@item('opatch')
+def _():
+    def fn(bm): paper(bm, .08, .08, .003)
+    def stitch(bm):
+        for i in range(8):
+            t = -.034 + i * .0097
+            for (x, y, sx, sy) in ((t, .034, .005, .0012), (t, -.034, .005, .0012), (.034, t, .0012, .005), (-.034, t, .0012, .005)): box(bm, (x, y, .0032), (sx, sy, .0004))
+    return item_obj('opatch', [(fn, mat('opatch', '#5e6a3e')), (stitch, mat('opatch_s', '#3e4628'))], 10)
+@item('earl')
+def _():
+    def bag(bm):
+        def warp(v):
+            x, y, z = v.co; f = 1 - .35 * max(0, (z - .06) / .06) ** 2
+            v.co = Vector((x * f, y * f, z))
+        sphere(bm, (0, 0, .06), (.05, .04, .065), 12, 8, None, warp)
+    def tie(bm): tube(bm, (0, 0, .115), (0, 0, .135), .01, .016, 8)
+    def seam(bm):
+        for i in range(7): box(bm, (0, -.04, .02 + i * .012), (.008, .002, .002))
+    return obj('earl', (0, 0, 0), [(bag, mat('earl_bag', '#b8a882')), (tie, mat('earl_tie', '#8a7a58')), (seam, mat('earl_seam', '#6a5a3a'))])
+@item('fring')
+def _():
+    def fn(bm):
+        pts = [(.018 * math.cos(t) * (1 + .12 * math.sin(t * 2)), .018 * math.sin(t), .002 * math.sin(t * 3)) for t in [i * math.pi / 12 for i in range(25)]]
+        sweep(bm, pts, .003, 6)
+    o = obj('fring', (0, 0, 0), [(fn, mat('silver', '#d0d4d8'))]); o.rotation_euler = (math.radians(60), 0, 0); return o
 
 if __name__ == '__main__':
     clear(); x = 0
