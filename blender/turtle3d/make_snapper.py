@@ -25,12 +25,14 @@ def obj(name, pivot, parts, parent=None):
     """parts: list of (bmesh builder fn(bm) -> list of new faces, material). Coordinates in world; stored relative to pivot."""
     me = bpy.data.meshes.new(name); o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
     bm = bmesh.new(); mats = []
-    for fn, m in parts:
-        if m not in mats: mats.append(m)
+    for part in parts:
+        fn, m = part[:2]; m2, pick = (part[2], part[3]) if len(part) > 2 else (None, None)
+        for x in (m, m2):
+            if x and x not in mats: mats.append(x)
         mi = mats.index(m); before = set(bm.faces)
         fn(bm)
         for f in bm.faces:
-            if f not in before: f.material_index = mi; f.smooth = True
+            if f not in before: f.material_index = mats.index(m2) if pick and pick(f) else mi; f.smooth = True
     for v in bm.verts: v.co -= Vector(pivot)
     bm.normal_update(); bm.to_mesh(me); bm.free()
     for m in mats: me.materials.append(m)
@@ -137,19 +139,22 @@ def snapper_B(q):
     root = bpy.data.objects.new('Snapper', None); bpy.context.collection.objects.link(root)
     S = q['s']; R = q['r']
     bc = (0, 0, .2)
-    def shell(bm):   # carapace: the back half of an egg, keels running up it
+    # one closed egg, so the shell and the belly meet with no gap (Cam: "where his shell meets his belly doesnt connect"):
+    # the back is the shell with its keels, the front is flattened into the belly; a shell lip wraps just past the side seam
+    def body(bm):
         def warp(v):
             x, y, z = v.co
             if y > .005: y += .011 * math.exp(-(x / .02) ** 2) * (y / .085) + .006 * (math.exp(-((x - .05) / .018) ** 2) + math.exp(-((x + .05) / .018) ** 2)) * (y / .085)
+            else: y *= .07 / .085
             v.co = Vector((x, y, z))
-        sphere(bm, bc, (.12, .085, .14), S, R, lambda co: co.y >= -.02, warp)
+        sphere(bm, bc, (.12, .085, .14), S, R, None, warp)
+    def is_belly(f):
+        c = f.calc_center_median(); return c.y < bc[1] - .012
     def moss(bm):
         for (px, pz, s) in q['mossB']:
             ny = .085 * math.sqrt(max(0, 1 - (px / .12) ** 2 - (pz / .14) ** 2))
             sphere(bm, (px, ny - .005, bc[2] + pz), (s, .012, s * 1.3), 6, 3, lambda co: co.y >= 0)
-    def belly(bm):
-        sphere(bm, (0, -.01, bc[2]), (.108, .07, .128), S, R, lambda co: co.y <= 0)
-    obj('Body', bc, [(shell, SHELL), (moss, MOSS), (belly, BELLY)], root)
+    obj('Body', bc, [(body, SHELL, BELLY, is_belly), (moss, MOSS)], root)
     hp = (0, -.005, .33)
     def head(bm):
         tube(bm, (0, 0, .315), (0, -.005, .36), .04, .036, q['t'], cap=False)
