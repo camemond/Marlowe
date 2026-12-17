@@ -9,6 +9,7 @@ const cam=new THREE.OrthographicCamera(-1,1,1,-1,.01,100);
 const G=await new Promise(r=>new GLTFLoader().load('player.glb',r));const M={};G.scene.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){const k=(o.parent&&o.parent.type==='Group'&&!o.parent.isScene&&o.parent.name)?o.parent.name:o.name;(M[k]=M[k]||[]).push(o);}});
 window.names=Object.keys(M);
 try{const I=await new Promise((r,j)=>new GLTFLoader().load('items.glb',r,undefined,j));for(const c of [...I.scene.children]){c.position.set(0,0,0);G.scene.add(c);const L=[];c.traverse(o=>{if(o.isMesh)L.push(o);});M[c.name]=L;}}catch(e){console.log('no items.glb');}
+for(let i=0;i<10;i++){try{const P=await new Promise((r,j)=>new GLTFLoader().load('pet_'+i+'.glb',r,undefined,j));const g=new THREE.Group();g.name='pet_'+i;g.add(P.scene);G.scene.add(g);const L=[];g.traverse(o=>{if(o.isMesh)L.push(o);});M[g.name]=L;}catch(e){}}
 scene.add(G.scene);const ALL=[];G.scene.traverse(o=>{if(o.isMesh)ALL.push(o);});const BN={};G.scene.traverse(o=>{if(o.isBone){BN[o.name]=o;o.userData.r0=o.quaternion.clone();}});
 R.localClippingEnabled=true;
 /* opts: {names:[], rot:[x,y,z] deg, arms: deg down, side:'L'|'R' (keep that half, x of the rig), pad} -> dataURL */

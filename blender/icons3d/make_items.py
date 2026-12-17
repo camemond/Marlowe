@@ -1,7 +1,7 @@
 """Small 3D models for the inventory items that had none, so their icons can be drawn from 3D like the rest (17 Dec 2026,
 Cam: "Model the rest first"). Only used to draw icons (style C), never shown in the 3D world, so they stay simple.
 All designed by Claude from the items' names, examine texts and old 2D icons; no other reference.
-Each item is one object named by its item id. Batch 1: fish and food. Batch 2: scrap and materials. Batch 3: papers, keys and story items.
+Each item is one object named by its item id. Batch 1: fish and food. Batch 2: scrap and materials. Batch 3: papers, keys and story items. Batch 4: evidence, remains and the rest (the empty can, stained jacket and old boot reuse the game's own models; the pet uses its form models).
 Run: python3 -I make_items.py <out.glb>"""
 import os, sys, math
 src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'turtle3d', 'make_snapper.py')).read()
@@ -560,6 +560,150 @@ def _():
         pts = [(.018 * math.cos(t) * (1 + .12 * math.sin(t * 2)), .018 * math.sin(t), .002 * math.sin(t * 3)) for t in [i * math.pi / 12 for i in range(25)]]
         sweep(bm, pts, .003, 6)
     o = obj('fring', (0, 0, 0), [(fn, mat('silver', '#d0d4d8'))]); o.rotation_euler = (math.radians(60), 0, 0); return o
+
+# ---------------------------------------------------------------- batch 4: evidence, remains and the rest
+@item('cash')
+def _():
+    out = []
+    for i, (dx, dy, rz) in enumerate(((-.01, -.008, -.15), (0, 0, 0), (.012, .006, .18))):
+        def bill(bm, dx=dx, dy=dy, rz=rz, i=i):
+            vs = sheet(bm, .12, .055, .001, 3, 1, crumple=.003, seed=20 + i)
+            for v in vs:
+                x, y = v.co.x, v.co.y; v.co = Vector((dx + x * math.cos(rz) - y * math.sin(rz), dy + x * math.sin(rz) + y * math.cos(rz), v.co.z + i * .002))
+        out.append((bill, mat('bill%d' % i, ('#4f7a42', '#5f8a4e', '#6f9a5a')[i])))
+    out.append((lambda bm: disc(bm, (.012, .006, .0072), .011, .0006), mat('bill_seal', '#2f4a26')))
+    return obj('cash', (0, 0, 0), out)
+def bloody(k, base, blood, n, seed):
+    def fn(bm): sheet(bm, .16, .12, .004, 6, 5, crumple=.02, seed=seed)
+    r = random.Random(seed); spots = [(r.uniform(-.06, .06), r.uniform(-.045, .045), r.uniform(.015, .035)) for _ in range(n)]
+    return obj(k, (0, 0, 0), [(fn, mat(k, base), mat(k + '_b', blood), lambda f: any(math.hypot(f.calc_center_median().x - x, f.calc_center_median().y - y) < r for x, y, r in spots))])
+ITEMS['brag'] = lambda: bloody('brag', '#9a9080', '#6a1e1a', 3, 31)
+ITEMS['srag'] = lambda: bloody('srag', '#8a8070', '#4a1412', 6, 32)
+def slab(bm, w, d, h, r=0): box(bm, (0, 0, h / 2), (w, d, h))
+@item('phone')
+def _():
+    def body(bm): slab(bm, .07, .14, .008)
+    def screen(bm): box(bm, (0, .004, .0081), (.064, .12, .0004))
+    def crack(bm):
+        for (x0, y0, x1, y1) in ((-.02, .03, .015, -.01), (.015, -.01, .03, -.04), (.015, -.01, -.01, -.045), (-.02, .03, -.028, .055)):
+            L = math.hypot(x1 - x0, y1 - y0); a = math.atan2(y1 - y0, x1 - x0); g = bmesh.ops.create_cube(bm, size=1)
+            for v in g['verts']:
+                x, y = v.co.x * L, v.co.y * .0012; v.co = Vector(((x0 + x1) / 2 + x * math.cos(a) - y * math.sin(a), (y0 + y1) / 2 + x * math.sin(a) + y * math.cos(a), .0085))
+    return item_obj('phone', [(body, mat('ph_body', '#2a2a2e')), (screen, mat('ph_screen', '#1a2230')), (crack, mat('ph_crack', '#b8c4d0'))], 15)
+@item('burner')
+def _():
+    def body(bm): slab(bm, .045, .11, .014)
+    def screen(bm): box(bm, (0, .028, .0141), (.032, .03, .0005))
+    def keys(bm):
+        for i in range(4):
+            for j in range(3): box(bm, (-.012 + j * .012, -.002 - i * .011, .0142), (.009, .007, .001))
+    return item_obj('burner', [(body, mat('bn_body', '#3a3a3a')), (screen, mat('bn_screen', '#7a9a7a')), (keys, mat('bn_keys', '#9a9a9a'))], -12)
+@item('fphone')
+def _():
+    def lo(bm): slab(bm, .048, .065, .012)
+    def keys(bm):
+        for i in range(4):
+            for j in range(3): box(bm, (-.012 + j * .012, .022 - i * .012, .0122), (.009, .007, .001))
+    def up(bm):
+        vs = box(bm, (0, .0325 + .0325, .006), (.048, .065, .01))
+        for v in vs:
+            y = v.co.y - .0325; z = v.co.z; a = math.radians(160)
+            v.co = Vector((v.co.x, .0325 + y * math.cos(math.pi - a), z + y * math.sin(math.pi - a)))
+    return item_obj('fphone', [(lo, mat('fp_body', '#8a8e96')), (keys, mat('fp_keys', '#d8dce0')), (up, mat('fp_body', '#8a8e96'))], 10)
+def knife(bm_handle_parts, k, blade_len, handle_col, blade_col, broken=False, chef=False):
+    def h(bm): box(bm, (-.05, 0, 0), (.1, .022 if chef else .018, .014))
+    def bl(bm):
+        L = blade_len; pts = [(0, -.008), (L * (.55 if broken else 1), -.008 if not chef else -.018), (L * (.48 if broken else .85), .008 if not broken else .002), (0, .008)]
+        if chef: pts = [(0, -.02), (L, -.002), (L * .8, .008), (0, .008)]
+        if broken: pts = [(0, -.008), (L * .5, -.008), (L * .44, -.001), (L * .52, .004), (L * .45, .008), (0, .008)]
+        prism(bm, pts, -.002, .002)
+    def bol(bm): box(bm, (.002, 0, 0), (.006, .024 if chef else .02, .016))
+    return obj(k, (0, 0, 0), [(h, mat(k + '_h', handle_col)), (bl, mat(k + '_b', blade_col)), (bol, mat(k + '_bol', '#9aa0a4'))])
+ITEMS['bknife'] = lambda: knife(None, 'bknife', .09, '#6a3a22', '#b8bcc0', broken=True)
+ITEMS['kknife'] = lambda: knife(None, 'kknife', .2, '#1e1e1e', '#d0d4d8', chef=True)
+@item('fbrass')
+def _():
+    def fn(bm):
+        sweep(bm, [(-.045, 0, 0), (.045, 0, 0)], .014, 10); sweep(bm, [(0, 0, 0), (0, 0, .045)], .014, 10)
+        for c in ((-.045, 0, 0), (.045, 0, 0)): tube(bm, (c[0] - .006 * (1 if c[0] < 0 else -1), 0, 0), c, .018, .018, 6)
+        tube(bm, (0, 0, .039), (0, 0, .045), .018, .018, 6)
+    return obj('fbrass', (0, 0, 0), [(fn, mat('fbrass', '#d0aa48'))])
+@item('fwatch')
+def _():
+    def case(bm): tube(bm, (0, 0, 0), (0, 0, .012), .03, .03, 20)
+    def face(bm): tube(bm, (0, 0, .012), (0, 0, .0124), .026, .026, 20)
+    def hands(bm): box(bm, (.004, .006, .0126), (.002, .016, .0004)); box(bm, (.006, -.002, .0126), (.012, .0018, .0004))
+    def crack(bm): box(bm, (-.006, -.004, .0127), (.03, .0009, .0002))
+    def crown(bm): tube(bm, (0, .03, .006), (0, .038, .006), .004, .004, 8); sweep(bm, [(.006 * math.cos(t), .044 + .006 * math.sin(t), .006) for t in [i * math.pi / 6 for i in range(13)]], .0015, 4)
+    def chain(bm): sweep(bm, [(.0, .05, .006), (.02, .07, .004), (.045, .075, .003), (.06, .065, .002)], .0018, 4)
+    return item_obj('fwatch', [(case, mat('gold', '#c8a040')), (face, mat('watch_face', '#f0ead8')), (hands, mat('watch_h', '#2a2a2a')), (crack, mat('watch_crack', '#6a6a6a')), (crown, mat('gold', '#c8a040')), (chain, mat('gold', '#c8a040'))], -20)
+def bones(k, size, long_skull=False, feathers=None, fur=None):
+    B = mat('bone', '#d8ceb4')
+    def skull(bm):
+        sphere(bm, (0, 0, .02 * size), (.03 * size, .026 * size, .022 * size), 10, 6)
+        tube(bm, (.02 * size, 0, .016 * size), (.06 * size * (1.4 if long_skull else 1), 0, .01 * size), .016 * size, .008 * size, 8)
+    def eyes(bm):
+        for sy in (-1, 1): sphere(bm, (.022 * size, sy * .014 * size, .028 * size), (.007 * size, .004 * size, .007 * size), 6, 3)
+    def bs(bm):
+        r = random.Random(int(size * 100))
+        for i in range(5):
+            x0, y0, a = r.uniform(-.09, -.01) * size, r.uniform(-.05, .05) * size, r.uniform(0, math.pi)
+            L = r.uniform(.04, .07) * size; x1, y1 = x0 + L * math.cos(a), y0 + L * math.sin(a)
+            sweep(bm, [(x0, y0, .005 * size), (x1, y1, .005 * size)], .004 * size, 6)
+            for (x, y) in ((x0, y0), (x1, y1)): sphere(bm, (x, y, .005 * size), (.007 * size,) * 3, 6, 4)
+    parts = [(skull, B), (bs, B), (eyes, mat('bone_dark', '#3a3226'))]
+    if feathers:
+        def fe(bm):
+            for (x, y, a) in ((-.05, .04, .4), (.0, -.05, -.3)):
+                vs = sheet(bm, .06 * size, .016 * size, .001, 4, 1)
+                for v in vs: x0, y0 = v.co.x, v.co.y * (1 - abs(v.co.x) / (.035 * size)); v.co = Vector((x + x0 * math.cos(a) - y0 * math.sin(a), y + x0 * math.sin(a) + y0 * math.cos(a), .012 * size))
+        parts.append((fe, mat('feather', feathers)))
+    if fur:
+        parts.append((lambda bm: blob(bm, (-.04 * size, .04 * size, .006 * size), (.03 * size, .02 * size, .006 * size), 3, .3, 8, 4), mat(k + '_fur', fur)))
+    return obj(k, (0, 0, 0), parts)
+ITEMS['rbones'] = lambda: bones('rbones', .6)
+ITEMS['cbones'] = lambda: bones('cbones', .85, fur='#5a5650')
+ITEMS['gbones'] = lambda: bones('gbones', .8, feathers='#9a9c9e')
+ITEMS['dbones'] = lambda: bones('dbones', 1.0, long_skull=True)
+ITEMS['ybones'] = lambda: bones('ybones', 1.05, long_skull=True, fur='#8a7458')
+@item('feather')
+def _():
+    out = []
+    for i, (x, y, a, L) in enumerate(((-.01, 0, .5, .12), (.01, .01, .2, .1), (0, -.015, .8, .09))):
+        def vane(bm, x=x, y=y, a=a, L=L, i=i):
+            vs = sheet(bm, L, .03, .001, 6, 2)
+            for v in vs:
+                t = (v.co.x + L / 2) / L; w = math.sin(min(1, t * 1.15) * math.pi) * (1 - .3 * t)
+                x0, y0 = v.co.x, v.co.y * w; v.co = Vector((x + x0 * math.cos(a) - y0 * math.sin(a), y + x0 * math.sin(a) + y0 * math.cos(a), i * .002 + .002 * math.sin(t * 3)))
+        out.append((vane, mat('feather%d' % (i % 2), ('#9a9c9e', '#b8babc')[i % 2])))
+    return obj('feather', (0, 0, 0), out)
+@item('collar')
+def _():
+    def strap(bm):
+        vs = sheet(bm, .32, .02, .004, 24, 1)
+        for v in vs:
+            t = (v.co.x + .16) / .32 * 2 * math.pi * .92; r = .05 + v.co.z
+            v.co = Vector((r * math.cos(t), r * math.sin(t), v.co.y))
+    def buckle(bm): sweep(bm, [(.046, -.014, -.012), (.06, -.014, -.012), (.06, -.014, .012), (.046, -.014, .012)], .0016, 4)
+    def tag(bm): tube(bm, (-.05, -.01, -.026), (-.054, -.01, -.026), .012, .012, 12)
+    return obj('collar', (0, 0, 0), [(strap, mat('collar', '#7a4e2e')), (buckle, mat('collar_b', '#a8acb0')), (tag, mat('collar_t', '#b8bcc0'))])
+@item('pelt')
+def _():
+    def hide(bm):
+        vs = sheet(bm, .22, .14, .008, 8, 5, crumple=.004, seed=41)
+        for v in vs:
+            x, y = v.co.x, v.co.y; k = 1 - .3 * abs(math.sin(math.atan2(y, x) * 2)) - .15 * (x / .11) ** 2
+            v.co.x *= max(.5, k); v.co.y *= max(.4, k)
+    def tail(bm): sweep(bm, [(.1, 0, .004), (.14, .02, .006), (.17, .05, .006)], [.012, .016, .006], 6)
+    return obj('pelt', (0, 0, 0), [(hide, mat('pelt', '#8a7458'), mat('pelt_d', '#6a5640'), lambda f: f.calc_center_median().y > .02), (tail, mat('pelt_d', '#6a5640'))])
+@item('wallet')
+def _():
+    def w(bm):
+        slab(bm, .1, .075, .012)
+    def wet(bm):
+        blob(bm, (.015, -.01, .0122), (.03, .022, .0008), 51, .3, 10, 3)
+    def stitch(bm): box(bm, (0, .034, .0122), (.09, .0012, .0004)); box(bm, (0, -.034, .0122), (.09, .0012, .0004))
+    return item_obj('wallet', [(w, mat('wallet', '#3e2c22')), (wet, mat('wallet_wet', '#2a1e18')), (stitch, mat('wallet_s', '#8a7a62'))], 12)
 
 if __name__ == '__main__':
     clear(); x = 0
