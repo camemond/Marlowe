@@ -15,3 +15,19 @@ def shadow(im, off=2, alpha=110):
 def A(im): return shadow(outline(down(im, 64, .84), 2, (0, 0, 0, 255)), 2)        # OSRS: black edge + drop shadow
 def B(im): return shadow(down(im, 64, .9), 2, 90)                                 # no edge, soft drop shadow
 def C(im): return outline(down(im, 64, .86), 1, (20, 14, 8, 230))                 # thin dark edge, no shadow
+import math
+def diag(im, min_ratio=2.2):
+    """long thin items lie corner to corner (handle bottom left), like OSRS"""
+    a = im.getchannel('A'); w, h = im.size; px = a.load(); xs = ys = n = 0; pts = []
+    for y in range(0, h, 2):
+        for x in range(0, w, 2):
+            if px[x, y] > 40: pts.append((x, y))
+    if len(pts) < 10: return im
+    mx = sum(p[0] for p in pts) / len(pts); my = sum(p[1] for p in pts) / len(pts)
+    sxx = sum((p[0] - mx) ** 2 for p in pts); syy = sum((p[1] - my) ** 2 for p in pts); sxy = sum((p[0] - mx) * (p[1] - my) for p in pts)
+    l1 = (sxx + syy) / 2 + math.sqrt(((sxx - syy) / 2) ** 2 + sxy ** 2); l2 = (sxx + syy) - l1
+    if l2 <= 0 or math.sqrt(l1 / l2) < min_ratio: return im
+    ang = math.degrees(math.atan2(2 * sxy, sxx - syy) / 2)   # main axis, image coords (y down)
+    big = Image.new('RGBA', (w * 2, h * 2)); big.alpha_composite(im, (w // 2, h // 2))
+    return big.rotate(ang + 45, resample=Image.BICUBIC)        # puts the axis on the rising diagonal
+def Cd(im): return C(diag(im))
