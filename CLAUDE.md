@@ -46,7 +46,7 @@ These notes were cleaned up on 17 Dec 2026. The full day-by-day log they replace
   - Harness: `$env:CHROME="C:\Program Files\Google\Chrome\Application\chrome.exe"; py -X utf8 tests\harness.py index.html`.
 
 ## Making a change
-1. **Write a patch script** `tests/patches_pNN_<what>.py`: string replacements, each asserting its target appears exactly once, on `index.html` and/or `3d-test/template.html`. The latest is p40; the next is p41.
+1. **Write a patch script** `tests/patches_pNN_<what>.py`: string replacements, each asserting its target appears exactly once, on `index.html` and/or `3d-test/template.html`. The latest is p41; the next is p42.
 2. **Rebuild** with `python3 3d-test/build.py` if template.html, map.json, widen.json, sets.js, scenes.json or any embedded model changed. It rewrites `K3D_B64` and `K3W` in index.html and kwik3d.html.
 3. **Syntax check:** `python3 tests/check_syntax.py index.html`.
 4. **Test:** see Tests below. For a quick browser check, use the harness's `make_qa_copy()` and `Game`, then `g.q("tutActive=false;cine=null;dlgClose();")` before testing.
@@ -73,6 +73,7 @@ These notes were cleaned up on 17 Dec 2026. The full day-by-day log they replace
   - `tests/rates.js` measures XP per hour per job. The order Cam wants is kitchen 18.6k, Kwik 21.3k, scrap 18.0k, repair 19.9k, mending 18.6k, morgue 17.1k, graves 6.9k; burying remains is about 3k. Keep that order if job XP changes.
 - **Node tests** (node + three, no browser): `tests/k3d_chain/chain_node.py` (every look, NPC and new piece: check new ones here), `k3d_hats/hats_node.py`, `k3d_enemies/enemies_node.py`, `k3d_wvest`, `k3d_gaiter`, `k3d_mcargo`, `k3d_cjacket`, `k3d_mrip`, `k3d_mglove`, `k3d_l20`, `k3d_l30`.
 - **Browser 3D tests:** `tests/k3d_test.py`, `k3d_anim_test.py`, `k3d_fight_test.py`, `k3d_swing_test.py`, `k3d_ui_test.py`, `k3d_camera_test.py`, `k3d_weld_test.py`, `k3d_skills/`.
+  - `k3d_fight_test.py` fails 'enemy models built' and then stops with a SyntaxError on 0.201 too (checked 17 Dec): out of date, not caused by the 2D removal.
   - Known timing flakes: k3d_anim 'death fall' / fishline / sling, k3d_swing 'bat Block keeps the punch', k3d_fight 'walking off stops your fight'. Rerun before believing them.
 
 ## 2D game code map (index.html; the rules still run here)
@@ -112,7 +113,8 @@ These notes were cleaned up on 17 Dec 2026. The full day-by-day log they replace
 ## 3D: how it runs
 - **Opening:** at load the game always opens the 3D view (`open3d()`): an iframe `#k3dw` built from `K3D_B64` (the live copy fetches the parts instead).
   - It passes `MARLOWE_INIT` {embedded, ui, run, pos, fence, equip, noRoofs, lights, look, fl}.
-  - `k3dDraw2D()` is false, so the 2D world is never drawn. The 2D drawing code is still in the file: Cam said "Leave 2d code for now". If asked to remove it, keep item icons, portraits, minimap, world map and patch-note sheets.
+  - The 2D town drawing was deleted on 17 Dec (p41; Cam's 2D removal plan). Still drawn in 2D on purpose for now: dialogue faces (`drawHead`/`drawAvatar`), the look preview, the minimap, the world map, the blackout wake-up (`povDraw`), item icons, patch-note sheets. The `#c` canvas only shows "Loading Marlowe..." before the 3D view opens.
+  - A 100 ms swapper still hides the 3D view for scenes it doesn't have (`k3dChapOK`/`k3dCineOK`); clicking every option on all 122 3D-clickable things (17 Dec) reached none of those, so it's believed unreachable.
   - The game's HTML interface (inventory, tabs, chat, bars, minimap, settings) sits over the iframe.
 - **Who does what:** the game owns the rules (ticks, combat, skills, shops, story, saves); the page owns walking, the camera, animation and drawing. They talk by postMessage.
   - **Game → page:** `marlowe3dState` every 200 ms when it changes (`k3dState`): act, spots, lk, doors, lsp, objk, drive, foes/fight/me/gnd/icons/ev, cop, scn. Also `marlowe3dLook`, `marlowe3dEquip`, `marlowe3dNoRoofs`, `marlowe3dLights`, `marlowe3dAct`, `marlowe3dEnemy`, `marlowe3dWalk` (minimap clicks), `marlowe3dKey`, `marlowe3dRun`, `marlowe3dChap` (church/forge/cave sets), `marlowe3dCine`, `marlowe3dStory`, `marlowe3dTryOn`, `marlowe3dOpts`, `marlowe3dLate`.
@@ -244,7 +246,7 @@ These notes were cleaned up on 17 Dec 2026. The full day-by-day log they replace
 - **Other preview viewers** (slugs in the old log): church sets, work motions, Manny torso, park animals, NPCs v2, hand tools, job items, pigeon, cruiser, cars preview, held items, hand gear, level-20/30 gear, vests, gaiter, cargo, ripstop, gloves, canvas jacket, chain.
 
 ## Recent changes (newest first; keep each to a line or two)
-- **17 Dec: 2D removal plan** (agreed with Cam). Keep the square-based rules; remove the old 2D picture. Part 1, hidden cleanup, each a small tested step: (1) tests stop using 2D ✅, (2) remove the 2D fallback, show "tap to retry" if 3D fails ✅ (p40: `marlowe3dReady`/`marlowe3dFail`, `k3dLoadFail`, 2-minute "Still loading" with Keep waiting), (3) delete the 2D town drawing, (4) remove the unseen 2D pigeons (minimap pigeon dots go too), (5) remove dead 2D mouse handling (keep what k3dMenu/k3dClick use), (6) keep cutscene camera numbers as plain directions (no visible change). Part 2, visible: world map with wide streets, Lenny sits (picture first), animated 3D talking face drawn by the same 3D engine (preview mouth+blink vs. also nod/tilt), blackout wake-up scene (preview, then Cam decides), turtle pet in 3D (Canal Snapper, then the 9 forms). Item icons, minimap, patch-note pictures stay; maybe redo inventory icons after. No patch or push until all done and Cam says so; then 0.202.
+- **17 Dec: 2D removal plan** (agreed with Cam). Keep the square-based rules; remove the old 2D picture. Part 1, hidden cleanup, each a small tested step: (1) tests stop using 2D ✅, (2) remove the 2D fallback, show "tap to retry" if 3D fails ✅ (p40: `marlowe3dReady`/`marlowe3dFail`, `k3dLoadFail`, 2-minute "Still loading" with Keep waiting), (3) delete the 2D town drawing ✅ (p41: 104 functions + 38 tables, 213 KB; found with acorn, `/tmp/bld/deadall.js` in the patch notes), (4) remove the unseen 2D pigeons (minimap pigeon dots go too), (5) remove dead 2D mouse handling (keep what k3dMenu/k3dClick use), (6) keep cutscene camera numbers as plain directions (no visible change). Part 2, visible: world map with wide streets, Lenny sits (picture first), animated 3D talking face drawn by the same 3D engine (preview mouth+blink vs. also nod/tilt), blackout wake-up scene (preview, then Cam decides), turtle pet in 3D (Canal Snapper, then the 9 forms). Item icons, minimap, patch-note pictures stay; maybe redo inventory icons after. No patch or push until all done and Cam says so; then 0.202.
 - **17 Dec:** walking (ground click, Walk here, minimap) closes an open dialogue except in the tutorial and cutscenes (p39). Pushed and live.
 - **17 Dec:** the Lights button moved into Settings as the Lighting toggle (p38). Pushed and live.
 - **17 Dec:** `main` brought up to 0.201: the 0.201 work had been left on branch `claude/confident-hawking-tc571c`.
