@@ -1,7 +1,7 @@
 """Small 3D models for the inventory items that had none, so their icons can be drawn from 3D like the rest (17 Dec 2026,
 Cam: "Model the rest first"). Only used to draw icons (style C), never shown in the 3D world, so they stay simple.
 All designed by Claude from the items' names, examine texts and old 2D icons; no other reference.
-Each item is one object named by its item id. Batch 1: fish and food.
+Each item is one object named by its item id. Batch 1: fish and food. Batch 2: scrap and materials.
 Run: python3 -I make_items.py <out.glb>"""
 import os, sys, math
 src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'turtle3d', 'make_snapper.py')).read()
@@ -198,6 +198,222 @@ def _():
         for a0, r in ((0, .03), (2.2, .025), (4.1, .02)):
             sweep(bm, [(math.cos(a0 + t) * r, math.sin(a0 + t) * r, .066 + .006 * math.sin(t * 4)) for t in [i * .35 for i in range(8)]], .0045, 5)
     o = obj('worms', (0, 0, 0), [(tub, TUB), (dirt, DIRT), (worms, WORM)]); return o
+
+# ---------------------------------------------------------------- batch 2: scrap and materials
+import random
+def jit(vs, a, seed):
+    r = random.Random(seed)
+    for v in vs: v.co += Vector((r.uniform(-a, a), r.uniform(-a, a), r.uniform(-a, a)))
+def sheet(bm, w, d, th, nx=4, ny=3, bend=0, crumple=0, seed=1):
+    """a thin sheet split into a grid (so it can bend or crumple)"""
+    vs = {}
+    for i in range(nx + 1):
+        for j in range(ny + 1):
+            x = -w / 2 + w * i / nx; y = -d / 2 + d * j / ny; z = bend * x * x
+            vs[i, j, 0] = bm.verts.new((x, y, z)); vs[i, j, 1] = bm.verts.new((x, y, z + th))
+    for i in range(nx):
+        for j in range(ny):
+            bm.faces.new((vs[i, j, 1], vs[i + 1, j, 1], vs[i + 1, j + 1, 1], vs[i, j + 1, 1]))
+            bm.faces.new((vs[i, j + 1, 0], vs[i + 1, j + 1, 0], vs[i + 1, j, 0], vs[i, j, 0]))
+    for i in range(nx):
+        for k in ((i, 0, i + 1, 0), (i + 1, ny, i, ny)):
+            a, b = (k[0], k[1]), (k[2], k[3]); bm.faces.new((vs[a + (0,)], vs[b + (0,)], vs[b + (1,)], vs[a + (1,)]))
+    for j in range(ny):
+        for k in ((0, j + 1, 0, j), (nx, j, nx, j + 1)):
+            a, b = (k[0], k[1]), (k[2], k[3]); bm.faces.new((vs[a + (0,)], vs[b + (0,)], vs[b + (1,)], vs[a + (1,)]))
+    if crumple:
+        r = random.Random(seed)
+        for i in range(nx + 1):
+            for j in range(ny + 1):
+                dz = r.uniform(-crumple, crumple); dx = r.uniform(-crumple, crumple) * .5
+                for t in (0, 1): vs[i, j, t].co += Vector((dx, 0, dz))
+    return list(vs.values())
+def blob(bm, c, r, seed, a=.25, seg=10, ring=6):
+    vs = sphere(bm, c, r, seg, ring); rr = random.Random(seed)
+    for v in vs:
+        d = v.co - Vector(c); v.co = Vector(c) + d * (1 + rr.uniform(-a, a))
+    return vs
+def helix(n, r, pitch, turns, z0=0):
+    return [(r * math.cos(2 * math.pi * turns * i / n), r * math.sin(2 * math.pi * turns * i / n), z0 + pitch * turns * i / n) for i in range(n + 1)]
+
+@item('rag')
+def _():
+    def fn(bm): vs = sheet(bm, .16, .12, .004, 6, 5, crumple=.02, seed=3)
+    o = obj('rag', (0, 0, 0), [(fn, mat('rag', '#857a68'), mat('rag_dirt', '#5e5446'), lambda f: (int(f.calc_center_median().x * 60) + int(f.calc_center_median().y * 50)) % 3 == 0)]); return o
+@item('cardboard')
+def _():
+    def fn(bm):
+        vs = sheet(bm, .2, .14, .004, 4, 2, seed=2)
+        for v in vs:
+            if v.co.x > .05: v.co.z += (v.co.x - .05) * .5
+    def tape(bm): box(bm, (-.02, 0, .0045), (.03, .14, .001))
+    return obj('cardboard', (0, 0, 0), [(fn, mat('card', '#b08a5a'), mat('card_edge', '#8a6a42'), lambda f: abs(f.normal.z) < .5), (tape, mat('card_tape', '#cdb88e'))])
+@item('string')
+def _():
+    def fn(bm): sweep(bm, [(.04 * math.cos(t) + .01 * t, .03 * math.sin(t), .002 * t) for t in [i * .25 for i in range(40)]], .0025, 5)
+    return obj('string', (0, 0, 0), [(fn, mat('string', '#d8ccaa'))])
+@item('wood')
+def _():
+    def fn(bm):
+        vs = sheet(bm, .26, .07, .018, 6, 1)
+        r = random.Random(4)
+        for v in vs:
+            if v.co.x > .11: v.co.x += r.uniform(-.02, .025); v.co.y += r.uniform(-.006, .006)
+    def nail(bm): tube(bm, (-.09, 0, .018), (-.09, 0, .021), .005, .005, 8)
+    return obj('wood', (0, 0, 0), [(fn, mat('wood', '#9a7a52'), mat('wood_end', '#c4a478'), lambda f: abs(f.normal.x) > .5), (nail, mat('nail', '#3a3632'))])
+@item('cloth')
+def _():
+    def fn(bm):
+        sheet(bm, .14, .12, .006, 3, 3)
+        vs = sheet(bm, .14, .12, .006, 3, 3)
+        for v in vs: v.co = Vector((v.co.x + .015, v.co.y - .012, v.co.z + .007))
+    return obj('cloth', (0, 0, 0), [(fn, mat('cloth', '#5f6f8e'))])
+@item('lscrap')
+def _():
+    def fn(bm):
+        for (x, y, rz, sd) in ((-.03, .01, .3, 1), (.03, -.01, -.5, 2), (.0, .03, 1.2, 3)):
+            pts = []; r = random.Random(sd)
+            for k in range(7):
+                a = 2 * math.pi * k / 7; rr = .035 * r.uniform(.6, 1.1)
+                pts.append((x + rr * math.cos(a + rz) * 1.4, y + rr * math.sin(a + rz)))
+            prism(bm, pts, sd * .004, sd * .004 + .004)
+    return obj('lscrap', (0, 0, 0), [(fn, mat('leather_s', '#6a4a30'), mat('leather_s2', '#7e5a3a'), lambda f: f.calc_center_median().z > .009)])
+@item('wire')
+def _():
+    def fn(bm):
+        r = random.Random(5); p = Vector((0, 0, 0)); pts = []
+        for i in range(60):
+            a = i * .45; pts.append((.045 * math.cos(a) + r.uniform(-.008, .008), .035 * math.sin(a * 1.3) + r.uniform(-.008, .008), .012 * math.sin(a * .7)))
+        sweep(bm, pts, .0025, 5)
+    def ends(bm):
+        sweep(bm, [(.05, .0, .0), (.07, .01, .0)], .0012, 4)
+    return obj('wire', (0, 0, 0), [(fn, mat('wire', '#2a2a2a')), (ends, mat('copper', '#c8743a'))])
+@item('elec')
+def _():
+    def board(bm):
+        vs = sheet(bm, .14, .1, .003, 2, 2)
+        for v in vs:
+            if v.co.x > .05 and v.co.y > .03: v.co.x -= .025
+    def chips(bm):
+        for (x, y, sx, sy) in ((-.03, .01, .03, .02), (.02, -.02, .02, .02), (.03, .025, .015, .01)): box(bm, (x, y, .006), (sx, sy, .006))
+    def caps(bm):
+        for (x, y) in ((-.05, -.03), (-.04, -.03), (.0, .03)): tube(bm, (x, y, .003), (x, y, .02), .005, .005, 8)
+    return obj('elec', (0, 0, 0), [(board, mat('pcb', '#3f8a4a')), (chips, mat('chip', '#262626')), (caps, mat('cap', '#3a64b8'))])
+@item('rubber')
+def _():
+    def fn(bm):
+        pts = [(-.08 + .16 * i / 20, .025 * math.sin(i / 20 * math.pi * 2), 0) for i in range(21)]
+        for i in range(20):
+            a, b = Vector(pts[i]), Vector(pts[i + 1])
+        vs = sheet(bm, .16, .022, .004, 16, 1)
+        for v in vs: v.co.y += .025 * math.sin((v.co.x + .08) / .16 * math.pi * 2)
+    return obj('rubber', (0, 0, 0), [(fn, mat('rubber', '#2a2826'))])
+@item('canvas')
+def _():
+    def fn(bm):
+        vs = sheet(bm, .16, .12, .008, 4, 3)
+        vs2 = sheet(bm, .16, .12, .008, 4, 3)
+        for v in vs2: v.co = Vector((v.co.x, v.co.y + .008, v.co.z + .009))
+        vs3 = sheet(bm, .16, .12, .008, 4, 3)
+        for v in vs3: v.co = Vector((v.co.x - .006, v.co.y - .004, v.co.z + .018))
+    return obj('canvas', (0, 0, 0), [(fn, mat('canvas', '#b8a882'), mat('canvas_e', '#9a8c6a'), lambda f: abs(f.normal.z) < .5)])
+@item('rope')
+def _():
+    def fn(bm):
+        pts = []
+        for i in range(90):
+            a = i / 90 * 2 * math.pi * 3.2; r = .05 - .0016 * (i / 90) * 3.2 * 3
+            pts.append((r * math.cos(a), r * math.sin(a), .005 * math.sin(a * 2) + .012 * (i // 30)))
+        sweep(bm, pts, .007, 6)
+    return obj('rope', (0, 0, 0), [(fn, mat('rope', '#b89a62'))])
+@item('leather')
+def _():
+    def fn(bm):
+        vs = sheet(bm, .2, .14, .005, 6, 4, crumple=.004, seed=7)
+        for v in vs:
+            x, y = v.co.x, v.co.y; k = 1 - .25 * abs(math.sin(math.atan2(y, x) * 2))
+            v.co.x *= k; v.co.y *= k; v.co.z += 1.2 * x * x
+    return obj('leather', (0, 0, 0), [(fn, mat('leather', '#7a4e2e'))])
+def metal_sheet(k, col, w, d, cr, seed):
+    def fn(bm):
+        vs = sheet(bm, w, d, .003, 5, 4, bend=1.5, crumple=cr, seed=seed)
+    return obj(k, (0, 0, 0), [(fn, mat(k, col), mat(k + '_e', shade(col, .7)), lambda f: abs(f.normal.z) < .5)])
+ITEMS['tin'] = lambda: metal_sheet('tin', '#aeb2b6', .16, .1, .008, 11)
+ITEMS['alum'] = lambda: metal_sheet('alum', '#c8ccd2', .14, .12, .02, 12)
+@item('steel')
+def _():
+    def fn(bm):
+        prism(bm, [(-.012, -.012), (.012, -.012), (.012, -.008), (-.008, -.008), (-.008, .012), (-.012, .012)], -.12, .12)
+    o = obj('steel', (0, 0, 0), [(fn, mat('steel', '#7a8088'), mat('steel_e', '#5e646c'), lambda f: abs(f.normal.z) > .5)]); o.rotation_euler = (0, math.radians(90), 0); return o
+@item('copper')
+def _():
+    def fn(bm):
+        for k in range(3):
+            pts = [(.04 * math.cos(t) + k * .006, .03 * math.sin(t), .004 * k) for t in [i * .3 for i in range(22)]]
+            sweep(bm, pts, .0022, 5)
+    return obj('copper', (0, 0, 0), [(fn, mat('copper', '#c8743a'))])
+@item('iron')
+def _():
+    def fn(bm):
+        tube(bm, (0, 0, 0), (0, 0, .1), .022, .022, 10, cap=True)
+        tube(bm, (0, 0, .1), (0, 0, .112), .038, .038, 10)
+        blob(bm, (.0, .0, .0), (.024, .024, .01), 9, .3, 8, 4)
+    o = obj('iron', (0, 0, 0), [(fn, mat('iron', '#8a4a2a'), mat('iron_r', '#6a3a22'), lambda f: f.calc_center_median().z < .04)]); o.rotation_euler = (0, math.radians(70), 0); return o
+@item('brass')
+def _():
+    def fn(bm):
+        sweep(bm, [(0, 0, 0), (0, 0, .04), (.006, 0, .056), (.02, 0, .062), (.05, 0, .062)], .012, 10)
+        prism(bm, [(.028 * math.cos(a * math.pi / 3), .028 * math.sin(a * math.pi / 3)) for a in range(6)], -.012, .004)
+    return obj('brass', (0, 0, 0), [(fn, mat('brass', '#c8a040'))])
+@item('plock')
+def _():
+    def fn(bm):
+        prism(bm, [(-.06, -.02), (.02, -.02), (.02, .02), (-.06, .02)], 0, .003)
+        prism(bm, [(.024, -.012), (.06, -.012), (.06, .012), (.024, .012)], 0, .003)
+        tube(bm, (.022, -.02, .003), (.022, .02, .003), .004, .004, 8)
+    def loop(bm): sweep(bm, [(-.02 + .012 * math.cos(t), .0, .003 + .016 * abs(math.sin(t))) for t in [i * math.pi / 8 for i in range(9)]], .003, 6)
+    def holes(bm):
+        for x in (-.05, -.035): tube(bm, (x, 0, .003), (x, 0, .0034), .003, .003, 8)
+    return obj('plock', (0, 0, 0), [(fn, mat('latch', '#a8acb0')), (loop, mat('latch_l', '#8a8e92')), (holes, mat('latch_h', '#3a3a3a'))])
+@item('hooks')
+def _():
+    def fn(bm):
+        for i, (x, y, a) in enumerate(((-.025, 0, .2), (0, .01, -.1), (.025, -.005, .3))):
+            pts = [(0, 0, .05), (0, 0, .015)] + [(.009 * (1 - math.cos(t)), 0, .009 * -math.sin(t) + .015 * 0) for t in [j * .45 for j in range(1, 8)]]
+            pts = [(x + px * math.cos(a) - py * math.sin(a), y + px * math.sin(a) + py * math.cos(a), pz) for px, py, pz in pts]
+            sweep(bm, pts, .0012, 4)
+            tube(bm, (x, y, .05), (x, y, .053), .003, .003, 6)
+    return obj('hooks', (0, 0, 0), [(fn, mat('hook', '#b8bcc0'))])
+@item('coil')
+def _():
+    def fn(bm): sweep(bm, helix(120, .022, .004, 10), .0028, 5)
+    o = obj('coil', (0, 0, 0), [(fn, mat('copper', '#c8743a'))]); o.rotation_euler = (math.radians(90), 0, 0); return o
+@item('needle')
+def _():
+    def fn(bm): sweep(bm, [(-.05, 0, 0), (-.04, 0, 0), (.04, 0, 0), (.05, 0, 0)], [.0002, .0012, .0012, .0012], 6)
+    def eye(bm): sweep(bm, [(.05 + .004 * math.cos(t), .0, .0025 * math.sin(t)) for t in [i * math.pi / 6 for i in range(13)]], .0007, 4)
+    return obj('needle', (0, 0, 0), [(fn, mat('needle', '#c8ccd0')), (eye, mat('needle', '#c8ccd0'))])
+@item('thread')
+def _():
+    def sp(bm): tube(bm, (0, 0, 0), (0, 0, .006), .018, .018, 12); tube(bm, (0, 0, .044), (0, 0, .05), .018, .018, 12); tube(bm, (0, 0, .006), (0, 0, .044), .007, .007, 8)
+    def th(bm): tube(bm, (0, 0, .007), (0, 0, .043), .015, .015, 12)
+    o = obj('thread', (0, 0, 0), [(sp, mat('spool', '#c9a06a')), (th, mat('thread', '#b8322a'))]); return o
+@item('bucket')
+def _():
+    def fn(bm): tube(bm, (0, 0, 0), (0, 0, .13), .055, .07, 16, cap=False); tube(bm, (0, 0, 0), (0, 0, .002), .055, .055, 16)
+    def rim(bm): sweep(bm, [(.071 * math.cos(t), .071 * math.sin(t), .13) for t in [i * math.pi / 10 for i in range(21)]], .003, 5)
+    def handle(bm): sweep(bm, [(.07 * math.cos(t), 0, .12 + .07 * math.sin(t)) for t in [i * math.pi / 10 for i in range(11)]], .0025, 5)
+    return obj('bucket', (0, 0, 0), [(fn, mat('bucket', '#8f969a')), (rim, mat('bucket_r', '#6f767a')), (handle, mat('bucket_h', '#5a5f62'))])
+@item('handline')
+def _():
+    def frame(bm):
+        prism(bm, [(-.06, -.04), (.06, -.04), (.06, -.025), (.03, -.025), (.03, .025), (.06, .025), (.06, .04), (-.06, .04), (-.06, .025), (-.03, .025), (-.03, -.025), (-.06, -.025)], 0, .008)
+    def line(bm):
+        for k in range(5): box(bm, (0, -.018 + k * .009, .004), (.064, .007, .012))
+    def hook(bm):
+        pts = [(.06, .04, .004), (.075, .05, .004), (.085, .065, .004)] + [(.085 + .006 * (1 - math.cos(t)), .065 - .006 * math.sin(t), .004) for t in [j * .5 for j in range(1, 7)]]
+        sweep(bm, pts, .0009, 4)
+    return obj('handline', (0, 0, 0), [(frame, mat('hl_wood', '#8a5a32')), (line, mat('hl_line', '#e8e2d0')), (hook, mat('hook', '#b8bcc0'))])
 
 if __name__ == '__main__':
     clear(); x = 0
