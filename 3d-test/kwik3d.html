@@ -2238,7 +2238,8 @@ const leaveB=document.getElementById('leave');function leave(){try{parent.postMe
 if(INIT.embedded){}   /* p29: 3D only, no 2D view button */   /* p28: Esc no longer leaves the 3D view (it is the game now) */
 /* messages from the game: equipment changed, roof setting changed */
 addEventListener('message',e=>{const d=e.data||{};if(d.marlowe3dState)skState(d.marlowe3dState);if(d.marlowe3dEnemy)enemyAct(d.marlowe3dEnemy.i,d.marlowe3dEnemy.a);if(typeof d.marlowe3dAct==='string'){if(d.marlowe3dAct==='stop')stopAct();else doAct(d.marlowe3dAct);}if(d.marlowe3dLook)LOOK=d.marlowe3dLook;if(typeof d.marlowe3dRun==='boolean')setRun(d.marlowe3dRun,true);if(d.marlowe3dWalk&&!SK.kind&&!CH.on){const w=d.marlowe3dWalk;if(model&&!FT.dead){player.target=null;walkTo(w.x|0,w.y|0);}}if(d.marlowe3dKey){const m={arrowleft:'rl',arrowright:'rr',arrowup:'tu',arrowdown:'td'}[String(d.marlowe3dKey.k).toLowerCase()];if(m)hold[m]=d.marlowe3dKey.d?1:0;}if(d.marlowe3dEquip){EQ=d.marlowe3dEquip;WELDH=false;if(model){applyEquip(model,EQ);applyLook(model,LOOK,EQ);}}
-  if('marlowe3dNoRoofs' in d){NOROOFS=!!d.marlowe3dNoRoofs;insideB=undefined;updateInside();}});
+  if('marlowe3dNoRoofs' in d){NOROOFS=!!d.marlowe3dNoRoofs;insideB=undefined;updateInside();}
+  if('marlowe3dLights' in d&&!!d.marlowe3dLights!==lightsOn)setLights(!!d.marlowe3dLights);});
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')hold.rl=1;if(k==='arrowright'||k==='d')hold.rr=1;if(k==='arrowup'||k==='w')hold.tu=1;if(k==='arrowdown'||k==='s')hold.td=1;if(k==='r')setRun(!player.run);});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')hold.rl=0;if(k==='arrowright'||k==='d')hold.rr=0;if(k==='arrowup'||k==='w')hold.tu=0;if(k==='arrowdown'||k==='s')hold.td=0;});
 addEventListener('wheel',e=>{cam.dist=THREE.MathUtils.clamp(cam.dist*(1+Math.sign(e.deltaY)*.1),5,30);},{passive:true});
@@ -2287,13 +2288,14 @@ const fireLight=new THREE.PointLight('#ff8a3a',2.2,5,1.6);scene.add(fireLight);f
 const flames=FIRE.map(f=>{const g=new THREE.ConeGeometry(.16,.45,6);const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:'#ffa23a'}));m.position.set(f.x,f.y+.2,f.z);scene.add(m);fireLight.position.set(f.x,f.y+.6,f.z);return m;});
 /* Lights toggle: off = no sun, shadows, fire glow, shine or reflections; just flat colour */
 let lightsOn=true;try{lightsOn=localStorage.getItem('marlowe3d-lights')!=='off';}catch(e){}
+if(typeof INIT.lights==='boolean')lightsOn=INIT.lights;   /* p38: in the game the Lighting setting lives in Settings */
 const lightsB=document.getElementById('lights');
-function setLights(on){lightsOn=on;lightsB.classList.toggle('on',on);
+function setLights(on){lightsOn=on;if(lightsB)lightsB.classList.toggle('on',on);
   sun.visible=hemi.visible=fireLight.visible=on;flat.visible=!on;
   renderer.shadowMap.enabled=on;renderer.toneMapping=on?THREE.ACESFilmicToneMapping:THREE.NoToneMapping;
   scene.traverse(o=>{if(o.material){for(const m of [].concat(o.material))m.needsUpdate=true;}});
   try{localStorage.setItem('marlowe3d-lights',on?'on':'off');}catch(e){}}
-lightsB.onclick=()=>{setLights(!lightsOn);chat(lightsOn?'Lighting on.':'Lighting and reflections off.');};
+if(INIT.ui)lightsB.remove();else lightsB.onclick=()=>{setLights(!lightsOn);chat(lightsOn?'Lighting on.':'Lighting and reflections off.');};
 setLights(lightsOn);
 function frame(){
   const dt=Math.min(clock.getDelta(),.1),now=performance.now();
