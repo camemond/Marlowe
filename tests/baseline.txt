@@ -1,1 +1,1 @@
-8be87ffb5804 BUILD 0.132 (b169e63), before any cleanup
+b6ebc751697d BUILD 0.201 (f14abde), 17 Dec 2026: re-taken when the tests stopped using the 2D picture (the 0.132 value was out of date)

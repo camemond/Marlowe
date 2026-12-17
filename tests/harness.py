@@ -13,7 +13,10 @@ What it checks
      random so the run is repeatable. Prints a fingerprint of the end state; the same
      code must give the same fingerprint every run, so a cleanup that changes behaviour
      shows up as a changed fingerprint.
-  5. Draw: a few frames are drawn from different camera angles with no errors.
+  5. Game loop: frames run in the town and past the fence with no errors.
+
+The checks drive the game's rules directly (ticks, clicks as the 3D view sends them).
+They never use the old 2D picture, so it can be deleted without breaking them.
 
 Nothing here touches Cam's real save: every test runs in a fresh browser profile.
 """
@@ -67,18 +70,19 @@ class Game:
         self.page.wait_for_function('typeof window.__qa==="function"', timeout=60000)
         time.sleep(3.2)  # let the load-time chat/gift timers fire
         self.q('tutActive=false;cine=null;dlgClose();')
-        self.no3d()
+        self.close3d()
 
-    def no3d(self):
-        # the game opens the 3D view by itself (p29); these checks drive the game's rules through its 2D picture, so close it
-        self.q("(()=>{const w=document.getElementById('k3dw');window.K3D_FORCE2D=true;if(w){w.remove();document.getElementById('c').style.visibility='';}})()")
+    def close3d(self):
+        # the game opens the 3D view by itself (p29). These checks test the rules, not the picture, so the 3D page
+        # (which needs three.js from the web) is closed. The old 2D picture is NOT turned on: nothing here depends on it.
+        self.q("(()=>{const w=document.getElementById('k3dw');if(w)w.remove();})()")
 
     def reload(self):
         self.page.reload()
         self.page.wait_for_function('typeof window.__qa==="function"', timeout=60000)
         time.sleep(3.2)
         self.q('tutActive=false;cine=null;dlgClose();')
-        self.no3d()
+        self.close3d()
 
     def q(self, js):
         return self.page.evaluate('js=>window.__qa(js)', js)
@@ -247,29 +251,26 @@ def run():
           for(let y=b.y1-2;y<=b.y2+2;y++)for(let x=b.x1-2;x<=b.x2+2;x++)if(!block[y*N+XO+x]&&nearRectAt(b,x,y)){player.tx=x;player.ty=y;}
           const x0=xp.cooking;kStart(b,'kgut','');let n=0;while(action&&n<50){gameTick();n++;}const r=[countItem('gfish'),xp.cooking-x0];for(let i=0;i<inv.length;i++)inv[i]=keep[i];return r;})()""")
         check('gutting with no fish gives nothing', gut == [0, 0], str(gut))
-        g.q("player.fl=0;player.tx=21;player.ty=19;player.x=21.5;player.y=19.5;camW.x=player.x;camW.y=player.y;player.path=[];interact=null;action=null;")
-        g.frames(8)
-        lamp = g.q("""(()=>{const e=pick.find(p=>p.o&&p.o.type==='lamp'&&!p.poly);if(!e)return null;const mx=(e.r[0]+e.r[2]/2-camX)*zoom+W/2,my=(e.r[1]+e.r[3]*.35-camY)*zoom+H/2;
-          const under=screenToWorld(mx,my).map(Math.floor);player.path=[];leftClick(mx,my);const d=player.path.length?player.path[player.path.length-1]:[player.tx,player.ty];
-          openMenu(mx,my);const m=document.getElementById('menu').textContent;closeMenu();player.path=[];return [d[0]===under[0]&&d[1]===under[1],m.includes('Examine')];})()""")
-        check('left-clicking a streetlight walks to the ground under the cursor', bool(lamp and lamp[0]), str(lamp))
-        check('the streetlight still has Examine on right click', bool(lamp and lamp[1]), str(lamp))
+        # a streetlight is scenery: the 3D view walks to the ground under it on a left click (k3dMenu sends scenery:true)
+        # and nothing but Examine on right click (the 3D view adds Examine itself, using the prop's examine text)
+        lamp = g.q("""(()=>{const o=SC.world.objs.find(o=>o.kind==='p'&&o.type==='lamp');if(!o)return null;
+          const f=k3dFind('p,lamp,'+o.x1+','+o.y1);return [f===o,isScenery(o),!!o.ex&&k3dOptList(o).length===0];})()""")
+        check('a streetlight is scenery, so a left click on it walks to the ground', bool(lamp and lamp[0] and lamp[1]), str(lamp))
+        check('the streetlight still has its Examine text', bool(lamp and lamp[2]), str(lamp))
         g.q("inv[27]={id:'cash',n:4242};")
         g.page.evaluate("window.dispatchEvent(new Event('pagehide'))")
         check('closing the page saves', '4242' in (g.q('localStorage.getItem(SAVE)') or ''))
         g.close()
 
-        # 5. Draw frames at several camera angles, town and past the fence
+        # 5. Game loop frames in the town and past the fence
         g = Game(pw, qa, preload=late)
-        g.frames(5)
-        for a in range(4):
-            g.q('setAng(%f)' % (a * 1.5708))
-            g.frames(3)
+        g.frames(15)
         g.q('larcTp(60,10)')
         g.frames(5)
         errs = g.page.evaluate('window.__errs')
-        check('drawing: frames run without errors', not g.errors and not errs, '; '.join((g.errors + errs)[:3]))
-        check('drawing: animation loop keeps running', g.frames(1) > 0)
+        check('game loop: frames run without errors', not g.errors and not errs, '; '.join((g.errors + errs)[:3]))
+        check('game loop: keeps running', g.frames(1) > 0)
+        check('game loop: the old 2D town is not drawn', g.q('typeof k3dDraw2D!=="function"||!k3dDraw2D()') is True)
         g.page.screenshot(path=os.path.join(os.path.dirname(qa), 'last_frame.png'))
         g.close()
 

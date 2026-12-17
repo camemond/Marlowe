@@ -65,7 +65,7 @@ These notes were cleaned up on 17 Dec 2026. The full day-by-day log they replace
 
 ## Tests
 - **`python3 -I tests/harness.py [file]`** (about 4 min, 39 checks): new game, late-game save round trip, old-save conversions, a seeded 5,400-tick soak fingerprint (`tests/baseline.txt`), jobs (`tests/jobs_baseline.txt`) and drawing.
-  - It forces the 2D view (`no3d`, `K3D_FORCE2D`) because its checks drive the rules through the 2D picture.
+  - It closes the 3D page (`close3d`) and tests the rules directly; it no longer uses the 2D picture (17 Dec), so 2D code can be deleted without breaking it. Fingerprint on 0.201: `b6ebc751697d`.
   - In the cloud, 5 checks fail only on blocked web fonts.
   - A cleanup that shouldn't change behaviour must keep the fingerprint.
 - **Jobs:**
@@ -244,6 +244,7 @@ These notes were cleaned up on 17 Dec 2026. The full day-by-day log they replace
 - **Other preview viewers** (slugs in the old log): church sets, work motions, Manny torso, park animals, NPCs v2, hand tools, job items, pigeon, cruiser, cars preview, held items, hand gear, level-20/30 gear, vests, gaiter, cargo, ripstop, gloves, canvas jacket, chain.
 
 ## Recent changes (newest first; keep each to a line or two)
+- **17 Dec: 2D removal plan** (agreed with Cam). Keep the square-based rules; remove the old 2D picture. Part 1, hidden cleanup, each a small tested step: (1) tests stop using 2D ✅, (2) remove the 2D fallback, show "tap to retry" if 3D fails, (3) delete the 2D town drawing, (4) remove the unseen 2D pigeons (minimap pigeon dots go too), (5) remove dead 2D mouse handling (keep what k3dMenu/k3dClick use), (6) keep cutscene camera numbers as plain directions (no visible change). Part 2, visible: world map with wide streets, Lenny sits (picture first), animated 3D talking face drawn by the same 3D engine (preview mouth+blink vs. also nod/tilt), blackout wake-up scene (preview, then Cam decides), turtle pet in 3D (Canal Snapper, then the 9 forms). Item icons, minimap, patch-note pictures stay; maybe redo inventory icons after. No patch or push until all done and Cam says so; then 0.202.
 - **17 Dec:** walking (ground click, Walk here, minimap) closes an open dialogue except in the tutorial and cutscenes (p39). Pushed and live.
 - **17 Dec:** the Lights button moved into Settings as the Lighting toggle (p38). Pushed and live.
 - **17 Dec:** `main` brought up to 0.201: the 0.201 work had been left on branch `claude/confident-hawking-tc571c`.
