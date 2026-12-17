@@ -24,6 +24,12 @@
 ## Around town
 - Some people around town now sit down instead of standing.
 
+## Pets
+- Your pet turtle now follows you around in 3D, looking like whichever form it has taken. Click it to pick it up.
+
+## Story
+- One of the story's scenes now plays out in 3D.
+
 ## Loading
 - If Marlowe can't load, you now get a message with a Try again button instead of a blank screen. If loading is slow, you can choose to keep waiting.
 
@@ -37,4 +43,4 @@
 
 ## Left out on purpose
 - No technical details: nothing about how the game and the 3D view talk to each other, how loading or saving works, test hooks, or which objects were affected by the click fix.
-- No storyline people or places.
+- No storyline people or places, and the 3D story scene is not named or described.
