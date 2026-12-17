@@ -50,17 +50,58 @@ def grinder(hi, cordless):
         b.tube([(0, 0, -.18), (.01, 0, -.22), (.03, 0, -.25)] if hi else [(0, 0, -.18), (.03, 0, -.25)], .0042, 5, 'grip')
     return b.done('Tool_grinder_' + ('cordless' if cordless else 'corded'))
 
-def ti_scrap(hi):
-    b = B(); n = 8 if hi else 6
-    pts = [(0, 0, -.09), (0, 0, -.02), (.012, 0, .035), (.04, 0, .075), (.075, 0, .095)] if hi else [(0, 0, -.09), (0, 0, -.02), (.035, 0, .07), (.075, 0, .095)]
-    mats = ['ti'] * len(pts)
-    b.tube(pts, .021, n, 'ti')
-    # heat tint band at the bend (a slightly larger sleeve), and the flange at the cut end
-    b.tube([(0, 0, -.025), (.006, 0, .012)] if hi else [(0, 0, -.025), (.006, 0, .012)], .0215, n, 'ti_heat', caps=(0, 0))
-    if hi: b.tube([(0, 0, -.04), (0, 0, -.025)], .0218, n, 'ti_gold', caps=(0, 0))
-    b.tube([(0, 0, -.098), (0, 0, -.09)], .033, n, 'ti')
-    return b.done('Tool_ti_scrap')
+def tint_image():
+    """brushed titanium with a smooth heat-tint gradient along the pipe (v): bare, straw, gold, bronze, purple, deep blue,
+    light blue, bare again; the band edges wobble a little round the pipe (u), as real weld heat does (Cam: "blue and gold sheen")"""
+    import numpy as np
+    W, H = 64, 256
+    stops = [(0, '#8a929a'), (.18, '#8a929a'), (.28, '#c8b070'), (.36, '#c89a48'), (.44, '#9a6a50'), (.52, '#7a4a88'),
+             (.60, '#3a4aa0'), (.70, '#4a78b8'), (.80, '#8aa8c0'), (.90, '#8a929a'), (1, '#8a929a')]
+    hx = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], float) / 255
+    u = np.arange(W) / W; v = np.arange(H) / H
+    wob = .03 * np.sin(u * 2 * np.pi) + .015 * np.sin(u * 6 * np.pi + 1)
+    vv = np.clip(v[:, None] + wob[None, :], 0, 1)
+    img = np.zeros((H, W, 3))
+    for (a, ca), (b2, cb) in zip(stops, stops[1:]):
+        m = (vv >= a) & (vv <= b2); f = ((vv - a) / max(b2 - a, 1e-6))[m][:, None]; f = f * f * (3 - 2 * f)
+        img[m] = hx(ca) * (1 - f) + hx(cb) * f
+    streak = (np.random.default_rng(5).random(W) - .5) * .08
+    img = np.clip(img * (1 + streak[None, :, None]), 0, 1)
+    px = np.ones((H, W, 4)); px[..., :3] = img ** 2.2
+    im = bpy.data.images.new('ti_tint', W, H); im.pixels = px.ravel(); im.pack(); return im
 
+def ti_scrap(hi):
+    b = B(); n = 10 if hi else 6
+    pts = [(0, 0, -.09), (0, 0, -.02), (.012, 0, .035), (.04, 0, .075), (.075, 0, .095)] if hi else [(0, 0, -.09), (0, 0, -.02), (.035, 0, .07), (.075, 0, .095)]
+    if hi:   # more rings where the colours change, so the gradient reads smoothly
+        pts = [(0, 0, -.09), (0, 0, -.06), (0, 0, -.035), (0, 0, -.01), (.006, 0, .02), (.016, 0, .042), (.04, 0, .075), (.075, 0, .095)]
+    b.tube(pts, .021, n, 'ti')
+    b.tube([(0, 0, -.098), (0, 0, -.09)], .033, n, 'ti')                  # flange at the cut end
+    o = b.done('Tool_ti_scrap')
+    # one textured material; UV: u round the pipe, v along it (bottom of the flange 0 .. open end 1)
+    m = bpy.data.materials.new('ti_tint'); m.use_nodes = True; bs = m.node_tree.nodes['Principled BSDF']
+    tx = m.node_tree.nodes.new('ShaderNodeTexImage'); tx.image = tint_image(); m.node_tree.links.new(tx.outputs['Color'], bs.inputs['Base Color'])
+    bs.inputs['Roughness'].default_value = .38; bs.inputs['Metallic'].default_value = 0
+    o.data.materials.clear(); o.data.materials.append(m)
+    me = o.data; uv = me.uv_layers.new(name='UVMap')
+    L = [Vector(p) for p in pts]; seg = [0.0]
+    for a, c in zip(L, L[1:]): seg.append(seg[-1] + (c - a).length)
+    tot = seg[-1]
+    def along(co):
+        best = None
+        for k in range(len(L) - 1):
+            d = L[k + 1] - L[k]; t = max(0, min(1, (co - L[k]).dot(d) / d.length_squared)); q = L[k] + d * t; e = (co - q).length
+            if best is None or e < best[0]: best = (e, (seg[k] + t * d.length) / tot, q)
+        return best[1], best[2]
+    for p in me.polygons:
+        us = []
+        for li in p.loop_indices:
+            co = me.vertices[me.loops[li].vertex_index].co; vv, q = along(co); r = co - q
+            us.append((math.atan2(r.y, r.x) / (2 * math.pi)) % 1)
+        if max(us) - min(us) > .5: us = [x + 1 if x < .5 else x for x in us]
+        for li, uu in zip(p.loop_indices, us):
+            co = me.vertices[me.loops[li].vertex_index].co; uv.data[li].uv = (uu, along(co)[0])
+    return o
 ITEMS = {'grinder_corded': lambda hi: grinder(hi, False), 'grinder_cordless': lambda hi: grinder(hi, True), 'ti_scrap': ti_scrap}
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 for name, fn in ITEMS.items():
@@ -72,4 +113,5 @@ for name, fn in ITEMS.items():
         zs = [v.co.z for v in o.data.vertices]
         print('TOOL', name, lev, len(o.data.polygons), 'tris', round((max(zs) - min(zs)) * 100), 'cm')
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'Marlowe grinder preview.blend'))
+
 

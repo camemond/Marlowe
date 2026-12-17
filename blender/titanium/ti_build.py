@@ -38,10 +38,11 @@ def tex(name, base, heat=False):
     b = hexrgb(base) / 255
     img = np.ones((W, W, 4)); img[..., :3] = b * (1 + STREAK[..., None])
     if heat:   # heat colours: patches, more of them low on the piece (row 0 of the array = v 0 = low)
+        # the look Cam picked (B), with its darker blues swapped for lighter ones (Cam: "just change the original darker blue for lighter")
         n = vnoise(3, 11) * .85 + vnoise(8, 12) * .15
         low = 1 - np.linspace(0, 1, W)[:, None]
-        t = np.clip((n - .5 + .4 * low ** 2) * 2.4, 0, 1)             # 0 bare .. 1 deep blue
-        ramp = np.array([hexrgb(c) / 255 for c in ('#7d8894', '#a8966a', '#7e6a88', '#5a6e98', '#4e6690')])
+        t = np.clip((n - .5 + .4 * low ** 2) * 2.4, 0, 1)             # 0 bare .. 1 blue
+        ramp = np.array([hexrgb(c) / 255 for c in ('#7d8894', '#a8966a', '#7e6a88', '#6a90bc', '#86aed0')])
         k = t * (len(ramp) - 1); i = np.clip(k.astype(int), 0, len(ramp) - 2); f = (k - i)[..., None]
         heatc = ramp[i] * (1 - f) + ramp[i + 1] * f
         m = np.clip(t * 3, 0, 1)[..., None] * .85
@@ -105,5 +106,8 @@ for o in bpy.data.objects:
     if o.name.startswith('Ti') and o.type == 'MESH': o['item'] = 'Titanium preview'
 print('MADE', made)
 bpy.ops.wm.save_as_mainfile(filepath=OUT)
+
+
+
 
 

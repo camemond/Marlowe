@@ -1,0 +1,132 @@
+"""A new kind of wreck for titanium scrap (Salvage 40, angle grinder), PREVIEW (17 Dec 2026; Cam: "A new kind of wreck though not
+an existing one. And it should be by the scav camp so it's really far", then "Make the source of titanium a truck instead of a car"
+(an aircraft pair was dropped)). Both are freight trucks that were hauling titanium stock (heat-tinted tube and plate).
+Designed by Claude, no reference, no company names, logos or plates. Flat matte colours; the titanium uses the scrap's sheen.
+  flatbed  a flatbed straight truck lying on its side, its load of titanium tube spilled across the ground, one front wheel off
+  boxtruck a box truck upright on flat tyres, cab burnt out, the rear roll door up, crates of titanium inside and one fallen out
+Frame: X = length (nose +X), Z up, ground at z = 0, metres. Two sizes each (hi, lo).
+Usage: blender -b --factory-startup --python blender/run_bpy.py -- build_ti_wrecks.py <out dir>   -> tool_<name>_<hi|lo>.glb"""
+import bpy, bmesh, math, sys, os
+from mathutils import Vector, Matrix
+OUT = sys.argv[-1]; os.makedirs(OUT, exist_ok=True)
+HERE = os.path.dirname(os.path.abspath(__file__))
+src = open(os.path.join(HERE, '..', 'tools', 'build_tools.py'), encoding='utf-8').read()
+exec(src[src.index('COL = {'):src.index('def shovel')])            # COL, mat, B, RX, RY
+g = open(os.path.join(HERE, 'build_grinder.py'), encoding='utf-8').read()
+exec(g[g.index('def tint_image'):g.index('def ti_scrap')])          # tint_image(): the titanium scrap's heat-tint texture
+COL.update({'cab': '#5e6a5c', 'cab2': '#7a6a58', 'burnt': '#2a2826', 'rust': '#6a4a34', 'glass': '#243038', 'tire': '#1c1c1c',
+            'chassis': '#2e3034', 'bed': '#5a4e44', 'box': '#a8a49a', 'crate': '#8a7454', 'titint': '#8a929a'})
+_m = mat
+def mat(n):   # world props: fully matte
+    m = _m(n); m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 1.0; return m
+RZ = lambda a: Matrix.Rotation(a, 3, 'Z')
+
+class P(B):
+    def __init__(s): super().__init__(); s.uv = s.bm.loops.layers.uv.verify()
+    def mark(s): s.bm.verts.ensure_lookup_table(); return len(s.bm.verts)
+    def xf(s, since, M, pivot=(0, 0, 0)):
+        s.bm.verts.ensure_lookup_table(); pv = Vector(pivot)
+        for v in s.bm.verts[since:]: v.co = pv + M @ (v.co - pv)
+    def move(s, since, d):
+        s.bm.verts.ensure_lookup_table()
+        for v in s.bm.verts[since:]: v.co += Vector(d)
+    def bx(s, x0, x1, y0, y1, z0, z1, m): s.box(((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (x1 - x0, y1 - y0, z1 - z0), m)
+    def wheel(s, x, y, r=.5, w=.3, n=10): s.tube([(x, y - w / 2, r), (x, y + w / 2, r)], r, n, 'tire', flat=Vector((1, 0, 0)))
+    def ti(s, a, c, r, n=6):
+        """a titanium tube from a to c with the sheen texture laid along it"""
+        s.bm.faces.ensure_lookup_table(); f0 = len(s.bm.faces); a, c = Vector(a), Vector(c); d = c - a
+        s.tube([a, c], r, n, 'titint', smooth=True)
+        s.bm.faces.ensure_lookup_table(); ax = d.normalized(); X = ax.orthogonal().normalized(); Y = ax.cross(X)
+        for f in s.bm.faces[f0:]:
+            us = []
+            for l in f.loops:
+                q = l.vert.co - a; us.append((math.atan2(q.dot(Y), q.dot(X)) / (2 * math.pi)) % 1)
+            if max(us) - min(us) > .5: us = [u + 1 if u < .5 else u for u in us]
+            for l, u in zip(f.loops, us): l[s.uv].uv = (u, max(0, min(1, (l.vert.co - a).dot(ax) / d.length)))
+    def tiplate(s, c, sz, m=None):
+        s.bm.faces.ensure_lookup_table(); f0 = len(s.bm.faces); s.box(c, sz, 'titint')
+        s.bm.faces.ensure_lookup_table()
+        for f in s.bm.faces[f0:]:
+            for l in f.loops: l[s.uv].uv = (.5, max(0, min(1, (l.vert.co.x - c[0]) / sz[0] + .5)))
+
+def cab(b, hi, burnt=False):
+    p = 'burnt' if burnt else 'cab'
+    b.bx(-4.6, 3.7, -.5, .5, .45, .8, 'chassis')                                   # frame rails
+    b.bx(2.7, 3.7, -1.0, 1.0, .85, 1.65, p)                                        # hood
+    b.bx(1.2, 2.7, -1.15, 1.15, .85, 2.75, p)                                      # cab
+    b.bx(2.66, 2.72, -1.0, 1.0, 1.85, 2.55, 'glass' if not burnt else 'burnt')     # windshield (burnt: just the hole)
+    if hi:
+        for sy in (1, -1): b.bx(1.5, 2.4, sy * 1.14, sy * 1.16, 1.85, 2.5, 'glass')  # side windows
+        b.bx(3.68, 3.85, -1.15, 1.15, .55, .8, 'chassis')                          # bumper
+        b.bx(3.7, 3.72, -.7, .7, 1.05, 1.5, 'chassis')                             # grille
+    for sy in (1, -1): b.bx(2.55, 3.1, sy * 1.0, sy * 1.15, .9, 1.25, p)           # fenders
+
+def flatbed(hi):
+    b = P(); n = 10 if hi else 7
+    cab(b, hi)
+    b.bx(-4.8, 1.05, -1.2, 1.2, .82, 1.0, 'bed')                                   # deck
+    if hi:   # stake posts and a broken side rail
+        for x in (-4.6, -3.2, -1.8, -.4, .85):
+            for sy in (1, -1): b.bx(x - .05, x + .05, sy * 1.15, sy * 1.22, 1.0, 1.7, 'chassis')
+        b.bx(-4.7, .9, 1.15, 1.22, 1.6, 1.68, 'rust')
+    b.bx(.98, 1.08, -1.2, 1.2, 1.0, 2.3, 'chassis')                                # headache rack
+    for x in (3.0,) + ((-2.6, -3.7) if hi else (-3.15,)):
+        for sy in (1, -1):
+            if x == 3.0 and sy < 0: continue                                       # one front wheel torn off
+            b.wheel(x, sy * .95, .5, .3, n)
+    # onto its right side (roll about X), then a slight yaw
+    b.xf(0, RX(-math.pi / 2)); b.bm.verts.ensure_lookup_table(); mz = min(v.co.z for v in b.bm.verts); b.move(0, (0, 0, -mz))
+    # the load, spilled out from the deck across the ground (+Y side is now up, the deck faces -Y)
+    k = 7 if hi else 4
+    import random; R = random.Random(4)
+    for i in range(k):
+        x0 = -4.4 + i * (5.0 / k); y = -1.6 - R.random() * 1.6; a = R.uniform(-.5, .5); L = R.uniform(2.6, 3.8)
+        c = Vector((x0 + 1.4, y, .09)); d = Vector((math.cos(a), math.sin(a), 0)) * L / 2
+        b.ti(c - d, c + d, .09, 6 if hi else 5)
+    b.tiplate((-1.0, -1.35, .55), (2.2, .9, .05)); b.xf(b.mark() - 8, RX(.9), (-1.0, -1.35, .55))  # a sheet propped on the deck
+    return b
+
+def boxtruck(hi):
+    b = P(); n = 10 if hi else 7
+    cab(b, hi, burnt=True)
+    # the box, sunk a little on flat tyres; rear roll door up
+    b.bx(-4.9, 1.05, -1.25, 1.25, .95, 1.05, 'bed')
+    b.bx(-4.9, 1.05, 1.2, 1.25, 1.05, 3.4, 'box'); b.bx(-4.9, 1.05, -1.25, -1.2, 1.05, 3.4, 'box')    # sides
+    b.bx(-4.9, 1.05, -1.25, 1.25, 3.35, 3.4, 'box'); b.bx(.95, 1.05, -1.25, 1.25, 1.05, 3.4, 'box')   # roof, front
+    if hi:
+        b.bx(-4.95, -4.9, -1.25, 1.25, 3.0, 3.4, 'rust')                               # the door rolled up
+        b.bx(-2.0, -1.0, 1.25, 1.27, 1.6, 3.2, 'burnt')                                # scorch up one side
+    for x in (3.0,) + ((-2.8, -3.9) if hi else (-3.35,)):
+        for sy in (1, -1): b.wheel(x, sy * .95, .5, .3, n)
+    b.move(0, (0, 0, -.18))                                                            # flat tyres
+    # crates of titanium inside, one fallen out the back and split open
+    for x in ((-4.1, -2.9, -1.7) if hi else (-3.5,)):
+        b.bx(x - .5, x + .5, -.9, .3, .87, 1.6, 'crate')
+        b.ti((x - .6, .55, 1.0), (x + .6, .55, 1.0), .08, 6 if hi else 5)
+    k = b.mark(); b.bx(-6.4, -5.4, -.4, .6, 0, .7, 'crate'); b.xf(k, RZ(.4), (-5.9, .1, 0))
+    for j in range(3 if hi else 2):
+        b.ti((-6.6, -.7 + j * .3, .08), (-5.0 + j * .2, -1.4 + j * .5, .08), .08, 6 if hi else 5)
+    b.tiplate((-6.8, .9, .03), (1.6, .9, .04))
+    return b
+
+def finish(b, name):
+    o = b.done(name)
+    m = bpy.data.materials.new('ti_tint_w'); m.use_nodes = True; bs = m.node_tree.nodes['Principled BSDF']
+    tx = m.node_tree.nodes.new('ShaderNodeTexImage'); tx.image = TINT; m.node_tree.links.new(tx.outputs['Color'], bs.inputs['Base Color'])
+    bs.inputs['Roughness'].default_value = .38; bs.inputs['Metallic'].default_value = 0
+    for i, mm in enumerate(o.data.materials):
+        if mm and mm.name.startswith('tool_titint'): o.data.materials[i] = m
+    return o
+
+TINT = tint_image()
+ITEMS = {'flatbed': flatbed, 'boxtruck': boxtruck}
+for o in list(bpy.data.objects): bpy.data.objects.remove(o)
+for name, fn in ITEMS.items():
+    for lev in ('hi', 'lo'):
+        o = finish(fn(lev == 'hi'), 'Wreck_%s_%s' % (name, lev)); o.data.name = o.name
+        for q in bpy.data.objects: q.select_set(q is o)
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'tool_%s_%s.glb' % (name, lev)), use_selection=True, export_yup=True, export_apply=True)
+        xs = [v.co.x for v in o.data.vertices]; ys = [v.co.y for v in o.data.vertices]
+        print('WRECK', name, lev, len(o.data.polygons), 'tris', round(max(xs) - min(xs), 1), 'x', round(max(ys) - min(ys), 1), 'm')
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'Marlowe titanium wrecks preview.blend'))
