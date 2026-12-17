@@ -177,6 +177,8 @@ for h in list(dsth.objects) + list(dstb.objects) + list(dstk.objects) + list(dst
 SRC = {
     "Marlowe player brass set.blend": ["Brass_plated_helmet", "Brass_plate_carrier", "Brass_leg_guards", "Brass_knuckles"],
     "Marlowe player moto helmet.blend": ["Motorcycle_helmet"],
+    # 17 Dec 2026, Cam picked titanium B (heat-tinted, lighter blue) and the visor + cage helmet (blender/titanium/ti_game.py)
+    "Marlowe player titanium set.blend": ["Titanium_plated_helmet", "Titanium_plate_carrier", "Titanium_leg_guards"],
     "Marlowe player armor tiers.blend": [f"{t}_{p}" for t in ("Cardboard", "Tin", "Aluminium", "Steel")
                                          for p in ("plate_carrier", "leg_guards", "plated_helmet") if not (t == "Cardboard" and p == "plated_helmet")],
     "Marlowe player padded pants.blend": ["Pants_padded"],  # 14 Dec 2026: the loose straight-leg padded pants (382 tris) on the base jeans

@@ -17,7 +17,7 @@ with sync_playwright() as pw:
     check('two pickups placed', w.count('titan') == 2, w)
     g.q("setScene('world');")
     # stand next to the upright pickup; no levels, no tool
-    g.q("player.x=player.tx=98;player.y=player.ty=79;player.px=98;player.py=79;player.path=[];inv.fill(null);action=null;")
+    g.q("player.x=player.tx=105;player.y=player.ty=80;player.px=105;player.py=80;player.path=[];inv.fill(null);action=null;")
     g.q("window.__pops=[];const _rp=reqPop;reqPop=m=>{__pops.push(m);};")
     g.q("startGather(SC.world.objs.find(o=>o.type==='tiwreck'&&o.v===0));")
     check('Salvage 40 needed', 'Salvage level of 40' in g.q("__pops.join('|')") or '40' in g.q("__pops.join('|')"), g.q("__pops.join('|')"))

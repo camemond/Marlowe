@@ -93,6 +93,7 @@ const GLB_B64 = "__GLB__";
 const SETS_DATA = __SETS_DATA__;
 /* __SETS_JS__ */
 const CRAG_GLB = "__CRAG_GLB__";
+const TIWRECK_GLBS = __TIWRECK_GLBS__;   /* p59: the two wrecked pickups hauling titanium (upright, on its side) */
 const S = 1.15;                     // metres per tile (player is 1.8 m: OSRS proportions)
 const U = .043;                     // metres per game height unit (Kwik Stop walls 76 -> 3.3 m)
 const TICK = 600;                   // ms, same game tick as Marlowe
@@ -559,6 +560,10 @@ const PROPS={
     blob(cx,b+2.1*s,cz,1.0*s,g);blob(cx+.45*s,b+1.75*s,cz+.2*s,.7*s,shade(g,1.08));blob(cx-.35*s,b+2.5*s,cz-.25*s,.65*s,shade(g,.92));},
   /* rock outcrop with the cave mouth (15 Dec 2026, blender/npcs/park/build_crag.py, Cam picked the 327-triangle one):
      model origin at the prop's north-west tile corner, x = tile x, z = tile y */
+  /* p59: wrecked pickups hauling titanium (blender/grinder/build_ti_wrecks.py, Cam: "use both pickups, more detail"); length along x */
+  tiwreck:p=>{const G=TIWRECK_GLBS[p.v||0];if(!G)return;new GLTFLoader().parse(b64buf(G),'',g=>{const o=g.scene;o.position.set(cx_(p),base(p),cz_(p));o.scale.setScalar(S/1.15);
+    o.updateMatrixWorld(true);{const c=new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());o.position.x+=cx_(p)-c.x;o.position.z+=cz_(p)-c.z;}
+    o.traverse(m=>{if(m.isMesh){m.material.metalness=0;m.castShadow=true;m.receiveShadow=true;}});scene.add(o);},e=>console.warn('tiwreck',e));},
   crag:p=>{new GLTFLoader().parse(b64buf(CRAG_GLB),'',g=>{const o=g.scene;o.position.set(p.x1*S,base(p),p.y1*S);o.scale.setScalar(S/1.15);
     o.traverse(m=>{if(m.isMesh){m.material.metalness=0;m.material.flatShading=true;m.material.needsUpdate=true;m.castShadow=true;m.receiveShadow=true;}});scene.add(o);},e=>console.warn('crag',e));},
   bush:p=>{const cx=cx_(p),cz=cz_(p),b=base(p);blob(cx,b+.35,cz,.5,'#4d6236',null,.75);blob(cx+.25,b+.3,cz+.2,.35,'#56703c',null,.8);},
@@ -1069,9 +1074,9 @@ if(INIT.pos&&inMap(INIT.pos[0],INIT.pos[1])){const [x,y]=INIT.pos;if(INIT.fl===1
 let model,mixer,ACT={},cur;const NPCMIX=[];
 function b64buf(b){const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a.buffer;}
 /* game item id -> the meshes it shows, and the body meshes it replaces (11 Dec 2026: all 3D items so far) */
-const EQ3D={moto:['Motorcycle_helmet'],mh_tin:['Tin_plated_helmet'],mh_alu:['Aluminium_plated_helmet'],mh_steel:['Steel_plated_helmet'],mh_brass:['Brass_plated_helmet'],gaiter:['Neck_gaiter'],
-  padding:['Cardboard_plate_carrier'],pc_tin:['Tin_plate_carrier'],pc_alu:['Aluminium_plate_carrier'],pc_steel:['Steel_plate_carrier'],pc_brass:['Brass_plate_carrier'],cjacket:['Top_canvas_jacket'],
-  lg_card:['Cardboard_leg_guards'],lg_tin:['Tin_leg_guards'],lg_alu:['Aluminium_leg_guards'],lg_steel:['Steel_leg_guards'],lg_brass:['Brass_leg_guards'],
+const EQ3D={moto:['Motorcycle_helmet'],mh_tin:['Tin_plated_helmet'],mh_alu:['Aluminium_plated_helmet'],mh_steel:['Steel_plated_helmet'],mh_brass:['Brass_plated_helmet'],mh_ti:['Titanium_plated_helmet'],gaiter:['Neck_gaiter'],
+  padding:['Cardboard_plate_carrier'],pc_tin:['Tin_plate_carrier'],pc_alu:['Aluminium_plate_carrier'],pc_steel:['Steel_plate_carrier'],pc_brass:['Brass_plate_carrier'],pc_ti:['Titanium_plate_carrier'],cjacket:['Top_canvas_jacket'],
+  lg_card:['Cardboard_leg_guards'],lg_tin:['Tin_leg_guards'],lg_alu:['Aluminium_leg_guards'],lg_steel:['Steel_leg_guards'],lg_brass:['Brass_leg_guards'],lg_ti:['Titanium_leg_guards'],
   mlg_cargo:['Pants_cargo'],mlg_rip:['Pants_ripstop'],mlg_dk:['Pants_dk'],mlg_pad:['Pants_padded'],lgloves:['Gloves_marksman'],gloves:['Gloves_work'],knuckles:['Brass_knuckles'],wraps:['Held_wraps'],wvest:['Vest_worn'],vest:['Vest_leather'],jacket:['Top_padded_jacket'],mask:['Ski_mask']};
 /* thrift pants (13 Dec 2026, Cam): your look's pants pick the mesh. Only the Jeans and the Ripped jeans are modelled so far; the rest show the Jeans.
    Marksmanship pants hide whichever pants mesh is showing. */
@@ -1096,7 +1101,7 @@ const HAIR3D={wen:'Hair_wen',buzz:'Hair_buzz',crop:'Hair_crop',fade:'Hair_fade',
   /* fringes (16 Dec 2026, Cam: "All look good add them all"): the three long cuts with a straight (A), side-swept (B) or curtain (C) fringe */
   longA:'Hair_shoulderfrA',longB:'Hair_shoulderfrB',longC:'Hair_shoulderfrC',ponyA:'Hair_ponyfrA',ponyB:'Hair_ponyfrB',ponyC:'Hair_ponyfrC',sweptA:'Hair_sweptfrA',sweptB:'Hair_sweptfrB',sweptC:'Hair_sweptfrC'};
 const BEARD3D={stubble:'Beard_stubble',mustache:'Beard_mustache',goatee:'Beard_goatee',chin:'Beard_full',full:'Beard_full',longb:'Beard_long'};
-const HIDE_HAIR=new Set(['moto','mh_tin','mh_alu','mh_steel','mh_brass','mask']),HIDE_BEARD=new Set([...HIDE_HAIR]) /* 14 Dec 2026: the new gaiter fits over every beard, so the beard stays */;
+const HIDE_HAIR=new Set(['moto','mh_tin','mh_alu','mh_steel','mh_brass','mh_ti','mask']),HIDE_BEARD=new Set([...HIDE_HAIR]) /* 14 Dec 2026: the new gaiter fits over every beard, so the beard stays */;
 /* thrift hats (13 Dec 2026, Cam approved the Snapback and the Beanie): your look's hat picks the mesh; hats not modelled yet show none.
    Anything worn on the head hides the hat, except the neck gaiter. While a hat shows, every Hair_* turns on its shape key of the
    same name (only the hair poking through the hat is pulled in) and Scalp_<hat>_<cut> shows: the head where hair was removed, in the hair colour. */
@@ -2091,7 +2096,7 @@ function ftFrame(dt,now){
 const HELD={},HELD_BONE=[],HELD_M=new THREE.Matrix4(),HELD_Q=new THREE.Quaternion(),HELD_V=new THREE.Vector3(),HELD_V2=new THREE.Vector3(),HELD_V3=new THREE.Vector3(),HELD_X=new THREE.Vector3(1,0,0);
 const HELD_MELEE=new Set(['bat','pipe','rebar']),HELD_P=[new THREE.Vector3(),new THREE.Quaternion(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Quaternion(),new THREE.Vector3()];
 const HELD_HAND=new Set(['bat','pipe','rebar','bottle','brick','rspike','tknife']),HELD_THROWN=new Set(['bottle','brick','rspike','tknife']);
-const HELD_SET=['bat','pipe','rebar','bottle','brick','rspike','tknife','slingshot','rocket','washers','nuts','bearings','torch','hood','spool','shovel','hammer','pliers','crowbar','hacksaw','knife','pan'];
+const HELD_SET=['bat','pipe','rebar','bottle','brick','rspike','tknife','slingshot','rocket','washers','nuts','bearings','torch','hood','spool','shovel','hammer','pliers','crowbar','hacksaw','grinder','knife','pan'];
 /* hand tools (16 Dec 2026): shown with the work motions. The game's action names the tool (act.tool -> SK.tool); cooking always has the pan (left hand), digging the shovel (laid along both hands) */
 /* job items (17 Dec 2026, Cam's picks): the thing a job step takes or works on (act.item -> SK.item), placed by the hands: under the left hand while he works, hammers or sews (the hand that steadies the piece), between the hands once PickUp has it, lying ahead of the hands on the retort tray (the body) */
 const JOB_K=['fish','bottle','can','scrap','radio','lamp','toaster','clothes','body','urn'],JOB_ACT=new Set(['work','hammer','sew','pickup','retort']),JOB_V=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Matrix4()];
