@@ -1614,6 +1614,37 @@ window.__k3duse={useClick,hoverAt,openMenu0,closeMenu,get OBJ(){return OBJ;},get
 const SK={st:null,spotJ:'',spots:[],act:null,akey:'',kind:null,t0:0,endT:-1e9,door:null,stopKey:'',blocked:new Set(),fl:null,props:null};
 var skPend=null;
 const skPost=m=>{if(INIT.ui)try{parent.postMessage(k3wOut(m),'*');}catch(e){}};
+/* p52: the dialogue box's talking face (Cam picked option B, 17 Dec 2026). The game sends {marlowe3dTalk:{w,m,b}} (speaker, mouth, blink;
+   null when no face shows). A small second renderer draws that person's head and shoulders, standing in Relaxed, with the Talk and Blink
+   shape keys, small nods while the mouth moves, a slow tilt and turn, and posts each picture back ({marlowe3dFace:{w,bmp}}), up to 30 a second. */
+const PT={on:null,r:null,sc:null,cam:null,m:{},you:'',t:0,env:0,talkT:0,busy:false,q:new THREE.Quaternion(),e:new THREE.Euler(),v:new THREE.Vector3()};window.__k3dtalk=PT;   /* test hook */
+function ptModel(w){if(!GLTF0)return null;
+  let n,key='';if(w==='you'){if(!LOOK)return null;key=JSON.stringify([LOOK,EQ]);if(PT.m.you&&PT.m.you.key===key)return PT.m.you;}
+  else{if(PT.m[w])return PT.m[w];}
+  const L=w==='you'?{look:LOOK}:LOOKS[w==='lin'?'kcook':w];if(!L)return null;
+  if(PT.m[w])PT.sc.remove(PT.m[w].n);
+  const c0=SkeletonUtils.clone(GLTF0.scene);delete c0.userData.armB;n=npcDress(c0,L);
+  if(w==='you'){applyEquip(n,EQ);applyLook(n,LOOK,EQ);}
+  n.traverse(o=>{if(o.name.startsWith('Held_'))o.visible=false;});
+  const mx=new THREE.AnimationMixer(n),c=GLTF0.animations.find(c=>c.name==='Relaxed');if(c){const a=mx.clipAction(c);a.play();a.paused=true;}
+  const ms=[];n.traverse(o=>{const d=o.morphTargetDictionary;if(o.isMesh&&d&&(d.Talk!==undefined||d.Blink!==undefined))ms.push(o);});
+  PT.sc.add(n);return PT.m[w]={n,mx,ms,key,head:n.getObjectByName('head')};}
+function ptFrame(now){if(!PT.on||PT.busy||now-PT.t<33)return;const dt=Math.min(.1,(now-PT.t)/1000);PT.t=now;
+  if(!PT.r){PT.r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});PT.r.setPixelRatio(1);PT.r.setSize(200,200,false);
+    PT.r.outputColorSpace=renderer.outputColorSpace;PT.r.toneMapping=THREE.ACESFilmicToneMapping;PT.r.toneMappingExposure=1.05;
+    PT.sc=new THREE.Scene();PT.sc.background=new THREE.Color('#2a2521');PT.sc.add(new THREE.HemisphereLight('#fff4e4','#3a3028',1.6));
+    const d=new THREE.DirectionalLight('#ffffff',2.2);d.position.set(-1.2,2,2.5);PT.sc.add(d);PT.cam=new THREE.PerspectiveCamera(22,1,.05,20);}
+  const w=PT.on.w,P=ptModel(w);if(!P||!P.head)return;
+  for(const k in PT.m)PT.m[k].n.visible=PT.m[k]===P;
+  if(PT.on.m>.05)PT.talkT=now;PT.env+=((now-PT.talkT<350?1:0)-PT.env)*Math.min(1,dt*4);
+  P.mx.update(0);   /* Relaxed, first frame; then option B's nod, turn and tilt on the head bone */
+  const D=THREE.MathUtils.degToRad;PT.e.set(D(3.2)*PT.env*Math.sin(now/260)**2,D(2)*Math.sin(now/1300),D(2.5)*Math.sin(now/900));P.head.quaternion.multiply(PT.q.setFromEuler(PT.e));
+  for(const o of P.ms){const d=o.morphTargetDictionary;if(d.Talk!==undefined)o.morphTargetInfluences[d.Talk]=PT.on.m;if(d.Blink!==undefined)o.morphTargetInfluences[d.Blink]=PT.on.b;}
+  P.n.updateMatrixWorld(true);P.head.getWorldPosition(PT.v);PT.v.y+=.05;
+  PT.cam.position.set(PT.v.x-.17,PT.v.y+.02,PT.v.z+1.15);PT.cam.lookAt(PT.v);
+  PT.r.render(PT.sc,PT.cam);if(!INIT.ui||typeof createImageBitmap!=='function')return;
+  PT.busy=true;createImageBitmap(PT.r.domElement).then(b=>{PT.busy=false;try{parent.postMessage({marlowe3dFace:{w,bmp:b}},'*',[b]);}catch(e){}},()=>{PT.busy=false;});}
+addEventListener('message',e=>{const d=e.data||{};if('marlowe3dTalk' in d)PT.on=d.marlowe3dTalk;});
 const SK_LSP=new Set(['lcab','ldrawer','lnight','lbox','lward','ldesk']),SK_LK=new Set(['wreck','mbox','shed']);
 for(const q of PICK){const X=CARX[q.t+','+q.x1+','+q.y1];if(X){Object.assign(q,{ax1:X.ax1,ay1:X.ay1,ax2:X.ax2,ay2:X.ay2});const cx=(q.x1+q.x2+1)/2*S+X.sx,cz=(q.y1+q.y2+1)/2*S+X.sz,hl=X.L/2,hw=.8;q.box.min.set(cx-(X.hz?hl:hw),q.box.min.y,cz-(X.hz?hw:hl));q.box.max.set(cx+(X.hz?hl:hw),Math.max(q.box.max.y,1.45),cz+(X.hz?hw:hl));}}
 for(const q of PICK){if(SK_LK.has(q.t)&&q.lk)q.act='lk';else if(SK_LSP.has(q.t))q.act='lsp';else if(q.t==='workbench')q.act='bench';}
@@ -2037,7 +2068,7 @@ function frame(){
   for(const m of flames){const s=.8+Math.sin(now*.017)*.15+Math.sin(now*.031)*.1;m.scale.set(1,s,1);}
   fireLight.intensity=2+Math.sin(now*.02)*.5;
   if(model&&FIRE.length){let bf=null,bd=1e9;for(const f of FIRE){const d=(f.x-model.position.x)**2+(f.z-model.position.z)**2;if(d<bd){bd=d;bf=f;}}fireLight.position.set(bf.x,bf.y+.6,bf.z);}
-  if(CH.on)chFrame(dt,now);else styFrame(dt);renderer.render(scene,camera);
+  if(CH.on)chFrame(dt,now);else styFrame(dt);renderer.render(scene,camera);ptFrame(now);
   /* p33: the game's minimap and compass follow this view (camera heading, exact position in tiles) */
   if(model&&!CH.on&&now-VIEWP.t>50){const f=camera.getWorldDirection(VIEWP.v),yaw=Math.atan2(-f.x,-f.z),x=model.position.x/S,y=model.position.z/S;
     if(Math.abs(yaw-VIEWP.yaw)>.002||Math.abs(x-VIEWP.x)>.01||Math.abs(y-VIEWP.y)>.01){VIEWP.t=now;VIEWP.yaw=yaw;VIEWP.x=x;VIEWP.y=y;skPost({marlowe3dView:{yaw,x,y}});}}

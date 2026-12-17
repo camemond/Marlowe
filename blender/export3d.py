@@ -294,6 +294,8 @@ for o in [o for o in bpy.data.objects if o.type == "MESH" and (o.name in ("Head"
     _bs = o.data.shape_keys.key_blocks[0]; _mw = o.matrix_world; _mi = _mw.inverted()
     _kb = o.shape_key_add(name="Female", from_mix=False)
     for _v, _d in zip(_bs.data, _kb.data): _d.co = _mi @ female(_mw @ _v.co, 1.)
+# 17 Dec 2026, Cam picked talking face B: shape keys Talk (mouth opens; head and facial hair) and Blink (eyes) for the dialogue portrait
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "story", "talk_keys.py")).read())
 # 17 Dec 2026: haircuts, scalp patches, beards and hats take the weights of the skin under them (they were rigid on the head bone)
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "story", "skin_follow.py")).read())
 BODY = [bpy.data.objects[n] for n in ("Hands", "Top_hoodie", "Shoes")]
