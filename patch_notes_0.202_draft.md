@@ -9,6 +9,9 @@
 - You can use items on things in the world again. Choose Use on an item, then click what you want to use it on. The label shows "Use item → thing" while you choose.
 - Clicking somewhere to walk now closes the conversation you are in.
 
+## Nerve
+- Getting rid of evidence now carries on by itself until you have none left, instead of one piece at a time.
+
 ## Settings
 - Lighting is now a switch in Settings instead of a button on the screen.
 
