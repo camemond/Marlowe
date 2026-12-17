@@ -106,7 +106,7 @@ LOADER = r"""window.K3D_HTML=null;window.K3D_WANT=1;
  .then(()=>{/* afterwards: drop parts that are no longer part of the game */
   if(db)Promise.all(puts).then(()=>tx('readonly',s=>s.getAllKeys())).then(r=>{const keep=new Set(P.map(p=>p[1]));
    for(const k of(r&&r.v)||[])if(!keep.has(k))tx('readwrite',s=>s.delete(k));st.done=true;});else st.done=true;})
- .catch(e=>{chat(opened?"Couldn't load the enemies. Reload the page to try again.":"Couldn't load the 3D world. Reload the page to try again.");try{logErr(e);}catch(_){}});
+ .catch(e=>{if(opened)chat("Couldn't load the enemies. Reload the page to try again.");else k3dLoadFail('3D page download: '+e);try{logErr(e);}catch(_){}});
 })();
 """
 # the 3D page comes from the parts, read from the device or fetched at load

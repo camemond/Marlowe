@@ -36,7 +36,7 @@
 <div id="hover"></div>
 <div id="menu"></div>
 <div id="hud">
-  <div class="row"><button id="leave" style="display:none">2D view</button><button id="run">Run</button><button id="lights" class="on">Lights</button></div>
+  <div class="row"><button id="run">Run</button><button id="lights" class="on">Lights</button></div>
 </div>
 <div id="chat"><div></div><div></div><div></div><div></div></div>
 
@@ -1619,7 +1619,8 @@ new GLTFLoader().parse(b64buf(GLB_B64),'',gltf=>{
     n.position.set((p.x1+.5)*S,p.fl?F2:base(p),(p.y1+.5)*S);if(p.fl)F2OBJ.push(n);n.rotation.y={N:Math.PI,S:0,E:Math.PI/2,W:-Math.PI/2}[L.face];scene.add(n);
     const mx=new THREE.AnimationMixer(n);if(relaxed){const a=mx.clipAction(relaxed);a.time=rnd(p.x1,p.y1)*1;a.play();}NPCMIX.push(mx);}
   heldSetup();document.getElementById('load').remove();placePlayer();
-},e=>{document.getElementById('load').textContent='Could not load the player model: '+e;});
+  try{parent.postMessage({marlowe3dReady:1},'*');}catch(_){}   /* p40: the game's "Couldn't load" message stands down */
+},e=>{document.getElementById('load').textContent='Could not load the player model: '+e;try{parent.postMessage({marlowe3dFail:'player model: '+e},'*');}catch(_){}});
 /* ------------------------------------------------------------------ enemies (12 Dec 2026)
    The game's six town enemies with their own models (Cam approved the designs and the animations on 12 Dec):
    rat, sewer rat, raccoon, street punk, scrapper, yard boss. Models: 3d-test/enemies/npc_*.glb (blender/npcs/),
@@ -2234,7 +2235,6 @@ const runB=document.getElementById('run');const setRun=(v,fromGame)=>{player.run
 if(INIT.ui){runB.remove();if(typeof INIT.run==='boolean')setRun(INIT.run,true);}
 /* the browser's own right-click menu never opens over the page (the game's menu does) */
 document.addEventListener('contextmenu',e=>e.preventDefault());
-const leaveB=document.getElementById('leave');function leave(){try{parent.postMessage({marlowe3d:'leave'},'*');}catch(e){}}
 if(INIT.embedded){}   /* p29: 3D only, no 2D view button */   /* p28: Esc no longer leaves the 3D view (it is the game now) */
 /* messages from the game: equipment changed, roof setting changed */
 addEventListener('message',e=>{const d=e.data||{};if(d.marlowe3dState)skState(d.marlowe3dState);if(d.marlowe3dEnemy)enemyAct(d.marlowe3dEnemy.i,d.marlowe3dEnemy.a);if(typeof d.marlowe3dAct==='string'){if(d.marlowe3dAct==='stop')stopAct();else doAct(d.marlowe3dAct);}if(d.marlowe3dLook)LOOK=d.marlowe3dLook;if(typeof d.marlowe3dRun==='boolean')setRun(d.marlowe3dRun,true);if(d.marlowe3dWalk&&!SK.kind&&!CH.on){const w=d.marlowe3dWalk;if(model&&!FT.dead){player.target=null;walkTo(w.x|0,w.y|0);}}if(d.marlowe3dKey){const m={arrowleft:'rl',arrowright:'rr',arrowup:'tu',arrowdown:'td'}[String(d.marlowe3dKey.k).toLowerCase()];if(m)hold[m]=d.marlowe3dKey.d?1:0;}if(d.marlowe3dEquip){EQ=d.marlowe3dEquip;WELDH=false;if(model){applyEquip(model,EQ);applyLook(model,LOOK,EQ);}}

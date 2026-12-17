@@ -75,7 +75,7 @@ class Game:
     def close3d(self):
         # the game opens the 3D view by itself (p29). These checks test the rules, not the picture, so the 3D page
         # (which needs three.js from the web) is closed. The old 2D picture is NOT turned on: nothing here depends on it.
-        self.q("(()=>{const w=document.getElementById('k3dw');if(w)w.remove();})()")
+        self.q("(()=>{const w=document.getElementById('k3dw');if(w)w.remove();k3dLoaded();})()")   # k3dLoaded: no 'Couldn't load' message later
 
     def reload(self):
         self.page.reload()

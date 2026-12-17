@@ -122,7 +122,7 @@ with sync_playwright() as pw:
         check("Manny's shop opens from 3D", g.q("shopOpen&&shop===SHOPS.pawn"), o)
         g.q("closeShop()")
     shot = '/home/claude/work/k3d_ui.png'; g.page.screenshot(path=shot)
-    check('2D view button is gone (3D only)', fr.evaluate("document.getElementById('leave').style.display") == 'none')
+    check('2D view button is gone (3D only)', fr.evaluate("document.getElementById('leave')") is None)
     errs = [e for e in g.errors if 'favicon' not in e]
     check('no page errors', not errs, errs[:3])
     g.close()
