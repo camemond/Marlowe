@@ -1336,7 +1336,7 @@ const NODES={trash:{skill:'scav',lvl:1,xp:8,verb:'Search',loot:[['can',30],['bot
  tin:{skill:'salvage',lvl:1,xp:10,tool:1,verb:'Salvage',loot:[['tin',1]]},alum:{skill:'salvage',lvl:5,xp:17,tool:1,verb:'Salvage',loot:[['alum',1]]},
  steel:{skill:'salvage',lvl:10,xp:26,tool:2,verb:'Salvage',loot:[['steel',1]]},copper:{skill:'salvage',lvl:15,xp:35,tool:2,verb:'Salvage',loot:[['copper',1]]},
  iron:{skill:'salvage',lvl:25,xp:50,tool:3,verb:'Salvage',loot:[['iron',1]]},brass:{skill:'salvage',lvl:30,xp:65,tool:3,verb:'Salvage',loot:[['brass',1]]},
- titan:{skill:'salvage',lvl:40,xp:80,tool:4,verb:'Salvage',loot:[['titan',1]],odds:[17,19,12],every:3}};
+ titan:{skill:'salvage',lvl:40,xp:125,tool:4,verb:'Salvage',loot:[['titan',1]],odds:[17,19,12],every:3}};
 const TOOLN=['','pliers','a crowbar','a hacksaw','an angle grinder'];
 const toolTier=()=>countItem('grinder')?4:countItem('hacksaw')?3:countItem('crowbar')?2:countItem('pliers')?1:0;
 const aName=id=>{const it=ITEMS[id],n=it.name.toLowerCase();return it.some?'some '+n:(/^[aeiou]/.test(n)?'an ':'a ')+n;};

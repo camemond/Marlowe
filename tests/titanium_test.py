@@ -30,7 +30,7 @@ with sync_playwright() as pw:
         g.q("gameTick();")
         if g.q("countItem('titan')") >= 1: break
     check('titanium scrap salvaged', g.q("countItem('titan')") >= 1, g.q("countItem('titan')"))
-    check('Salvage XP 80 a piece', g.q("Math.round(xp.salvage-XPT[40])") % 80 == 0, g.q("xp.salvage-XPT[40]"))
+    check('Salvage XP 125 a piece', g.q("Math.round(xp.salvage-XPT[40])") % 125 == 0, g.q("xp.salvage-XPT[40]"))
     # recipes
     rs = g.q("JSON.stringify(RECIPES.fab.filter(r=>['grinder','mh_ti','lg_ti','pc_ti'].includes(r[0])))")
     check('recipes', all(k in rs for k in ('"grinder",38', '"mh_ti",41', '"lg_ti",43', '"pc_ti",44')), rs)
