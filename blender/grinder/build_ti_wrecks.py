@@ -109,33 +109,54 @@ def boxtruck(hi):
     b.tiplate((-6.8, .9, .03), (1.6, .9, .04))
     return b
 
-def pickup_body(b, hi, paint, n):
-    """a big crew-cab pickup with a long bed, upright, wheels on the ground (frame: nose +X, ground z = 0)"""
+def pickup_body(b, hi, paint, n, side):
+    """a big crew-cab pickup with a long bed, badly wrecked (Cam: "more rusty and destroyed"): hood torn up and bent back,
+    engine bay open, windshield gone, roof caved in on one side, a bed side bent out, bumper hanging, a wheel gone, panels dented.
+    side: 1 = A (upright), -1 = B (the side it lies on).  Frame: nose +X, ground z = 0."""
     b.bx(-3.0, 3.0, -.45, .45, .42, .62, 'chassis')                                  # frame
-    b.bx(1.55, 3.0, -.98, .98, .78, 1.38, paint)                                     # hood and nose
+    b.bx(1.55, 3.0, -.98, .98, .78, 1.12, paint)                                     # nose and fenders (low, the hood is off)
+    b.bx(1.75, 2.85, -.7, .7, 1.12, 1.3, 'burnt')                                    # engine, burnt out
+    k = b.mark(); b.bx(1.6, 2.9, -.95, .95, 1.36, 1.41, paint)                       # hood: torn up at the front and bent back
+    b.xf(k, RY(.55) @ RX(.12 * side), (1.6, 0, 1.38))
     b.bx(-.55, 1.6, -1.0, 1.0, .78, 1.42, paint)                                     # cab lower
-    b.bx(-.45, 1.2, -.92, .92, 1.42, 1.95, paint)                                    # cab upper / roof
-    b.bx(1.18, 1.26, -.88, .88, 1.46, 1.9, 'glass')                                  # windshield
-    b.bx(-.47, -.43, -.8, .8, 1.5, 1.88, 'glass')                                    # rear window
+    k = b.mark(); b.bx(-.45, 1.2, -.92, .92, 1.42, 1.95, paint)                      # cab upper / roof, caved in on one side
+    b.bm.verts.ensure_lookup_table()
+    for v in b.bm.verts[k:]:
+        if v.co.z > 1.9 and v.co.y * side > 0: v.co.z -= .22; v.co.y -= .06 * side
+    b.bx(1.18, 1.22, -.88, -.3, 1.46, 1.6, 'glass')                                  # what's left of the windshield
+    b.bx(-.47, -.43, -.8, .8, 1.5, 1.88, 'burnt')                                    # rear window, empty and black
+    b.bx(-.35, 1.12, -side * .91, -side * .93, 1.48, 1.7, 'glass')                   # one side window left, half
     for sy in (1, -1):
-        b.bx(-.35, 1.12, sy * .91, sy * .93, 1.48, 1.88, 'glass')                    # side windows
-        b.bx(-2.95, -.6, sy * .93, sy * 1.0, .82, 1.45, paint)                       # bed sides
+        k = b.mark(); b.bx(-2.95, -.6, sy * .93, sy * 1.0, .82, 1.45, paint)         # bed sides
+        if sy == side: b.xf(k, RX(-.35 * sy), (0, sy * 1.0, .82))                    # one pushed out
     b.bx(-2.95, -.6, -.95, .95, .78, .84, 'bed')                                     # bed floor
     b.bx(-.62, -.56, -.95, .95, .84, 1.45, paint)                                    # bed front wall
-    b.bx(2.98, 3.08, -1.0, 1.0, .55, .8, 'chassis')                                  # front bumper
+    k = b.mark(); b.bx(2.98, 3.08, -1.0, 1.0, .55, .8, 'chassis'); b.xf(k, RX(.35), (3.03, -side * 1.0, .68))   # bumper hanging
     if hi:
-        b.bx(3.0, 3.03, -.7, .7, .9, 1.3, 'chassis')                                 # grille
         b.bx(-3.08, -3.0, -1.0, 1.0, .55, .72, 'chassis')                            # rear bumper
         for sy in (1, -1):
             for x0, x1 in ((1.9, 2.75), (-2.35, -1.45)): b.bx(x0, x1, sy * .99, sy * 1.06, .78, .98, 'chassis')   # fender flares
     for x in (2.3, -1.9):
-        for sy in (1, -1): b.wheel(x, sy * .86, .42, .3, n)
+        for sy in (1, -1):
+            if x == 2.3 and sy == -side: continue                                    # this wheel is gone
+            b.wheel(x, sy * .86, .42, .3, n)
+    b.bx(2.1, 2.5, -side * .7, -side * .62, .3, .7, 'chassis')                       # bare hub where it was
+
+def dent(b, since, amt, seed):
+    """push every panel vertex a few cm about, so nothing is straight any more (titanium and tyres stay round)"""
+    import random; R = random.Random(seed); b.bm.verts.ensure_lookup_table()
+    for v in b.bm.verts[since:]:
+        mats = {b.mats[f[b.ml]] for f in v.link_faces}
+        if mats & {'titint', 'tire'}: continue
+        v.co += Vector((R.uniform(-amt, amt), R.uniform(-amt, amt), R.uniform(-amt, amt) * .6))
 
 def pickup(hi, rolled):
-    b = P(); n = 10 if hi else 7
+    b = P(); n = 10 if hi else 7; side = -1 if rolled else 1
     paint = 'cab2' if rolled else 'pk'
-    pickup_body(b, hi, paint, n)
-    if not rolled: b.bx(-3.5, -2.95, -.95, .95, .80, .86, paint)                      # tailgate down
+    pickup_body(b, hi, paint, n, side)
+    if not rolled:
+        k = b.mark(); b.bx(-3.5, -2.95, -.95, .95, .80, .86, paint); b.xf(k, RX(.15), (-2.95, -.95, .8))   # tailgate down, one hinge gone
+    dent(b, 0, .035, 3 if rolled else 2)
     import random; R = random.Random(9)
     k = 5 if hi else 3                                                                # titanium tube, running out over the tailgate
     for i in range(k):
@@ -143,15 +164,37 @@ def pickup(hi, rolled):
         b.ti((-3.9 - R.random() * .3, y, z), (-.75, y + R.uniform(-.05, .05), z + .05), .07, 6 if hi else 5)
     if hi: b.tiplate((-1.9, 0, 1.12), (2.0, 1.2, .04))
     if rolled:
-        b.xf(0, RX(math.pi / 2)); b.xf(0, RZ(.25))                                      # onto its left side, turned
+        b.xf(0, RX(math.pi / 2)); b.xf(0, RZ(.25))                                      # onto its side, turned
         b.bm.verts.ensure_lookup_table(); mz = min(v.co.z for v in b.bm.verts); b.move(0, (0, 0, -mz))
         for j in range(3 if hi else 2):                                                 # load slid out across the ground
             y = -1.6 - j * .35; b.ti((-4.8 + j * .3, y, .07), (-1.6 + j * .2, y - .5 + j * .15, .07), .07, 6 if hi else 5)
     else:
-        b.move(0, (0, 0, -.12))                                                          # sagging on flat tyres
+        b.xf(0, RX(-.05), (0, -1, 0)); b.move(0, (0, 0, -.12))                           # down on the missing wheel's side, flat tyres
         if hi:
             k2 = b.mark(); b.bx(.15, 1.15, .99, 1.04, .85, 1.85, paint); b.xf(k2, RZ(.9), (1.15, 1.0, 0))   # driver's door open
     return b
+
+def rust_image(name, base, seed, amount):
+    """paint with heavy rust: blotches that join up, more toward the bottom, darker streaks running down"""
+    import numpy as np
+    W = 128; r = np.random.default_rng(seed)
+    def vn(G, s):
+        g = np.random.default_rng(s).random((G, G)); y, x = np.mgrid[0:W, 0:W] / W * G
+        ix, iy = x.astype(int), y.astype(int); fx, fy = x - ix, y - iy; fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+        a = g[iy % G, ix % G] * (1 - fx) + g[iy % G, (ix + 1) % G] * fx; c = g[(iy + 1) % G, ix % G] * (1 - fx) + g[(iy + 1) % G, (ix + 1) % G] * fx
+        return a * (1 - fy) + c * fy
+    hx = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], float) / 255
+    n = vn(4, seed) * .55 + vn(12, seed + 1) * .3 + r.random((W, W)) * .15
+    low = np.linspace(0, 1, W)[:, None] * np.ones((1, W))                         # row 0 = v 0 = low on the panel
+    t = np.clip((n - (1 - amount) + .25 * (1 - low)) * 3.0, 0, 1)
+    streak = np.repeat(np.random.default_rng(seed + 2).random((1, W)), W, 0) * .1
+    rust = hx('#9a5630') * (1 - n[..., None] * .5) + hx('#6a3a22') * (n[..., None] * .5)
+    img = hx(base) * (1 - t[..., None]) + rust * t[..., None]
+    img = img * (1 - streak[..., None] * (t[..., None] * .5 + .2))
+    px = np.ones((W, W, 4)); px[..., :3] = np.clip(img, 0, 1) ** 2.2
+    im = bpy.data.images.new(name, W, W); im.pixels = px.ravel(); im.pack(); return im
+
+RUST = {'tool_pk': ('#7e4238', .6), 'tool_cab2': ('#9a9284', .6), 'tool_bed': ('#4a4038', .75), 'tool_chassis': ('#2e3034', .55)}
 def finish(b, name):
     o = b.done(name)
     m = bpy.data.materials.new('ti_tint_w'); m.use_nodes = True; bs = m.node_tree.nodes['Principled BSDF']
@@ -159,6 +202,22 @@ def finish(b, name):
     bs.inputs['Roughness'].default_value = .38; bs.inputs['Metallic'].default_value = 0
     for i, mm in enumerate(o.data.materials):
         if mm and mm.name.startswith('tool_titint'): o.data.materials[i] = m
+    rm = {}
+    me = o.data; uvl = me.uv_layers.active or me.uv_layers.new(name='UVMap')
+    for i, mm in enumerate(me.materials):
+        key = mm.name.split('.')[0] if mm else ''
+        if key in RUST:
+            base, amt = RUST[key]
+            m2 = bpy.data.materials.new(key + '_rust'); m2.use_nodes = True; b2 = m2.node_tree.nodes['Principled BSDF']
+            t2 = m2.node_tree.nodes.new('ShaderNodeTexImage'); t2.image = rust_image(key + '_rust', base, len(rm) * 7 + 1, amt)
+            m2.node_tree.links.new(t2.outputs['Color'], b2.inputs['Base Color']); b2.inputs['Roughness'].default_value = 1; b2.inputs['Metallic'].default_value = 0
+            me.materials[i] = m2; rm[i] = 1
+    for p in me.polygons:
+        if p.material_index not in rm: continue
+        nn = p.normal; ax = max(range(3), key=lambda a: abs(nn[a]))
+        for li in p.loop_indices:
+            co = me.vertices[me.loops[li].vertex_index].co
+            u, v = [(co.y, co.z), (co.x, co.z), (co.x, co.y)][ax]; uvl.data[li].uv = (u * .7, v * .7)
     return o
 
 TINT = tint_image()
@@ -173,5 +232,7 @@ for name, fn in ITEMS.items():
         xs = [v.co.x for v in o.data.vertices]; ys = [v.co.y for v in o.data.vertices]
         print('WRECK', name, lev, len(o.data.polygons), 'tris', round(max(xs) - min(xs), 1), 'x', round(max(ys) - min(ys), 1), 'm')
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'Marlowe titanium wrecks preview.blend'))
+
+
 
 
