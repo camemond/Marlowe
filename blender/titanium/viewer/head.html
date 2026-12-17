@@ -1,0 +1,22 @@
+﻿<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marlowe titanium armor</title>
+<meta name="claude:search" content="A 3D viewer for a low-poly game character trying on level-40 titanium armor: plate carrier, leg guards and a plated helmet with a tinted visor, in three finishes (brushed, heat-tinted, anodised blue) and three helmet versions, next to the steel and brass sets. Play standing, walking or jogging from several views.">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#2a2d33;font:14px/1.2 system-ui,-apple-system,sans-serif;color:#e8e4dc;touch-action:none}
+#v{position:fixed;inset:0}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;background:linear-gradient(transparent,rgba(0,0,0,.55) 30%)}
+.row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;align-items:center}
+button,select{font:inherit;color:#e8e4dc;background:rgba(40,42,48,.92);border:1px solid #555a62;border-radius:8px;padding:9px 12px;min-height:44px}
+button:disabled{opacity:.35}
+select{font-size:16px;min-width:0;max-width:62vw}
+button.on{background:#7d8fa6;color:#111;border-color:#7d8fa6;font-weight:600}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#hint{position:fixed;top:10px;left:10px;font-size:12px;opacity:.75}#tri{position:fixed;top:28px;left:10px;font-size:13px}
+</style></head><body><div id="v"></div><div id="load">Loading…</div>
+<div id="hint">Drag to turn · pinch or scroll to zoom</div><div id="tri"></div>
+<div id="bar">
+ <div class="row"><button id="prev" aria-label="Previous set">◀</button><select id="set" aria-label="Armor set"></select><button id="next" aria-label="Next set">▶</button></div>
+ <div class="row"><button data-h="1">Visor + cage</button><button data-h="2">No cage</button><button data-h="3">Fewer triangles</button><button data-h="off">No helmet</button></div>
+ <div class="row"><button data-m="Relaxed">Stand</button><button data-m="Walk">Walk</button><button data-m="Jog">Jog</button><button id="slow">Slow</button></div>
+ <div class="row"><button data-view="front">Front</button><button data-view="three">¾</button><button data-view="side">Side</button><button data-view="back">Back</button><button data-view="head">Head</button></div>
+</div>
