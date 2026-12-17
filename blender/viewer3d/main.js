@@ -38,11 +38,11 @@ const ITEM={'':{acts:['punch','kick','block']},wraps:{w:'wraps',acts:['punch','k
  bottle:{w:'bottle',acts:['throw']},brick:{w:'brick',acts:['throw']},rspike:{w:'rspike',acts:['throw']},tknife:{w:'tknife',acts:['throw']},
  sling_w:{w:'slingshot',a:'washers',acts:['sling']},sling_n:{w:'slingshot',a:'nuts',acts:['sling']},rocket_b:{w:'rocket',a:'bearings',acts:['sling']},
  rod:{acts:['fish'],tool:1},line:{acts:['fishline'],tool:1},torch:{acts:['weld'],tool:1},pins:{acts:['pick'],tool:1},
- shovel:{acts:['dig'],tool:1},knife:{acts:['work'],tool:1,wt:'knife'},hammer:{acts:['work'],tool:1,wt:'hammer'},pliers:{acts:['rummage'],tool:1,wt:'pliers'},crowbar:{acts:['rummage'],tool:1,wt:'crowbar'},hacksaw:{acts:['rummage'],tool:1,wt:'hacksaw'},pan:{acts:['cook'],tool:1}};
+ shovel:{acts:['dig'],tool:1},knife:{acts:['work'],tool:1,wt:'knife'},hammer:{acts:['hammer'],tool:1},pliers:{acts:['rummage'],tool:1,wt:'pliers'},crowbar:{acts:['rummage'],tool:1,wt:'crowbar'},hacksaw:{acts:['rummage'],tool:1,wt:'hacksaw'},pan:{acts:['cook'],tool:1}};
 const ACTN={stand:'Stand',walk:'Walk',jog:'Jog',punch:'Punch',kick:'Kick',block:'Block',swing:'Swing (Pound / Pummel)',throw:'Throw',sling:'Shoot',fish:'Fish (cast, wait)',
- fishline:'Fish with a line (cast, wait)',weld:'Weld (start, loop)',pick:'Pick a lock (kneel, pick, stand)',die:'Death fall',dig:'Dig',work:'Work at a counter',rummage:'Salvage / rummage',cook:'Cook'};
+ fishline:'Fish with a line (cast, wait)',weld:'Weld (start, loop)',pick:'Pick a lock (kneel, pick, stand)',die:'Death fall',dig:'Dig',work:'Work at a counter',rummage:'Salvage / rummage',cook:'Cook',hammer:'Hammer at a bench'};
 /* each action is a list of [clip, repeats] (a number is a pause in seconds on the last clip's end) */
-const SEQ={walk:[['Walk',1]],jog:[['Jog',1]],punch:[['Punch',1],.5],kick:[['Kick',1],.5],block:[['Punch',1],.5],swing:[['Swing',1],.5],throw:[['Throw',1],.6],sling:[['Slingshot',1],.6],
+const SEQ={hammer:[['HammerLoop',3]],walk:[['Walk',1]],jog:[['Jog',1]],punch:[['Punch',1],.5],kick:[['Kick',1],.5],block:[['Punch',1],.5],swing:[['Swing',1],.5],throw:[['Throw',1],.6],sling:[['Slingshot',1],.6],
  fish:[['FishCastRod',1],['FishWaitRod',2]],fishline:[['FishCastLine',1],['FishWaitLine',2]],weld:[['WeldStart',1],['WeldLoop',3]],
  pick:[['PickStart',1],['PickLoop',2],['PickEnd',1],.6],die:[['Die',1],1.5],dig:[['DigLoop',2]],work:[['WorkLoop',2]],rummage:[['RummageLoop',2]],cook:[['CookLoop',2]]};
 const S={top:'longsleeve',legs:'jeans',hair:'crop',beard:'',hat:'',head:'',body:'',legq:'',hands:'',item:'',act:'stand',
@@ -116,7 +116,7 @@ function pose(){if(!model||!TL.length)return;const s=seg(t),cl=CLIP[s.c],a=ACT[s
   cur={getClip:()=>cl,time:lt};
   const act=S.act;player.moving=act==='walk'||act==='jog';player.path=[];
   SK.kind=act==='fish'?'fish':act==='fishline'?'fishline':act==='pick'&&s.c!=='PickEnd'?'pick':null;
-  doing=/^(fish|fishline|weld|dig|work|rummage|cook)$/.test(act)?{k:act}:act==='pick'?{k:s.c==='PickEnd'?'pickend':'pick'}:null;SK.tool=(ITEM[S.item]||{}).wt||null;
+  doing=/^(fish|fishline|weld|dig|work|rummage|cook|hammer)$/.test(act)?{k:act}:act==='pick'?{k:s.c==='PickEnd'?'pickend':'pick'}:null;SK.tool=(ITEM[S.item]||{}).wt||null;
   heldFrame();
   /* fishing rod, float and line (the game's skFrame, with the cast timed from the start of the action) */
   const fishing=act==='fish'||act==='fishline',rodOn=act==='fish';if(P.rod)P.rod.visible=rodOn;

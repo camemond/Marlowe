@@ -34,6 +34,14 @@ for n, o in OFF.items():
     Wm = frame(K, D, FC + D * o)
     if n == 'hacksaw': Wm = Wm @ Matrix.Translation((.04, 0, 0))    # its pistol grip sits at x -.04
     GR[n] = ('hand.R', grip('hand.R', Wm))
+# 17 Dec 2026, Cam: "Pocket knife could shift an inch forward from the player model": an inch along the model's forward
+# direction as the hand holds it through WorkLoop (averaged over the loop, in the hand's own frame)
+rig.data.pose_position = 'POSE'; rig.animation_data.action = bpy.data.actions['WorkLoop']; fw = Vector((0, 0, 0))
+for f in range(1, 49, 4):
+    bpy.context.scene.frame_set(f); bpy.context.view_layer.update(); pb = rig.pose.bones['hand.R']
+    fw += (rig.matrix_world @ pb.matrix @ rig.data.bones['hand.R'].matrix_local.inverted() @ rig.matrix_world.inverted()).to_3x3().normalized().inverted() @ Vector((0, -1, 0))
+fw.normalize(); print('knife forward in the rest frame', tuple(round(x, 2) for x in fw))
+GR['knife'] = ('hand.R', grip('hand.R', frame(K, D, FC + fw * .0254)))
 # pan, left hand: mirror the fist, then pick the end and the roll from CookLoop
 mir = lambda v: Vector((-v.x, v.y, v.z)); FCL, DL = mir(FC), mir(D)
 rig.data.pose_position = 'POSE'; rig.animation_data.action = bpy.data.actions['CookLoop']; bpy.context.scene.frame_set(10); bpy.context.view_layer.update()
@@ -58,4 +66,10 @@ for n, o in zip(names, dst.objects):
     bpy.context.scene.collection.objects.link(o); o.name = 'Held_' + n; o.data.name = 'Held_' + n; o.matrix_world = Matrix.Identity(4)
     if n in GR: o['bone'], o['grip'] = GR[n]
     print('Held_' + n, len(o.data.polygons), 'tris', GR.get(n, ('both hands',))[0])
+# 17 Dec 2026, Cam: the bobby pins are too tiny to see from the game's camera: twice as long, five times as thick (once)
+for n in ('Held_pick', 'Held_tension'):
+    o = bpy.data.objects.get(n)
+    if o and not o.get('big'):
+        for v in o.data.vertices: v.co = Vector((v.co.x * 2.0, v.co.y * 5, v.co.z * 5))
+        o['big'] = 1; print(n, 'made bigger')
 bpy.ops.wm.save_mainfile()

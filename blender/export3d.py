@@ -34,7 +34,7 @@ RIG = bpy.data.objects["Marlowe_rig"]
 # Cam's approved actions (12 Dec 2026, all FINAL): keyed by the scripts punch/throw/fish/weld/pick/death/kick/slingshot final.py on this same rig
 # and saved together in "Marlowe player animations.blend". Copied in unchanged and added after Relaxed/Walk/Jog as NLA tracks.
 ACTIONS = ["Punch", "Throw", "FishCastRod", "FishWaitRod", "FishCastLine", "FishWaitLine",
-           "WeldStart", "WeldLoop", "PickStart", "PickLoop", "PickEnd", "Die", "Kick", "Slingshot", "SitStart", "SitLoop", "SitEnd", "WorkLoop", "PickUp", "DigLoop", "RummageLoop", "CookLoop", "SewLoop", "LowerLoop", "RetortLoop",
+           "WeldStart", "WeldLoop", "PickStart", "PickLoop", "PickEnd", "Die", "Kick", "Slingshot", "SitStart", "SitLoop", "SitEnd", "WorkLoop", "PickUp", "DigLoop", "RummageLoop", "CookLoop", "SewLoop", "LowerLoop", "RetortLoop", "HammerLoop",
            # 12 Dec 2026, Cam approved: the one-handed melee swing (bat, pipe, rebar) and an idle hold for every held item
            # (blender/anims/swing/swing.py, saved into the same blend)
            "Swing"] + ["Hold_" + k for k in ("bat", "pipe", "rebar", "wraps", "slingshot", "rocket", "washers", "nuts", "bearings",
@@ -294,6 +294,8 @@ for o in [o for o in bpy.data.objects if o.type == "MESH" and (o.name in ("Head"
     _bs = o.data.shape_keys.key_blocks[0]; _mw = o.matrix_world; _mi = _mw.inverted()
     _kb = o.shape_key_add(name="Female", from_mix=False)
     for _v, _d in zip(_bs.data, _kb.data): _d.co = _mi @ female(_mw @ _v.co, 1.)
+# 17 Dec 2026: haircuts, scalp patches, beards and hats take the weights of the skin under them (they were rigid on the head bone)
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "story", "skin_follow.py")).read())
 BODY = [bpy.data.objects[n] for n in ("Hands", "Top_hoodie", "Shoes")]
 # the story parts: head, face, jeans, every haircut, facial hair and thrift top (the page shows the ones in your look)
 BODY += PARTS
