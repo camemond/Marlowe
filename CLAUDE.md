@@ -177,6 +177,7 @@ Every patch that goes out gets an entry at the top of `PATCHES` (search `0.131: 
   - **Knife:** tools_game.py slides its grip an inch along the model's forward direction as held through WorkLoop (comes out mostly along the fist's axis).
   - **Bobby pins:** tools_game.py makes `Held_pick` / `Held_tension` twice as long and five times as thick, once (custom prop `big`).
   - Checks: chain / hats / enemies node tests and check_syntax pass; browser tests and the harness not run here. Pictures `models/preview/tools/Marlowe hammering knife and pins.png`, `Marlowe shovel through the palms.png`. Viewer republished.
+- **Live game republished (17 Dec 2026, Cam: "All look good publish to live game"):** version 1797467369-3e1d, still 0.200, no patch notes; now holds the hand tools, HammerLoop, bigger pins and the hair-follows-skin fix (all approved). Not opened in a browser after publishing.
 - Nobody is left on the old recoloured long sleeve. Full list of what is still 2D or unmodelled was given to Cam in chat on 16 Dec (work gloves and bandana: done; tools in hand, job carries, chat heads, item icons, pigeons, police cruiser, canal pet, grave plots, fireflies, blazer/field jacket/tank, backwards cap, chef cap, high-tops, slides, sunglasses, player chain).
 
 #### Whole game in 3D (15 Dec 2026, Cam's goal: "convert all of the 2d game to 3d"; local, not pushed, no patch)
