@@ -34,7 +34,9 @@ check('camp scrapper model loads (fights only, no wander spawn)',!!ENEMY_GLB.csc
 check('all 29 enemies spawned (16 town + 13 park, 15 Dec 2026)',ENEMIES.filter(Boolean).length===29,ENEMIES.filter(Boolean).length);
 check('every enemy has Idle/Walk/Attack/Hit/Die',ENEMIES.every(e=>['Idle','Walk','Attack','Hit','Die'].every(n=>e.A[n])));
 check('every spawn tile is open',ENEMIES.every(e=>!isBlk(e.sx,e.sy)),ENEMIES.filter(e=>isBlk(e.sx,e.sy)).map(e=>[e.t,e.sx,e.sy]));
-check('they are pickable (Examine) with the game names',PICK.length===29&&PICK[15].name==='Yard boss (level 30)'&&PICK[28].name==='Coyote (level 15)',PICK.map(p=>p.name).slice(-1));
+{const EP=PICK.filter(p=>p.t!=='pigeon');   /* the seven town square pigeons (17 Dec 2026) are picks too */
+check('they are pickable (Examine) with the game names',EP.length===29&&EP[15].name==='Yard boss (level 30)'&&EP[28].name==='Coyote (level 15)',EP.map(p=>p.name).slice(-1));
+check('seven pigeons, Examine only',PICK.filter(p=>p.t==='pigeon').length===7&&PICK.filter(p=>p.t==='pigeon').every(p=>p.name==='Pigeon'&&p.ex),PICK.length);}
 let now=0;const moved=new Set(),out=[],blk=[],walked=new Set();const dt=.05;
 for(let k=0;k<3600;k++){now+=dt*1000;enemiesFrame(dt,now);
   for(const e of ENEMIES){if(e.x!==e.sx||e.y!==e.sy)moved.add(e.i);if(!eIn(e,e.x,e.y))out.push([e.t,e.x,e.y]);if(isBlk(e.x,e.y))blk.push([e.t,e.x,e.y]);if(e.cur===e.A.Walk)walked.add(e.i);}}
