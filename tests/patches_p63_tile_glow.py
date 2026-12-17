@@ -1,7 +1,7 @@
 """p63 (17 Dec 2026, Cam: "add destination tile highlighting when walking to a tile, and also highlight the hovered tile.
 add a soft subtle glow around buildings and objects and npcs when you click on them").
 Cam picked (17 Dec): tile look A, a thin outline (yellow where you walk to, faint white under the mouse, ground only), and glow 2:
-a soft halo on the ground round the thing plus a light fading up its sides, the side light 50% more subtle than the preview; then "make the glow thinner, and increase opacity by 25%" (halo 0.35 m, not 0.6).
+a soft halo on the ground round the thing plus a light fading up its sides, the side light 50% more subtle than the preview; then "make the glow thinner, and increase opacity by 25%" (halo 0.35 m, not 0.6); then "glow 50% thinner, increase opacity by another 25%" (0.175 m).
 Props and buildings are merged meshes, so the glow follows each thing's pick footprint (a building's whole plot + 0.6 m), not its outline.
 Designed by Claude, no reference."""
 P = '3d-test/template.html'; h = open(P, encoding='utf-8').read()
@@ -26,15 +26,15 @@ function hlHover(pk){const g=pk&&!pk.obj&&pk.ground;if(!g){hovTile.visible=false
 /* the glow: a soft rounded halo on the ground round the footprint (a distance field, so the falloff is the same size on a
    bin and a building), and for a faint light fading up the sides. Additive, no depth write, about 1.4 s. */
 const hlVS=`varying vec2 vP;varying float vY;void main(){vP=position.xz;vY=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
-function hlHalo(w,d){const pad=.35,r=Math.min(.45,Math.min(w,d)*.45);
+function hlHalo(w,d){const pad=.175,r=Math.min(.45,Math.min(w,d)*.45);
   const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uH:{value:new THREE.Vector2(w/2,d/2)},uR:{value:r},uPad:{value:pad},uA:{value:0},uC:{value:new THREE.Color('#ffd98a')}},
     vertexShader:hlVS,fragmentShader:`uniform vec2 uH;uniform float uR,uPad,uA;uniform vec3 uC;varying vec2 vP;
 void main(){vec2 q=abs(vP)-uH+uR;float d=length(max(q,0.))+min(max(q.x,q.y),0.)-uR;
-float a=d<0.?mix(.125,.625,smoothstep(-.25,0.,d)):.625*pow(1.-clamp(d/uPad,0.,1.),2.);gl_FragColor=vec4(uC*a*uA,1.);}`});
+float a=d<0.?mix(.156,.78,smoothstep(-.15,0.,d)):.78*pow(1.-clamp(d/uPad,0.,1.),2.);gl_FragColor=vec4(uC*a*uA,1.);}`});
   const o=new THREE.Mesh(new THREE.PlaneGeometry(w+2*pad,d+2*pad).rotateX(-Math.PI/2),m);o.renderOrder=7;return o;}
 function hlSide(w,d,hh){const g=new THREE.CylinderGeometry(Math.SQRT1_2,Math.SQRT1_2,1,4,1,true).rotateY(Math.PI/4).translate(0,.5,0);
   const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{uA:{value:0},uC:{value:new THREE.Color('#ffd98a')}},
-    vertexShader:hlVS,fragmentShader:`uniform float uA;uniform vec3 uC;varying float vY;void main(){float a=.1*pow(1.-vY,2.);gl_FragColor=vec4(uC*a*uA,1.);}`});
+    vertexShader:hlVS,fragmentShader:`uniform float uA;uniform vec3 uC;varying float vY;void main(){float a=.125*pow(1.-vY,2.);gl_FragColor=vec4(uC*a*uA,1.);}`});
   const o=new THREE.Mesh(g,m);o.scale.set(w+.06,hh,d+.06);o.renderOrder=7;return o;}
 function hlGlow(p){if(!p||!p.box)return;hlGlowOff();const B=p.building,b=B?new THREE.Box3(new THREE.Vector3(B.x1*S-.6,0,B.y1*S-.6),new THREE.Vector3((B.x2+1)*S+.6,p.box.max.y,(B.y2+1)*S+.6)):p.box,   /* a building's pick is its door face: glow round all of it */w=Math.max(.5,b.max.x-b.min.x),d=Math.max(.5,b.max.z-b.min.z);
   const G={p,b,t:0,grp:new THREE.Group(),ms:[]};const ha=hlHalo(w,d);G.grp.add(ha);G.ms.push(ha.material);
