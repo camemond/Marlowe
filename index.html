@@ -166,7 +166,6 @@ let ang=0,CA=1,SA=0;const MC=22;
 function setAng(a){ang=a;CA=Math.cos(a);SA=Math.sin(a);}
 function toView(x,y){x-=MC;y-=MC;return[x*CA-y*SA+MC,x*SA+y*CA+MC];}
 function fromView(a,b){a-=MC;b-=MC;return[a*CA+b*SA+MC,-a*SA+b*CA+MC];}
-function wsToWorld(wx,wy){return fromView((wx/HW+wy/HH)/2,(wy/HH-wx/HW)/2);}
 /* TEST: topography. Corner heights (z units) for the west end of Main St; 0 everywhere else. */
 const TOPO={x0:-41,x1:2,h:null,on:true,max:64,a:0,b:-10};
 
@@ -204,7 +203,6 @@ function poly(p,fill,stroke){ctx.beginPath();ctx.moveTo(p[0][0],p[0][1]);for(let
 function line(a,b,col,w){ctx.strokeStyle=col;ctx.lineWidth=w||1;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();ctx.lineWidth=1;}
 const up=(p,z)=>[p[0],p[1]-z*KH];
 function shade(hex,a){const n=parseInt(hex.slice(1),16);const c=[n>>16,(n>>8)&255,n&255].map(v=>Math.max(0,Math.min(255,v+a)));return'rgb('+c.join(',')+')';}
-function inPoly(p,v){let c=false;for(let i=0,j=v.length-1;i<v.length;j=i++){if(((v[i][1]>p[1])!==(v[j][1]>p[1]))&&(p[0]<(v[j][0]-v[i][0])*(p[1]-v[i][1])/(v[j][1]-v[i][1])+v[i][0]))c=!c;}return c;}
 
 /* ---------- the map ---------- */
 const GRASS=0,DIRT=1,SIDE=2,ROAD=3,PLAZA=4,WATER=5,BRIDGE=6,LOT=7,SOIL=8,GRAVEL=9,KFLOOR=10,VOID=11,CFLOOR=12,CARPET=13,TFLOOR=14,BFLOOR=15,SFLOOR=16,WILD=17,OLDRD=18,HOLEY=3;
@@ -1512,20 +1510,13 @@ function chat(msg,cls){const d=document.createElement('div');d.textContent=msg;i
 chat('Welcome to Marlowe.','w');const verLine=chatEl.lastChild;chat('Click a tile to walk. Right-click (or long-press) to examine. Drag with one finger to turn and tilt the camera (middle mouse or arrow keys on a computer). Pinch or scroll to zoom. R toggles run.');
 setTimeout(()=>areaEl.style.opacity=0,2600);
 let mouse={x:-1,y:-1,in:false,touch:false},hovered=null,pick=[],camX=0,camY=0;
-function screenToWorld(mx,my){const wx=(mx-W/2)/zoom+camX,wy=(my-H/2)/zoom+camY+(player.fl&&scene==='world'?FLZ*KH:0);let p=wsToWorld(wx,wy);for(let k=0;k<4;k++){const h=topoAt(p[0],p[1]);if(!h)break;p=wsToWorld(wx,wy+h*KH);}return p;}
 /* Scenery: props with nothing to do but Examine. Left click and hover pass through them (Cam, Dec 2026);
    the right-click menu still lists Examine. The fence hole and Dale's junker keep their story hints on left click. */
 const isScenery=o=>!!o&&(o.kind==='p'||o.kind==='f')&&o.type!=='fhole'&&o.type!=='qcar'&&(a=>a==='Walk here '||a==='Examine ')(actOf(o));
-function pickAt(mx,my,skipScenery){const wx=(mx-W/2)/zoom+camX,wy=(my-H/2)/zoom+camY;for(let i=pick.length-1;i>=0;i--){const e=pick[i];if(e.poly?inPoly([wx,wy],e.poly):(wx>=e.r[0]&&wx<=e.r[0]+e.r[2]&&wy>=e.r[1]&&wy<=e.r[1]+e.r[3])){if(skipScenery&&isScenery(e.o))continue;return e.o;}}return null;}
 function tileOf(o){if(o.kind==='b')return o.doorTile||[o.x1,o.y1];if(o.kind==='gi')return[o.g.x,o.g.y];if(o.kind==='npc')return[o.tx,o.ty];return[o.x1,o.y1];}
 function markTile(x,y){marker={x1:x,y1:y,x2:x,y2:y,red:false,t:performance.now()};}
 function markObj(o){let x1,y1,x2,y2;if(o.kind==='gi'){x1=x2=o.g.x;y1=y2=o.g.y;}else if(o.kind==='npc'){x1=x2=o.tx;y1=y2=o.ty;}else{x1=o.x1;y1=o.y1;x2=o.x2===undefined?o.x1:o.x2;y2=o.y2===undefined?o.y1:o.y2;}marker={x1,y1,x2,y2,red:true,t:performance.now()};}
 
-function leftClick(mx,my){if(csit)return;const o=pickAt(mx,my,useSel===null);
- if(o&&o.go&&useSel===null){goTo(o);return;}
- if(useSel!==null){if(o){useOn(o);return;}{const w=screenToWorld(mx,my),tx=Math.floor(w[0]),ty=Math.floor(w[1]),it=inv[useSel]&&ITEMS[inv[useSel].id];if(it&&it.ev&&tx>=XL&&ty>=0&&tx<XR&&ty<N&&tile[ty*N+XO+tx]===WATER){useOn({kind:'p',type:'canal',x1:tx,y1:ty,x2:tx,y2:ty,name:'Canal'});return;}}clearUse();}
- if(clickObj(o))return;
- const w=screenToWorld(mx,my),x=Math.floor(w[0]),y=Math.floor(w[1]);walkTo(x,y);if(x>=XL&&y>=0&&x<XR&&y<N)markTile(x,y);}
 /* the object part of a left click (15 Dec 2026, split out so the 3D view runs the same code): true if it did something */
 function clickObj(o){
  if(o&&o.kind==='npc'){attackNpc(o);return true;}
@@ -1585,37 +1576,9 @@ function objOpts(o){const opts=[];
 function showMenu(mx,my,opts){menuEl.textContent='';const hd=document.createElement('div');hd.className='hd';hd.textContent='Choose Option';menuEl.appendChild(hd);opts.push(['Cancel',null,()=>{}]);
  for(const[a,n,f]of opts){const d=document.createElement('div');d.className='op';d.textContent=a;if(n){const sp=document.createElement('span');sp.className=n.c||'cy';sp.textContent=n.t||n;d.appendChild(sp);}d.onclick=e=>{e.stopPropagation();closeMenu();f();};menuEl.appendChild(d);}
  menuEl.style.display='block';const r=menuEl.getBoundingClientRect();menuEl.style.left=Math.max(4,Math.min(mx-r.width/2,W-r.width-4))+'px';menuEl.style.top=Math.max(4,Math.min(my,H-r.height-4))+'px';}
-function pickAll(mx,my){const wx=(mx-W/2)/zoom+camX,wy=(my-H/2)/zoom+camY,r=[];for(let i=pick.length-1;i>=0;i--){const e=pick[i];if(e.poly?inPoly([wx,wy],e.poly):(wx>=e.r[0]&&wx<=e.r[0]+e.r[2]&&wy>=e.r[1]&&wy<=e.r[1]+e.r[3]))if(!r.includes(e.o))r.push(e.o);}return r;}
-function openMenu(mx,my){const o=pickAt(mx,my),opts=[];menuO=o;
- if(o&&o.go)opts.push([o.go.verb||'Enter ',o.name,()=>goTo(o)]);
- if(useSel!==null&&o)opts.push(['Use '+ITEMS[inv[useSel].id].name+' -> ',o.kind==='gi'?{t:o.name,c:'or'}:o.talk?{t:o.name,c:'ye'}:o.name,()=>useOn(o)]);
- opts.push(...objOpts(o));
- const xtra=[];if(o){const tt=tileOf(o);for(const e of pick)if(e.o!==o&&!xtra.includes(e.o)&&e.o.kind==='gi'&&e.o.g.x===tt[0]&&e.o.g.y===tt[1])xtra.push(e.o);}for(const q of pickAll(mx,my))if(q!==o&&!xtra.includes(q)&&(q.kind==='gi'||q.kind==='npc'&&!q.dead))xtra.push(q);
- for(const q of xtra){if(q.kind==='gi')opts.push(['Take ',{t:q.name,c:'or'},()=>{takeItem(q.g);markObj(q);}]);else if(useSel===null)opts.push(['Attack ',{t:q.name,c:'ye'},()=>attackNpc(q)]);}
- if(o&&o.kind==='pet'){opts.push(['Pick-up ',{t:o.name,c:'ye'},()=>petPickup()]);opts.push(['Transform ',{t:o.name,c:'ye'},()=>setTimeout(()=>petForms(mx,my),0)]);}
- opts.push(['Walk here',null,()=>{clearUse();const w=screenToWorld(mx,my);walkTo(Math.floor(w[0]),Math.floor(w[1]));markTile(Math.floor(w[0]),Math.floor(w[1]));}]);
- if(o)opts.push(['Examine ',o.kind==='gi'?{t:o.name,c:'or'}:(o.talk||o.kind==='npc')?{t:o.name,c:'ye'}:o.name,()=>chat(o.ex)]);for(const q of xtra)opts.push(['Examine ',q.kind==='gi'?{t:q.name,c:'or'}:{t:q.name,c:'ye'},()=>chat(q.ex)]);
- showMenu(mx,my,opts);}
 addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||menuEl.style.display!=='block')return;const r=menuEl.getBoundingClientRect(),m=12;if(e.clientX<r.left-m||e.clientX>r.right+m||e.clientY<r.top-m||e.clientY>r.bottom+m)closeMenu();});
 function closeMenu(){menuEl.style.display='none';menuO=null;}
-let lp=null,down=null,pinch=null,mdrag=null;const pts=new Map();const clampZ=z=>Math.max(.6,Math.min(2.4,z));
-cv.addEventListener('contextmenu',e=>{e.preventDefault();if(tutActive||cine)return;if(!mouse.touch)openMenu(e.clientX,e.clientY);});
-cv.addEventListener('pointerdown',e=>{if(menuEl.style.display==='block'){closeMenu();return;}if(tutActive||cine){if(dlg)dlgNext();return;}mouse.touch=e.pointerType!=='mouse';
- if(e.pointerType==='mouse'){if(e.button===0)leftClick(e.clientX,e.clientY);else if(e.button===1){e.preventDefault();mdrag={x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId);}catch(_){}}return;}
- try{cv.setPointerCapture(e.pointerId);}catch(_){}pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
- if(pts.size===2){clearTimeout(lp);down=null;const[a,b]=[...pts.values()];pinch={d:Math.max(20,Math.hypot(a.x-b.x,a.y-b.y)),z:zoom};return;}
- down={x:e.clientX,y:e.clientY,lx:e.clientX,long:false,drag:false};clearTimeout(lp);lp=setTimeout(()=>{if(down&&!down.drag){down.long=true;openMenu(down.x,down.y);}},520);});
-cv.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault();});cv.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault();});
-addEventListener('pointermove',e=>{if(mdrag&&e.pointerType==='mouse'){if(!(chap||cine||shopv)){setAng(ang-(e.clientX-mdrag.x)*.0085);setPitch(pitch+(e.clientY-mdrag.y)*.0062);}mdrag.x=e.clientX;mdrag.y=e.clientY;}});
-cv.addEventListener('pointermove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;mouse.in=true;
- if(mdrag)return;
- if(pts.has(e.pointerId))pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
- if(pinch&&pts.size>=2){const[a,b]=[...pts.values()];zoom=clampZ(pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d);return;}
- if(down){if(!down.drag&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>12){down.drag=true;clearTimeout(lp);}if(down.drag){if(!(chap||cine||shopv)){camPY-=(e.clientX-down.lx)*.0085;camPP+=(e.clientY-(down.ly??down.y))*.0062;}down.lx=e.clientX;down.ly=e.clientY;}}});
-function endP(e){if(e.pointerType==='mouse'){if(e.button===1){mdrag=null;camPY=0;camPP=0;}return;}pts.delete(e.pointerId);if(pinch){if(pts.size<2)pinch=null;down=null;return;}if(!down)return;clearTimeout(lp);if(e.type==='pointerup'&&!down.long&&!down.drag)leftClick(e.clientX,e.clientY);down=null;}
-cv.addEventListener('pointerup',endP);cv.addEventListener('pointercancel',endP);addEventListener('pointerup',e=>{if(e.pointerType==='mouse'&&e.button===1){mdrag=null;camPY=0;camPP=0;}});
-cv.addEventListener('pointerleave',()=>{mouse.in=false;});
-cv.addEventListener('wheel',e=>{e.preventDefault();zoom=clampZ(zoom*(e.deltaY<0?1.1:1/1.1));},{passive:false});
+let lp=null,down=null,pinch=null;const pts=new Map();const clampZ=z=>Math.max(.6,Math.min(2.4,z));
 document.addEventListener('pointerdown',e=>{if(!menuEl.contains(e.target)&&e.target!==cv)closeMenu();});
 const runBtn=document.getElementById('run');
 function setRun(v){player.run=v;runBtn.classList.toggle('on',v);runBtn.setAttribute('aria-pressed',v);const f3=document.querySelector('#k3dw iframe');if(f3&&f3.contentWindow)try{f3.contentWindow.postMessage({marlowe3dRun:!!v},'*');}catch(e){}}   /* the 3D view runs with this button too */
@@ -3135,10 +3098,10 @@ function frameBody(now){flushUI();dlgFrame(now);fpsFrame(now);const dt=Math.min(
  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#14130f';ctx.fillRect(0,0,W,H);
  const c=iso(player.x,player.y);{const tg=cine?(cine.follow?[player.x-.4,player.y-.9]:cine.pt):[player.x,player.y],k=Math.min(1,dt*(cine?(cine.slow?.8:2.6):5));if(cine&&cine.zoom)zoom+=(cine.zoom-zoom)*Math.min(1,dt*(cine.slow?.6:2));camW.x+=(tg[0]-camW.x)*k;camW.y+=(tg[1]-camW.y)*k;if(!cine&&Math.hypot(tg[0]-camW.x,tg[1]-camW.y)<.03){camW.x=tg[0];camW.y=tg[1];}}if(cine&&cine.ang!=null){let d=cine.ang-ang;d=Math.atan2(Math.sin(d),Math.cos(d));setAng(ang+d*Math.min(1,dt*2.2));}else if(!cine&&restoreAng&&savedAng!==null){let d=savedAng-ang;d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)<.004){setAng(savedAng);savedAng=null;restoreAng=false;}else setAng(ang+d*Math.min(1,dt*3));}else if(!cine&&restoreAng){restoreAng=false;}
  if(cine)setPitch(pitch+(cine.pitch-pitch)*Math.min(1,dt*2.5));else if(restorePitch&&savedPitch!==null){setPitch(pitch+(savedPitch-pitch)*Math.min(1,dt*3));if(Math.abs(savedPitch-pitch)<.005){setPitch(savedPitch);savedPitch=null;restorePitch=false;}}const cc=iso(camW.x,camW.y);camX=cc[0];camY=cc[1]-24*KH-(player.fl&&scene==='world'&&!cine?FLZ*KH:0);ctx.setTransform(DPR*zoom,0,0,DPR*zoom,DPR*(W/2-camX*zoom),DPR*(H/2-camY*zoom));
- {pick=[];if(marker&&!player.path.length&&!interact&&(now-marker.t)>300)marker=null;const nw=performance.now();for(let i=hits.length-1;i>=0;i--)if(nw-hits[i].t>1000)hits.splice(i,1);for(let i=projs.length-1;i>=0;i--)if((nw-projs[i].t)/300>1)projs.splice(i,1);for(let i=drops.length-1;i>=0;i--)if((nw-drops[i].t)/1400>1)drops.splice(i,1);if(!document.getElementById('k3dw')){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#d8cfb8';ctx.font='16px Georgia,serif';ctx.textAlign='center';ctx.fillText('Loading Marlowe...',W/2,H/2);ctx.textAlign='left';}}   /* p29: 3D only; p31: loading text until the 3D view is up */
+ {if(marker&&!player.path.length&&!interact&&(now-marker.t)>300)marker=null;const nw=performance.now();for(let i=hits.length-1;i>=0;i--)if(nw-hits[i].t>1000)hits.splice(i,1);for(let i=projs.length-1;i>=0;i--)if((nw-projs[i].t)/300>1)projs.splice(i,1);for(let i=drops.length-1;i>=0;i--)if((nw-drops[i].t)/1400>1)drops.splice(i,1);if(!document.getElementById('k3dw')){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#d8cfb8';ctx.font='16px Georgia,serif';ctx.textAlign='center';ctx.fillText('Loading Marlowe...',W/2,H/2);ctx.textAlign='left';}}   /* p29: 3D only; p31: loading text until the 3D view is up */
  chapUpdate(now,dt);copUpdate(dt,now);shopUpdate(now);if(lookEl.classList.contains('open'))drawLookPreview(lookCv,look,lookView,t);if(fadeA>0){ctx.fillStyle='rgba(0,0,0,'+Math.min(1,fadeA).toFixed(3)+')';ctx.fillRect(0,0,W,H);}
 
- const ho=mouse.in&&!mouse.touch?pickAt(mouse.x,mouse.y,useSel===null):null,hk=(ho?ho.name:'')+'|'+useSel;hoverO=ho||(menuEl.style.display==='block'?menuO:null);if(hk!==hovered){hovered=hk;hoverEl.textContent='';if(useSel!==null&&inv[useSel]){hoverEl.append('Use ');const a=document.createElement('span');a.className='or';a.textContent=ITEMS[inv[useSel].id].name;hoverEl.append(a,' -> ');if(ho){const sp=document.createElement('span');sp.className=ho.kind==='gi'?'or':ho.talk?'ye':'cy';sp.textContent=ho.name;hoverEl.append(sp);}}else if(ho&&actOf(ho)==='Walk here ')hoverEl.textContent='Walk here';else if(ho){const a=actOf(ho);hoverEl.append(a);const sp=document.createElement('span');sp.className=ho.kind==='gi'?'or':(ho.talk||ho.kind==='npc')?'ye':'cy';sp.textContent=ho.kind==='fs'?ho.name.replace(' spot','').toLowerCase():ho.name;hoverEl.append(sp,' / more options');}else hoverEl.textContent='Walk here';}
+ const ho=null,hk=(ho?ho.name:'')+'|'+useSel;hoverO=ho||(menuEl.style.display==='block'?menuO:null);if(hk!==hovered){hovered=hk;hoverEl.textContent='';if(useSel!==null&&inv[useSel]){hoverEl.append('Use ');const a=document.createElement('span');a.className='or';a.textContent=ITEMS[inv[useSel].id].name;hoverEl.append(a,' -> ');if(ho){const sp=document.createElement('span');sp.className=ho.kind==='gi'?'or':ho.talk?'ye':'cy';sp.textContent=ho.name;hoverEl.append(sp);}}else if(ho&&actOf(ho)==='Walk here ')hoverEl.textContent='Walk here';else if(ho){const a=actOf(ho);hoverEl.append(a);const sp=document.createElement('span');sp.className=ho.kind==='gi'?'or':(ho.talk||ho.kind==='npc')?'ye':'cy';sp.textContent=ho.kind==='fs'?ho.name.replace(' spot','').toLowerCase():ho.name;hoverEl.append(sp,' / more options');}else hoverEl.textContent='Walk here';}
  drawMini();}
 requestAnimationFrame(frame);
 /* 0.128: keep the game running while the tab is hidden or minimized. Browsers stop requestAnimationFrame then,
