@@ -2727,7 +2727,7 @@ function renderAll(){renderInv();if(shopOpen)renderShop();save();}
 function openShop(key){shop=SHOPS[key];shopOpen=true;document.getElementById('shopname').textContent=shop.name;shopEl.classList.add('open');setTab('inv');renderShop();chat(shop.hello);}
 function closeShop(){shopOpen=false;shop=null;shopEl.classList.remove('open');}
 document.getElementById('shopx').onclick=closeShop;
-const BUILD='0.200',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;
+const BUILD='0.201',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;
 
 /* ---------- save backup: download / restore ---------- */
 {const fin=document.createElement('input');fin.type='file';fin.accept='.json,application/json';fin.style.display='none';document.body.appendChild(fin);
@@ -3960,6 +3960,30 @@ function update(dt){if(player.dieT){player.path=[];action=null;}petUpdate(dt);rf
  for(let i=ground.length-1;i>=0;i--)if(ground[i].t&&performance.now()-ground[i].t>180000)ground.splice(i,1);}
 /* 0.131: patch notes. Newest first. When a player loads a version whose notes they haven't opened, the chat tells them where to find them. */
 const PATCHES=[
+ {v:'0.201',date:'17 December 2026',title:'A livelier Marlowe',notes:[
+  '## The town',
+  'Pigeons are back in the town square. They peck, wander and fly off when you walk up.',
+  'A Marlowe PD cruiser patrols the streets. It steers around you and flashes its lights if you are in its way.',
+  'Parked cars and wrecks are now full size.',
+  '## Tools and jobs',
+  'Tools show in your hands while you work: the shovel when digging, the pocket knife when gutting fish, the hammer when repairing, pliers, crowbar or hacksaw when salvaging, and the frying pan when cooking.',
+  'Repairing has its own hammering animation.',
+  'The things you handle on a job show in your hands: fish, bottles and cans, scrap, radios, lamps and toasters, clothes for mending, and more.',
+  'Bobby pins are bigger, so you can see them while you pick a lock.',
+  '## New looks',
+  'New at Lou\'s: fringes. Long hair, the ponytail and swept-back hair each come with a straight, side-swept or curtain fringe.',
+  'The long beard is now a real long beard.',
+  'New at Ida\'s: the Bandana wrap.',
+  'The Blazer, Field jacket, High-tops, Slides and Backwards cap now have their own 3D models.',
+  'Sunglasses and the gold chain show on your character. The chain sits under collars and hoods.',
+  'The bandana and work gloves show when you wear them.',
+  '## People',
+  'More of Marlowe\'s people have their own outfits, hair and hats.',
+  '## Fixes',
+  'Hair no longer lifts off the back of your head when you lean over a bench or a bin.',
+  'Sideburns no longer run down your face when you wear a hat.',
+  'Fixed bare patches in long hair under hats.',
+  'The shovel no longer goes through your wrist.']},
  {v:'0.200',date:'15 December 2026',title:'Marlowe in 3D',notes:[
   '## Marlowe is now 3D',
   'The whole game is now in 3D: the town, Marlowe Park and Old Sable Road.',
