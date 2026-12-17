@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lenny's crate</title>
+<meta name="claude:search" content="A 3D viewer comparing three versions of an upturned milk crate for a game prop, each with a different triangle count. Drag to turn the model, pick a version and a colour, and compare them side by side on a dark ground.">
+<style>
+:root{color-scheme:dark;--bg:#14181c;--ink:#e8ecef;--mut:#9aa6b0;--acc:#e0a24a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+header{padding:12px 16px 4px}
+h1{font-size:22px;margin:0;line-height:1.15}
+p{margin:2px 0 0;color:var(--mut);font-size:14px}
+#v{flex:1;position:relative}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px 14px;align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid #3a444d;background:#1f262c;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{border-color:var(--acc);background:#2c2418}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.sw{width:44px;padding:0}
+.lab{position:absolute;transform:translate(-50%,0);font-size:14px;text-align:center;pointer-events:none;white-space:nowrap;text-shadow:0 1px 3px #000}
+.lab b{display:block;font-size:15px}
+</style></head><body>
+<header><h1>Lenny's crate: upturned milk crate</h1>
+<p>Designed by Claude, no reference. 0.40 × 0.36 m, 0.33 m tall. Drag to turn, pinch or scroll to zoom.</p></header>
+<div id="v"><canvas id="c"></canvas></div>
+<div class="bar" id="bar"></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+{
+const W=.40,D=.36,H=.33,T=.025; // width, depth, height, bar thickness
+function bx(a,x,y,z,w,h,d){const g=new THREE.BoxGeometry(w,h,d);g.translate(x,y+h/2,z);a.push(g);}
+function posts(a){for(const sx of[-1,1])for(const sz of[-1,1])bx(a,sx*(W/2-T/2),0,sz*(D/2-T/2),T,H-T,T);}
+function ring(a,y,h){bx(a,0,y,D/2-T/2,W-2*T,h,T);bx(a,0,y,-D/2+T/2,W-2*T,h,T);bx(a,W/2-T/2,y,0,T,h,D-2*T);bx(a,-W/2+T/2,y,0,T,h,D-2*T);}
+const top=a=>bx(a,0,H-T,0,W,T,D); // the crate's base, now facing up as the seat
+const V=[
+ {n:'A',d:'Posts, three rails a side',f:a=>{top(a);posts(a);ring(a,0,.03);ring(a,H*.45,.022);ring(a,H-T-.03,.03);}},
+ {n:'B',d:'Posts and bottom rail',f:a=>{top(a);posts(a);ring(a,0,.035);}},
+ {n:'C',d:'Plain block',f:a=>bx(a,0,0,0,W,H,D)}
+];
+const COLS=[['Blue','#2f4a6a'],['Red','#7a2e2a'],['Grey','#5a5e62'],['Black','#26282a']];
+const cv=document.getElementById('c'),box=document.getElementById('v');
+const r=new THREE.WebGLRenderer({canvas:cv,antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));
+const sc=new THREE.Scene();sc.background=new THREE.Color('#14181c');
+const cam=new THREE.PerspectiveCamera(35,1,.05,50);cam.position.set(1.3,1.0,1.9);
+const oc=new OrbitControls(cam,cv);oc.target.set(0,.15,0);oc.enableDamping=true;
+sc.add(new THREE.HemisphereLight('#dfe8f0','#3a3226',1.6));
+const sun=new THREE.DirectionalLight('#fff',1.8);sun.position.set(2,3,1.5);sc.add(sun);
+const gnd=new THREE.Mesh(new THREE.PlaneGeometry(6,6),new THREE.MeshStandardMaterial({color:'#3b3f3a',roughness:1}));gnd.rotation.x=-Math.PI/2;sc.add(gnd);
+const mat=new THREE.MeshStandardMaterial({color:COLS[0][1],roughness:1,metalness:0,flatShading:true});
+const objs=V.map((v,i)=>{const a=[];v.f(a);const g=mergeGeometries(a);v.t=g.index?g.index.count/3:g.attributes.position.count/3;
+ const m=new THREE.Mesh(g,mat);m.position.x=(i-1)*.75;sc.add(m);return m;});
+const labs=V.map(v=>{const e=document.createElement('div');e.className='lab';e.innerHTML='<b></b><span></span>';e.querySelector('b').textContent=v.n+': '+v.t+' triangles';e.querySelector('span').textContent=v.d;box.appendChild(e);return e;});
+let show=-1;
+const bar=document.getElementById('bar');
+const bt=(t,on,f,cls)=>{const b=document.createElement('button');b.textContent=t;if(cls)b.className=cls;b.onclick=f;bar.appendChild(b);return b;};
+const vb=[bt('All three',0,()=>pick(-1)),...V.map((v,i)=>bt(v.n+' ('+v.t+')',0,()=>pick(i)))];
+const cb=COLS.map(([n,h])=>{const b=bt('',0,()=>col(h));b.className='sw';b.style.background=h;b.setAttribute('aria-label',n);b.title=n;return b;});
+function pick(i){show=i;objs.forEach((m,k)=>{m.visible=i<0||k===i;m.position.x=i<0?(k-1)*.75:0;});vb.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i+1)));
+ cam.position.set(i<0?1.3:.7,i<0?1.0:.55,i<0?1.9:.9);oc.target.set(0,.15,0);}
+function col(h){mat.color.set(h);cb.forEach((b,k)=>b.setAttribute('aria-pressed',String(COLS[k][1]===h)));}
+pick(-1);col(COLS[0][1]);
+const p=new THREE.Vector3();
+function size(){const w=box.clientWidth,h=box.clientHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+new ResizeObserver(size).observe(box);size();
+r.setAnimationLoop(()=>{oc.update();r.render(sc,cam);
+ objs.forEach((m,k)=>{const e=labs[k];if(!m.visible){e.style.display='none';return;}p.set(m.position.x,-.03,m.position.z+D/2).project(cam);
+  e.style.display='';e.style.left=((p.x+1)/2*box.clientWidth)+'px';e.style.top=((1-p.y)/2*box.clientHeight+8)+'px';});});
+window.__ok=V.map(v=>v.t);
+}
+</script></body></html>
