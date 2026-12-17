@@ -66,7 +66,7 @@ def tris(objs):
     return n
 
 SHELL = mat('shell', '#4b4734'); MOSS = mat('moss', '#5e6b36'); SKIN = mat('skin', '#5b5a3c'); BELLY = mat('belly', '#b39c6c')
-BEAK = mat('beak', '#3b3526'); EYE = mat('eye', '#16120e'); CLAW = mat('claw', '#2a241a')
+BEAK = mat('beak', '#3b3526'); RIM = mat('rim', '#5e5840'); EYE = mat('eye', '#16120e'); CLAW = mat('claw', '#2a241a')
 
 def snapper_A(q):
     """q: detail level dict"""
@@ -148,13 +148,28 @@ def snapper_B(q):
             else: y *= .07 / .085
             v.co = Vector((x, y, z))
         sphere(bm, bc, (.12, .085, .14), S, R, None, warp)
+    # the lip (Cam: "put a lip around the shell where it meets the belly like a real turtle shell"): the shell's edge
+    # sticks out a little all the way round the seam and overhangs the belly, a thin flat band
+    def lip(bm):
+        n, A, B = q['lip'], .12, .14
+        rings = []
+        for k in range(n):
+            t = 2 * math.pi * k / n; cx, cz = math.cos(t), math.sin(t)
+            pts = []
+            for (rad, y) in ((.96, .012), (1.15, -.002), (1.14, -.016), (.96, -.024)):   # inside top, outer top, outer under, inside under
+                pts.append(bm.verts.new((bc[0] + A * rad * cx, bc[1] + y, bc[2] + B * rad * cz)))
+            rings.append(pts)
+        for k in range(n):
+            r0, r1 = rings[k], rings[(k + 1) % n]
+            for j in range(3):
+                bm.faces.new((r0[j], r1[j], r1[j + 1], r0[j + 1]))
     def is_belly(f):
         c = f.calc_center_median(); return c.y < bc[1] - .012
     def moss(bm):
         for (px, pz, s) in q['mossB']:
             ny = .085 * math.sqrt(max(0, 1 - (px / .12) ** 2 - (pz / .14) ** 2))
             sphere(bm, (px, ny - .005, bc[2] + pz), (s, .012, s * 1.3), 6, 3, lambda co: co.y >= 0)
-    obj('Body', bc, [(body, SHELL, BELLY, is_belly), (moss, MOSS)], root)
+    obj('Body', bc, [(body, SHELL, BELLY, is_belly), (lip, RIM), (moss, MOSS)], root)
     hp = (0, -.005, .33)
     def head(bm):
         tube(bm, (0, 0, .315), (0, -.005, .36), .04, .036, q['t'], cap=False)
@@ -184,9 +199,9 @@ def snapper_B(q):
     return root
 
 MOSS_HI = [(.03, -.04, .028), (-.05, .05, .024), (.06, .07, .02), (-.02, .11, .018)]
-Q = {'hi': dict(s=16, r=8, hs=10, hr=7, t=7, claws=True, ridge=5, moss=MOSS_HI, mossB=[(.03, .02, .028), (-.05, -.04, .024), (.04, -.07, .02)]),
-     'mid': dict(s=12, r=6, hs=8, hr=6, t=6, claws=False, ridge=3, moss=MOSS_HI[:2], mossB=[(.03, .02, .028), (-.05, -.04, .024)]),
-     'low': dict(s=9, r=4, hs=6, hr=4, t=4, claws=False, ridge=0, moss=MOSS_HI[:1], mossB=[(.03, .02, .028)])}
+Q = {'hi': dict(lip=20, s=16, r=8, hs=10, hr=7, t=7, claws=True, ridge=5, moss=MOSS_HI, mossB=[(.03, .02, .028), (-.05, -.04, .024), (.04, -.07, .02)]),
+     'mid': dict(lip=16, s=12, r=6, hs=8, hr=6, t=6, claws=False, ridge=3, moss=MOSS_HI[:2], mossB=[(.03, .02, .028), (-.05, -.04, .024)]),
+     'low': dict(lip=12, s=9, r=4, hs=6, hr=4, t=4, claws=False, ridge=0, moss=MOSS_HI[:1], mossB=[(.03, .02, .028)])}
 res = {}
 for opt, fn in (('A', snapper_A), ('B', snapper_B)):
     for lv, q in Q.items():
