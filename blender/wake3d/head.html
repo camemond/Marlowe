@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marlowe wake-up scene</title>
+<meta name="claude:search" content="A 3D preview of three versions of a game's wake-up cutscene: waking on the floor of a dark candle-lit room while a man writes at a desk. Pick version A, B or C, replay it, or switch to free look and orbit around the room.">
+<style>
+:root{color-scheme:dark;--ink:#efe6d2;--dim:#b8a888;--acc:#e8c04a;--line:#6b5a3a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);font:15px/1.4 Verdana,system-ui,sans-serif;overflow:hidden}
+#v{position:absolute;inset:0}
+#v canvas{display:block;width:100%;height:100%}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(0,0,0,.8) 100%)}
+#lid{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#bar{position:absolute;left:8px;right:8px;top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:rgba(28,25,22,.88);border:2px solid var(--line);border-radius:6px;padding:8px}
+#bar b{font-size:13px;color:var(--acc);margin-right:4px}
+button{font:700 13px Verdana,sans-serif;color:var(--ink);background:#2a2521;border:1px solid var(--line);border-radius:4px;padding:0 12px;min-height:44px;cursor:pointer}
+button[aria-pressed=true]{background:var(--acc);color:#1c1916;border-color:var(--acc)}
+button:focus-visible{outline:2px solid #ff0;outline-offset:1px}
+#cap{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(28,25,22,.88);border:2px solid var(--line);border-radius:6px;padding:10px 12px;font:15px/1.4 Georgia,serif;color:var(--ink)}
+#cap small{display:block;color:var(--dim);font:12px Verdana,sans-serif;margin-top:4px}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);font-size:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div id="v"></div><div id="vig"></div><canvas id="lid"></canvas>
+<div id="load">Loading the model… <span id="pct"></span></div>
+<div id="bar"><b>Wake-up scene</b>
+<button data-o="A" aria-pressed="true">A: shadow only</button>
+<button data-o="B" aria-pressed="false">B: then see Gus</button>
+<button data-o="C" aria-pressed="false">C: from above</button>
+<button id="replay">Replay</button>
+<button id="free" aria-pressed="false">Free look</button>
+</div>
+<div id="cap"></div>
