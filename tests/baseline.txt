@@ -1,1 +1,1 @@
-6b54670cd8cd BUILD 0.202 (p62/p63), 17 Dec 2026: re-taken after titanium (p59-p61) changed the soak; p63 only touches the 3D page
+9127c1fa1bc0 p69 (18 Dec 2026): Innolugu's name and 500 HP change only his own row (soak without it = 8b53fd6e0b66 before and after)

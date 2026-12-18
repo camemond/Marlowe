@@ -16,12 +16,12 @@ Cam's design: Innocent Lugumamu is renamed **Innolugu** and becomes a copy of OS
 - **Hair:** an exact copy of Cam's reference photo (tall fan of stiff grey hair, dark roots, light tips).
 
 ## Still to settle
-- When the alternating phase starts (OSRS guides suggest around 80%; unconfirmed) and what the equipment is.
-- The spine-equivalent item and drop rates (check OSRS rates for Scurrius' spine).
+- What the equipment at his spot is (rules use tile 27,13 in the north-east). Phase points 80% and 30% from the OSRS wiki strategy page.
+- The spine-equivalent item (Scurrius' spine drops 1/33).
 - His suit (grey suit, cream and gold striped tie, pocket square, tinted glasses).
 
 ## Steps
-1. Hair preview (viewer `124347c8-6b47-4970-812f-be29d4019048`) -> Cam picks.
-2. Rules: rename, stats, Nerve protections, phases, rocks, copies, drops (patch scripts, tests).
+1. Hair preview (viewer `124347c8-6b47-4970-812f-be29d4019048`): **Cam picked C (303 tris)**.
+2. Rules: done in p69 (`tests/innolugu_test.py`), local.
 3. 3D: cave equipment spot, rocks with ground shadows, copies, glasses-off, effects (previews first).
 4. Ray's tour / guide rows / patch notes as needed.
