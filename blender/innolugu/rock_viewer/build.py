@@ -1,0 +1,10 @@
+# Innolugu's falling boulders viewer (18 Dec 2026). python3 build.py <out dir>  (THREE_DIR: three + esbuild, default /tmp/bld)
+import os, shutil, subprocess, sys
+here = os.path.dirname(os.path.abspath(__file__)); TD = os.environ.get('THREE_DIR') or (r'C:\tmp\bld' if os.name == 'nt' else '/tmp/bld')
+O = sys.argv[1]; os.makedirs(O, exist_ok=True)
+shutil.copy(os.path.join(here, 'main.js'), os.path.join(TD, 'rv_main.js'))
+npx = 'npx.cmd' if os.name == 'nt' else 'npx'
+subprocess.check_call([npx, 'esbuild', 'rv_main.js', '--bundle', '--minify', '--format=iife', '--outfile=rv_bundle.js'], cwd=TD)
+open(os.path.join(O, 'index.html'), 'w', encoding='utf-8').write(open(os.path.join(here, 'head.html'), encoding='utf-8').read()
+    + '<script>' + open(os.path.join(TD, 'rv_bundle.js'), encoding='utf-8').read() + '</script>\n</body></html>\n')
+print('ok', os.path.getsize(os.path.join(O, 'index.html')) // 1024, 'KB')

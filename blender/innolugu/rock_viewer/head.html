@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Innolugu falling boulders</title>
+<style>
+html,body{margin:0;height:100%;background:#0d0c0b;color:#e8e0d0;font:13px system-ui,-apple-system,sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ui{position:fixed;left:8px;top:8px;max-width:340px;background:rgba(20,18,16,.86);border:1px solid #3a342c;border-radius:8px;padding:8px 10px}
+#ui h1{font-size:14px;margin:0 0 4px}#ui .note{color:#b8ac98;font-size:11.5px;margin:0 0 6px;line-height:1.35}
+.row{margin:6px 0 2px;font-weight:600;color:#d8c8a8}.bs{display:flex;flex-wrap:wrap;gap:4px}
+button{background:#2c2722;color:#e8e0d0;border:1px solid #4a4238;border-radius:5px;padding:5px 8px;font:inherit;cursor:pointer}
+button.on{background:#7a5a2a;border-color:#c89a50;color:#fff}
+#info{margin-top:6px;color:#c8bca0;font-size:12px}
+#hide{position:fixed;right:8px;top:8px}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="ui">
+<h1>Innolugu's falling boulders</h1>
+<p class="note">Phases 1 and 3 (100-80% and 30-0%). The warning starts, then the boulder lands 3 ticks (1.8 s) later on your tile and a few others. Drag to turn, pinch or scroll to zoom. Designed by Claude, no reference.</p>
+<div class="row">Boulder</div><div class="bs" id="bk"></div>
+<div class="row">Size</div><div class="bs" id="bz"></div>
+<div class="row">Warning on the tiles</div><div class="bs" id="bw"></div>
+<div class="row">Play</div><div class="bs"><button id="drop">Drop once</button><button id="loop" class="on">Keep dropping</button><button id="slow">Slow motion</button><button id="cam">Game camera</button></div>
+<div id="info"></div>
+</div>
+<button id="hide">Hide panel</button>
