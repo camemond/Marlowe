@@ -1913,7 +1913,7 @@ function renderAll(){renderInv();if(shopOpen)renderShop();save();}
 function openShop(key){shop=SHOPS[key];shopOpen=true;document.getElementById('shopname').textContent=shop.name;shopEl.classList.add('open');setTab('inv');renderShop();chat(shop.hello);}
 function closeShop(){shopOpen=false;shop=null;shopEl.classList.remove('open');}
 document.getElementById('shopx').onclick=closeShop;
-const BUILD='0.204',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;
+const BUILD='0.203',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;
 
 /* ---------- save backup: download / restore ---------- */
 {const fin=document.createElement('input');fin.type='file';fin.accept='.json,application/json';fin.style.display='none';document.body.appendChild(fin);
@@ -3035,22 +3035,6 @@ function update(dt){if(player.dieT){player.path=[];action=null;}petUpdate(dt);rf
  for(let i=ground.length-1;i>=0;i--)if(ground[i].t&&performance.now()-ground[i].t>180000)ground.splice(i,1);}
 /* 0.131: patch notes. Newest first. When a player loads a version whose notes they haven't opened, the chat tells them where to find them. */
 const PATCHES=[
- {v:'0.204',date:'18 December 2026',title:'Underground',notes:[
-  '## The cave',
-  'The cave is now a proper underground area. You walk, turn the camera, use the minimap and fight down there just as you do above ground.',
-  'Clicking the rock outcrop now takes you straight to the cave mouth.',
-  'The cave is brighter, and it shows the tile you are walking to and the tile under your mouse.',
-  'Right-click works in the cave, and anything that drops down there can be picked up.',
-  'Whoever waits in the cave has been completely reworked, with a new look, new attacks and new ways to fight. Come prepared.',
-  'Something rare can be found down there, and the workbench has a use for it.',
-  '## Nerve',
-  'Three new Nerve perks: Shield Cybernetics at Nerve 34, Shield Ranged at 37 and Shield Melee at 40. While one is on, it blocks every attack of that kind.',
-  'While a shield is on, its symbol shows above your head.',
-  'The Nerve book now shows an icon for every perk, and everything fits without scrolling. Hover over an icon, or hold it on a phone, to see what it does and how fast it uses nerve.',
-  '## Fixes',
-  'Fixed everyone in the 3D world having their eyes shut.',
-  'Bladed weapons now really do name their styles Chop, Slash and Block in the combat tab.',
-  'Sitting in the church now faces straight ahead.']},
  {v:'0.203',date:'17 December 2026',title:'Level 40',notes:[
   '## New gear: level 40',
   'Titanium is the new top tier of scrap. It takes Salvage 40 and an angle grinder to cut it free, and it comes off slowly.',

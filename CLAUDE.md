@@ -8,7 +8,7 @@ These notes were cleaned up on 17 Dec 2026. The full day-by-day log they replace
 - **Start every reply with "Cam".**
 - **Nothing goes to GitHub, the live game or a release file until Cam says so.** Build, test and commit locally, then say when it's ready. When he says push, push everything pending in one go, without re-asking item by item (Cam, 16 Dec: "just push. I'm sick of you asking"). Push to `main`: camemond.github.io/Marlowe serves `main`.
 - **Never reset Cam's character or save** unless he asks. The save key stays `marlowe-save-0.22`, and every build must load older saves.
-- **Version numbers:** `BUILD` in index.html (now 0.204; next patch 0.205; it goes up by .001 and never becomes 1.0). A numbered release gets a `PATCHES` entry and a file sent to Cam named `Marlowe 0.X.html`. Most changes are "no patch": pushed and put live with BUILD unchanged.
+- **Version numbers:** `BUILD` in index.html (now 0.203; next patch 0.204; it goes up by .001 and never becomes 1.0). A numbered release gets a `PATCHES` entry and a file sent to Cam named `Marlowe 0.X.html`. Most changes are "no patch": pushed and put live with BUILD unchanged.
 - **Show previews before any new visual** (items, models, animations, layouts) and let Cam pick. For 3D assets give him a 3D viewer artifact, not only pictures. Each new design also gets a couple of lower-triangle versions. Cam usually picks the fewest triangles; when he doesn't name a size, take the lowest and say so.
 - **Keep track of what Cam approves.** If unsure whether something was approved, ask and show an image.
 - **Say which things Claude designed itself** ("designed by Claude, no reference").
@@ -30,7 +30,7 @@ These notes were cleaned up on 17 Dec 2026. The full day-by-day log they replace
   - `models/`: the game's blends; picks waiting on Cam and old versions are in `models/preview/`.
   - `tests/`: patch scripts and tests.
   - `sable/`: the Sable City look test, plus the sketch board source.
-- **Live game:** a Claude artifact, slug `65127fbe-9f01-4527-b118-24c1e55a2ca3` (https://claude.ai/artifact/DUtXSTn6C59qQnqKdaYkav). Last update 18 Dec 2026, version 1797607017-914c (p71 cave fixes alone, without p69-p70; index.html and k3d_1.txt changed, 15 parts), BUILD 0.203.
+- **Live game:** a Claude artifact, slug `65127fbe-9f01-4527-b118-24c1e55a2ca3` (https://claude.ai/artifact/DUtXSTn6C59qQnqKdaYkav). Last update 18 Dec 2026, version 1797618774-5a4a (everything to p80, no patch; index.html and k3d_1.txt changed, 15 parts), BUILD 0.203.
 - **GitHub Pages:** https://camemond.github.io/Marlowe/ serves `main`'s index.html as one file.
 - **Cloud container setup:**
   - Clone the repo into the working directory.
@@ -46,7 +46,7 @@ These notes were cleaned up on 17 Dec 2026. The full day-by-day log they replace
   - Harness: `$env:CHROME="C:\Program Files\Google\Chrome\Application\chrome.exe"; py -X utf8 tests\harness.py index.html`.
 
 ## Making a change
-1. **Write a patch script** `tests/patches_pNN_<what>.py`: string replacements, each asserting its target appears exactly once, on `index.html` and/or `3d-test/template.html`. The latest is p81 (0.204 release); the next is p82.
+1. **Write a patch script** `tests/patches_pNN_<what>.py`: string replacements, each asserting its target appears exactly once, on `index.html` and/or `3d-test/template.html`. The latest is p81b (0.204 held back); the next is p82.
 2. **Rebuild** with `python3 3d-test/build.py` if template.html, map.json, widen.json, sets.js, scenes.json or any embedded model changed. It rewrites `K3D_B64` and `K3W` in index.html and kwik3d.html.
 3. **Syntax check:** `python3 tests/check_syntax.py index.html`.
 4. **Test:** see Tests below. For a quick browser check, use the harness's `make_qa_copy()` and `Game`, then `g.q("tutActive=false;cine=null;dlgClose();")` before testing.
@@ -250,6 +250,7 @@ These notes were cleaned up on 17 Dec 2026. The full day-by-day log they replace
 - **Other preview viewers** (slugs in the old log): church sets, work motions, Manny torso, park animals, NPCs v2, hand tools, job items, pigeon, cruiser, cars preview, held items, hand gear, level-20/30 gear, vests, gaiter, cargo, ripstop, gloves, canvas jacket, chain.
 
 ## Recent changes (newest first; keep each to a line or two)
+- **18 Dec:** 0.204 held back (p81b; Cam: "I dont want to add the patch notes yet. just put everything to the live game for now, no patch"): the PATCHES entry is out again and BUILD is back to 0.203; the notes stay in `patch_notes_0.204_draft.md` for when Cam wants them (p81 can be run again then). Everything to p80 is live (1797618774-5a4a) and on `main`, no patch. Not opened in a browser.
 - **18 Dec:** 0.204 "Underground" released (p81; Cam: "i want this all in 1 patch, just all to github now, nothing to live game"): covers p68-p80 (eyes open, Innolugu rework, Nerve shields, eye chip and wired weapons, cave fixes, the underground cave, his look, racks and animations, shield overheads, Nerve book icons). Notes in `patch_notes_0.204_draft.md`, spoiler-free. Release file `releases/Marlowe 0.204.html`. Harness 35/40 (5 blocked web fonts), fingerprint 9127c1fa1bc0. Pushed to `main`; **the live Claude artifact was not updated** (Cam: "nothing to live game"; it still has 0.203 + p71).
 - **18 Dec:** Cam: "Push to GitHub": p79-p80 (Nerve shields above your head, Nerve book icons) pushed to `main` (GitHub Pages). The live Claude artifact still has 0.203 + p71 only (not updated). No patch, BUILD stays 0.203.
 - **18 Dec:** Nerve book with icons, local only (p80; Cam: "C, add symbols to nerve book. give all nerves an icon that matches what their boost does. all should fit without having to scroll. when hovering the icon, text appears that explains the boost"). **Cam picked style C** (symbol alone, dark outline) for the shields. `3d-test/nerve_icons.js` `nvDraw(ctx,id,size)` draws all 10 (designed by Claude, no reference): Thick Skin stitched leather patch, Grit gritted teeth, Steady Hand flat open hand over a level line, Second Wind heart with a gust, Iron Jaw steel jaw, Bad Intent brass knuckles, Dead Eye eye in a crosshair, shields fist / arrow / eye chip; the patch pastes it into index.html and the page (overhead now style C). Book (`renderPerks`, built once, classes updated each tick): 4-column grid, on = gold ring and glow, locked dimmed, hover (mouse) or hold 0.45 s (touch, does not toggle) shows name, level, what it does, nerve use (`nvTip`); fits without scrolling on both screen sizes. Tests `tests/nerve_book_test.py` 13 pass, `k3d_ovh_test` all pass; harness 35/40 (5 blocked web fonts), fingerprint 9127c1fa1bc0. Picture `models/preview/nerve_ovh/nerve_book.png`. **Cam approved all ten icons**; only the three shields show above your head (other perks never do; checked in `k3d_ovh_test`). Next patch script p81.
