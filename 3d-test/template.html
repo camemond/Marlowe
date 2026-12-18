@@ -1520,7 +1520,7 @@ let doing=null;
    with washers or nuts, or a wrist-rocket with bearings, uses that ammo's hold (one piece pinched in the right hand);
    during a skill (fishing, Larceny) the hand item is put away, so he stands relaxed. */
 function idleClip(){if(SK.kind)return 'Relaxed';const w=EQ.weapon,am=EQ.ammo;
-  const k=(w==='slingshot'&&(am==='washers'||am==='nuts'))||(w==='rocket'&&am==='bearings')?am:w;
+  const k=(w==='slingshot'&&(am==='washers'||am==='nuts'))||(w==='rocket'&&am==='bearings')?am:w==='machete'?'pipe':w;
   return k&&ACT['Hold_'+k]?'Hold_'+k:'Relaxed';}
 function doAct(k){const q=ACTSEQ[k];if(!q||!model||q.some(([n])=>!ACT[n]))return false;doing={k,q:q.slice()};nextAct();return true;}
 function nextAct(){if(doing&&doing.hold)return;const st=doing&&doing.q.shift();if(!st){doing=null;play(idleClip());return;}if(st[1]==='hold')doing.hold=1;
@@ -2127,9 +2127,9 @@ function ftFrame(dt,now){
    (frame 27), torch and hood while welding, the hand line spool while fishing with a line. The rod, float and pins are run
    by skFrame. The hands squeeze into a fist in some actions: that squeeze is taken off the items so they keep their shape. */
 const HELD={},HELD_BONE=[],HELD_M=new THREE.Matrix4(),HELD_Q=new THREE.Quaternion(),HELD_V=new THREE.Vector3(),HELD_V2=new THREE.Vector3(),HELD_V3=new THREE.Vector3(),HELD_X=new THREE.Vector3(1,0,0);
-const HELD_MELEE=new Set(['bat','pipe','rebar']),HELD_P=[new THREE.Vector3(),new THREE.Quaternion(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Quaternion(),new THREE.Vector3()];
-const HELD_HAND=new Set(['bat','pipe','rebar','bottle','brick','rspike','tknife']),HELD_THROWN=new Set(['bottle','brick','rspike','tknife']);
-const HELD_SET=['bat','pipe','rebar','bottle','brick','rspike','tknife','slingshot','rocket','washers','nuts','bearings','torch','hood','spool','shovel','hammer','pliers','crowbar','hacksaw','grinder','knife','pan'];
+const HELD_MELEE=new Set(['bat','pipe','rebar','machete']),HELD_P=[new THREE.Vector3(),new THREE.Quaternion(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Quaternion(),new THREE.Vector3()];
+const HELD_HAND=new Set(['bat','pipe','rebar','machete','bottle','brick','rspike','tknife']),HELD_THROWN=new Set(['bottle','brick','rspike','tknife']);
+const HELD_SET=['bat','pipe','rebar','machete','bottle','brick','rspike','tknife','slingshot','rocket','washers','nuts','bearings','torch','hood','spool','shovel','hammer','pliers','crowbar','hacksaw','grinder','knife','pan'];
 /* hand tools (16 Dec 2026): shown with the work motions. The game's action names the tool (act.tool -> SK.tool); cooking always has the pan (left hand), digging the shovel (laid along both hands) */
 /* job items (17 Dec 2026, Cam's picks): the thing a job step takes or works on (act.item -> SK.item), placed by the hands: under the left hand while he works, hammers or sews (the hand that steadies the piece), between the hands once PickUp has it, lying ahead of the hands on the retort tray (the body) */
 const JOB_K=['fish','bottle','can','scrap','radio','lamp','toaster','clothes','body','urn'],JOB_ACT=new Set(['work','hammer','sew','pickup','retort']),JOB_V=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Matrix4()];
