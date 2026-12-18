@@ -2400,7 +2400,7 @@ function ftEvents(ev){const now=performance.now();FT.log.push(...ev.map(e=>[Math
   for(const e of ev){
     if(e[0]==='pa'){const f=FT.foes.get(e[1]);ftFaceFoe(f);const k=e[4]==='kick'||e[4]==='sling'||e[4]==='bow'?e[4]:e[2]?'throw':e[4]!=='block'&&HELD_MELEE.has(EQ.weapon)&&ACT.Swing?'swing':'punch';   /* bat, pipe, rebar swing (12 Dec); Block stays on the Punch */FT.lastPa.set(e[1],{r:!!e[2],k,t:now});
       /* the item leaves the hand at the release frame: throw 460 ms, slingshot frame 27 of 46 (1080 ms) */
-      const pj=e[2]&&f?{k:'proj',f,col:e[3]||'#888',t:now+(k==='sling'||k==='bow'?1080:460),d:k==='bow'?140:k==='sling'?220:300,sl:k==='sling'||k==='bow',bow:k==='bow'}:null;
+      const pj=e[2]&&f?{k:'proj',f,col:e[3]||'#888',t:now+(k==='sling'||k==='bow'?1080:460),d:Math.max(k==='bow'?140:k==='sling'?220:300,(e[5]||0)*600-(k==='sling'||k==='bow'?1080:460)),   /* p88: flies until the game lands it */sl:k==='sling'||k==='bow',bow:k==='bow'}:null;
       if(!player.moving&&!player.path.length){doAct(k);if(pj)FT.fx.push(pj);}else FT.pend={k,t:now,pj};}   /* still stepping in: swing on arrival */
     else if(e[0]==='na'){const f=FT.foes.get(e[1]),ib=UG.d&&UG.d.boss;if(f&&!f.dead&&!(f.type==='innocent'&&(f.rack||ib&&(ib[1]||ib[0]===2)))){   /* p78: his ranged and cybernetics come from the racks: no swing */f.face=Math.atan2((player.x+.5)-(f.x+.5),(player.y+.5)-(f.y+.5));ftPlay(f,'Attack',true);}}
     else if(e[0]==='h'){let d=e[3]||0;if(e[1]==='p'){d=Math.max(d,250);FT.pbarT=now+d;}

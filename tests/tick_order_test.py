@@ -35,11 +35,11 @@ with sync_playwright() as pw:
     r = json.loads(g.q(RUN % 2))
     for t in r: print('  ', t)
     check('step next to it and hit in the same tick', r[0]['p'] == [-1, 0] and r[0]['you'] == 1, r[0])
-    # 3. auto-retaliate keeps its old delay: hit on tick T, you swing back on T+1
+    # 3. auto-retaliate (p88, OSRS): your timer is set to half the weapon speed, so unarmed swings back on T+2
     g.q(PLACE % (-1, 0, 'true', 0)); g.q("SETS.ar=true;")
     r = json.loads(g.q(RUN % 3))
     for t in r: print('  ', t)
-    check('auto-retaliate swings the tick after being hit', r[0]['it'] == 1 and r[0]['you'] == 0 and r[1]['you'] == 1, r)
+    check('auto-retaliate swings 2 ticks after being hit (p88: half the weapon speed)', r[0]['it'] == 1 and r[0]['you'] == 0 and r[1]['you'] == 0 and r[2]['you'] == 1, r)
     check('no script errors', not g.errors, g.errors[:3])
     g.close()
 print(f'{ok} passed, {bad} failed')
