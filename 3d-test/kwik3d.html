@@ -1737,7 +1737,7 @@ function rkInit(){if(RK.geo)return;RK.geo=rkRock(1,.46,0,23,true);RK.gmat=['#4a4
   RK.mats=['#4a4640','#3e3a35','#55504a','#46423c'].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1,metalness:0,flatShading:true}));
   RK.sh=rkTex(.25,1,'rgba(0,0,0,0.85)');RK.dust=rkTex(0,1,'rgba(190,170,140,0.9)');}
 function rkDrop(x,y,t0){const pos=ftPos(x,y+UGY);
-  const sh=new THREE.Mesh(new THREE.PlaneGeometry(S*1.1,S*1.1),new THREE.MeshBasicMaterial({map:RK.sh,transparent:true,depthWrite:false,opacity:0}));sh.rotation.x=-Math.PI/2;sh.position.copy(pos);sh.position.y+=.015;sh.renderOrder=2;scene.add(sh);
+  const sh=new THREE.Mesh(new THREE.PlaneGeometry(S*1.1,S*1.1),new THREE.MeshBasicMaterial({map:RK.sh,transparent:true,depthWrite:false,opacity:0}));sh.rotation.x=-Math.PI/2;sh.position.copy(pos);sh.position.y+=.04;sh.renderOrder=2;   /* p86: above the cave's raised flags (up to .03) */scene.add(sh);
   const b=new THREE.Mesh(RK.geo,RK.gmat[(x+y)&3]);b.scale.set(1,1.1,.95);b.rotation.set(Math.random()*3,Math.random()*6,Math.random()*3);b.castShadow=true;b.visible=false;scene.add(b);
   return {pos,sh,b,spin:new THREE.Vector3(Math.random()-.5,Math.random()-.5,0).multiplyScalar(4)};}
 function rkLand(d){d.b.visible=false;scene.remove(d.b);const fr=[];
