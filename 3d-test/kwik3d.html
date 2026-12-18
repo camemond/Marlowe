@@ -58,19 +58,23 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
    walls and doors, props and NPCs. Props are modelled once per type in PROPS.
    ================================================================================== */
 const K3W={"cols":[[10,2,-1],[30,1,1]],"rows":[[23,2,-1]],"knots":{"x":[[9,7],[12,12],[29,29],[30,31]],"y":[[22,20],[25,25]]}};   /* p35: the 3D map is the game's map drawn wider (widen.json); see tests/patches_p35_3d_wide_roads_page.py */
+/* p75 (Cam, 18 Dec 2026: "treat it like osrs treats caves and put them on a lower level"): underground areas are part of the page's
+   own map, OSRS-style: a region UGY tiles south of the town, walked with the same player, camera, compass and minimap. The cave's
+   game tile (x, y) is page tile (x, y+UGY); UGA: the game says you are in the cave (marlowe3dState.scn). */
+const UGY=200;let UGA=false;
 const K3T=(()=>{const off=(v,cuts)=>{let d=0;for(const [L,n,s] of cuts){if(s<0&&v<L)d-=n;if(s>0&&v>=L)d+=n;}return v+d;};
   const inv=(V,cuts)=>{for(let v=V-8;v<=V+8;v++)if(off(v,cuts)===V)return v;for(const [L,n] of cuts){const a=off(L-1,cuts);if(V>a&&V<=a+n)return L-1;}return V;};   /* a copied tile shows the tile before its line */
   const knot=(u,K,back)=>{if(!K||!K.length)return u;const P=back?K.map(([a,b])=>[b,a]):K;if(u<=P[0][0])return u+P[0][1]-P[0][0];
     for(let i=1;i<P.length;i++)if(u<=P[i][0]){const [a0,b0]=P[i-1],[a1,b1]=P[i];return b0+(u-a0)*(b1-b0)/(a1-a0);}const L=P[P.length-1];return u+L[1]-L[0];};
   const C=K3W.cols||[],R=K3W.rows||[],KX=(K3W.knots||{}).x,KY=(K3W.knots||{}).y;
-  return {tX:x=>off(Math.floor(x),C)+(x-Math.floor(x)),tY:y=>off(Math.floor(y),R)+(y-Math.floor(y)),iX:X=>inv(Math.floor(X),C)+(X-Math.floor(X)),iY:Y=>inv(Math.floor(Y),R)+(Y-Math.floor(Y)),
+  return {tX:x=>UGA?x:off(Math.floor(x),C)+(x-Math.floor(x)),tY:y=>UGA?y+UGY:off(Math.floor(y),R)+(y-Math.floor(y)),iX:X=>UGA?X:inv(Math.floor(X),C)+(X-Math.floor(X)),iY:Y=>UGA?Y-UGY:inv(Math.floor(Y),R)+(Y-Math.floor(Y)),
     cX:x=>knot(x,KX),cY:y=>knot(y,KY),cXi:x=>knot(x,KX,1),cYi:y=>knot(y,KY,1)};})();
 const tKey=k=>{if(typeof k!=='string')return k;const p=k.split(',');if(p.length===3&&p[0]!=='b'&&isFinite(+p[1]))return p[0]+','+K3T.tX(+p[1])+','+K3T.tY(+p[2]);if(p.length===2&&isFinite(+p[0]))return K3T.tX(+p[0])+','+K3T.tY(+p[1]);return k;};
 const iKey=k=>{if(typeof k!=='string')return k;const p=k.split(',');if(p.length===4&&p[0]==='p'&&isFinite(+p[2]))return 'p,'+p[1]+','+K3T.iX(+p[2])+','+K3T.iY(+p[3]);if(p.length===3&&p[0]!=='b'&&isFinite(+p[1]))return p[0]+','+K3T.iX(+p[1])+','+K3T.iY(+p[2]);return k;};
 const tXY=(a,np=1)=>{if(!Array.isArray(a))return a;const r=a.slice();for(let i=0;i+1<r.length&&i<2*np;i+=2){if(typeof r[i]==='number')r[i]=K3T.tX(r[i]);if(typeof r[i+1]==='number')r[i+1]=K3T.tY(r[i+1]);}return r;};
 const iXY=a=>Array.isArray(a)?[K3T.iX(a[0]),K3T.iY(a[1])].concat(a.slice(2)):a;
 function k3wIn(d){   /* game -> page: positions on the game's grid -> the wider 3D map */
-  const s=d.marlowe3dState;if(s){if(s.act&&s.act.at)s.act.at=tXY(s.act.at,2);if(s.spots)s.spots=s.spots.map(q=>{const r=q.slice();r[1]=K3T.tX(q[1]);r[2]=K3T.tY(q[2]);return r;});
+  const s=d.marlowe3dState;if(s&&typeof s.scn==='string')UGA=s.scn==='cave';if(s){if(s.act&&s.act.at)s.act.at=tXY(s.act.at,2);if(s.spots)s.spots=s.spots.map(q=>{const r=q.slice();r[1]=K3T.tX(q[1]);r[2]=K3T.tY(q[2]);return r;});
     for(const k of ['lk','objk'])if(s[k]){const o={};for(const j in s[k])o[tKey(j)]=s[k][j];s[k]=o;}if(s.lsp)s.lsp=s.lsp.map(tKey);if(s.drive)s.drive=tXY(s.drive);
     if(s.cop)s.cop=[K3T.cX(s.cop[0]),K3T.cY(s.cop[1])].concat(s.cop.slice(2));if(s.foes)s.foes=s.foes.map(f=>{const r=f.slice();r[2]=K3T.tX(f[2]);r[3]=K3T.tY(f[3]);return r;});
     if(s.me)s.me=tXY(s.me);if(s.gnd)s.gnd=s.gnd.map(g=>{const r=g.slice();r[2]=K3T.tX(g[2]);r[3]=K3T.tY(g[3]);return r;});}
@@ -429,9 +433,15 @@ const GRASS=0,DIRT=1,SIDE=2,ROAD=3,PLAZA=4,WATER=5,BRIDGE=6,LOT=7,SOIL=8,GRAVEL=
 /* the hole in the fence opens at The Hole in the Fence stage 11 (always open when the page is opened on its own) */
 const FENCE_OPEN=!INIT.embedded||(INIT.fence||0)>=11,CAMP_COLD=(INIT.fence||0)>=14;
 const {x0:MX0,y0:MY0,w:MW,h:MH} = MAP;
-const inMap=(x,y)=>x>=MX0&&y>=MY0&&x<MX0+MW&&y<MY0+MH;
-const tileAt=(x,y)=> inMap(x,y)? MAP.tiles[y-MY0][x-MX0] : -1;
-const H={[ROAD]:0,[SIDE]:.12,[LOT]:.03,[GRASS]:.07,[DIRT]:.06,[PLAZA]:.1,[WATER]:-.95,[BRIDGE]:0,[GRAVEL]:.05,[SOIL]:.06,[KFLOOR]:.14,[TFLOOR]:.14,[WILD]:.07,[OLDRD]:.02,[DEEP]:.07};
+const inW=(x,y)=>x>=MX0&&y>=MY0&&x<MX0+MW&&y<MY0+MH;   /* the town */
+/* p75: the cave, underground: its own walking grid from the cave set's blocking (scenes.json), drawn by sets.js */
+const UGD=SETS_DATA.cave,UGR={x0:UGD.X0,y0:UGD.Y0+UGY,w:UGD.tiles[0].length,h:UGD.tiles.length},UGT=99;
+const inUG=(x,y)=>x>=UGR.x0&&y>=UGR.y0&&x<UGR.x0+UGR.w&&y<UGR.y0+UGR.h;
+const UGB=new Uint8Array(UGR.w*UGR.h);for(let j=0;j<UGR.h;j++)for(let i=0;i<UGR.w;i++)UGB[j*UGR.w+i]=UGD.block[j][i]==='#'?1:0;
+for(const [x,y] of [[28,12],[28,13],[29,12],[29,13]])UGB[(y+UGY-UGR.y0)*UGR.w+x-UGR.x0]=1;   /* p73: Innolugu's server rack (the game blocks the same tiles) */
+const inMap=(x,y)=>inW(x,y)||inUG(x,y);
+const tileAt=(x,y)=> inW(x,y)? MAP.tiles[y-MY0][x-MX0] : inUG(x,y)?UGT:-1;
+const H={[UGT]:0,[ROAD]:0,[SIDE]:.12,[LOT]:.03,[GRASS]:.07,[DIRT]:.06,[PLAZA]:.1,[WATER]:-.95,[BRIDGE]:0,[GRAVEL]:.05,[SOIL]:.06,[KFLOOR]:.14,[TFLOOR]:.14,[WILD]:.07,[OLDRD]:.02,[DEEP]:.07};
 const hOf=t=>H[t]??.06;
 const tileH=(x,y)=>{const t=tileAt(x,y);return t<0?0:hOf(t);};
 const WALKINS=MAP.blds.filter(b=>b.walkin);
@@ -472,8 +482,8 @@ if(CAL2){
 /* ------------------------------------------------------------------ walkability: floor 0 (ground) and floor 1 (Lou's) */
 const BLK=new Uint8Array(MW*MH),BLK1=new Uint8Array(MW*MH).fill(1);
 for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)BLK[y*MW+x]=MAP.blk[y][x]==='#'?1:0;
-const isBlk=(x,y,f=0)=>!inMap(x,y)||(f?BLK1:BLK)[(y-MY0)*MW+x-MX0]===1;
-const setBlk=(x,y,v,f=0)=>{if(inMap(x,y))(f?BLK1:BLK)[(y-MY0)*MW+x-MX0]=v;};
+const isBlk=(x,y,f=0)=>inUG(x,y)?(!!f||UGB[(y-UGR.y0)*UGR.w+x-UGR.x0]===1):!inW(x,y)||(f?BLK1:BLK)[(y-MY0)*MW+x-MX0]===1;
+const setBlk=(x,y,v,f=0)=>{if(inW(x,y))(f?BLK1:BLK)[(y-MY0)*MW+x-MX0]=v;};
 /* real-size cars (17 Dec 2026, Cam: the parked cars were toys beside the player and the cruiser). The game's cars keep their
    2-tile footprints (2.3 m); the 3D cars are 4.4 m long and 1.75 m wide, so each overhangs about a tile at both ends. Those
    end tiles are blocked here (the page's own walking) and the car's click box and approach tiles (ax1..ay2) grow with it.
@@ -510,13 +520,14 @@ function canMove(x,y,dx,dy,f=0){if(dx&&dy)return stepOK(x,y,dx,0,f)&&stepOK(x,y,
 const DIRS=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]];
 /* breadth-first over (x, y, floor); goal(x,y,f). Path steps are [x,y,f]. */
 function findPath(sx,sy,goal,sf=0){
-  const A=MW*MH,key=(x,y,f)=>f*A+(y-MY0)*MW+(x-MX0);const prev=new Int32Array(2*A).fill(-2);prev[key(sx,sy,sf)]=-1;
+  const ug=inUG(sx,sy),GX=ug?UGR.x0:MX0,GY=ug?UGR.y0:MY0,GW=ug?UGR.w:MW,GH=ug?UGR.h:MH,inG=ug?inUG:inW;   /* p75: the town or the cave, never across */
+  const A=GW*GH,key=(x,y,f)=>f*A+(y-GY)*GW+(x-GX);const prev=new Int32Array(2*A).fill(-2);prev[key(sx,sy,sf)]=-1;
   const q=[[sx,sy,sf]];let head=0,found=null;
   while(head<q.length){const [x,y,f]=q[head++];if(goal(x,y,f)){found=[x,y,f];break;}
-    for(const [dx,dy] of DIRS){const nx=x+dx,ny=y+dy;if(!inMap(nx,ny))continue;const k=key(nx,ny,f);if(prev[k]!==-2)continue;if(!canMove(x,y,dx,dy,f))continue;prev[k]=key(x,y,f);q.push([nx,ny,f]);}
-    for(const L of LINKS)for(const [a,b] of [[L[0],L[1]],[L[1],L[0]]])if(a[0]===x&&a[1]===y&&a[2]===f){const k=key(b[0],b[1],b[2]);if(prev[k]===-2){prev[k]=key(x,y,f);q.push(b.slice());}}}
+    for(const [dx,dy] of DIRS){const nx=x+dx,ny=y+dy;if(!inG(nx,ny))continue;const k=key(nx,ny,f);if(prev[k]!==-2)continue;if(!canMove(x,y,dx,dy,f))continue;prev[k]=key(x,y,f);q.push([nx,ny,f]);}
+    if(!ug)for(const L of LINKS)for(const [a,b] of [[L[0],L[1]],[L[1],L[0]]])if(a[0]===x&&a[1]===y&&a[2]===f){const k=key(b[0],b[1],b[2]);if(prev[k]===-2){prev[k]=key(x,y,f);q.push(b.slice());}}}
   if(!found)return null;const path=[];let k=key(found[0],found[1],found[2]);
-  while(prev[k]!==-1){const f=Math.floor(k/A),r=k%A;path.push([r%MW+MX0,Math.floor(r/MW)+MY0,f]);k=prev[k];}return path.reverse();
+  while(prev[k]!==-1){const f=Math.floor(k/A),r=k%A;path.push([r%GW+GX,Math.floor(r/GW)+GY,f]);k=prev[k];}return path.reverse();
 }
 
 /* ------------------------------------------------------------------ renderer / scene */
@@ -1508,6 +1519,7 @@ function npcDress(n,L){if(L.look){n.traverse(o=>{if(ITEM_MESH.has(o.name)||o.nam
   if(L.fem||(L.look&&L.look.fem)){n.traverse(o=>{const d=o.morphTargetDictionary;if(d&&o.morphTargetInfluences&&d.Female!==undefined){o.morphTargetInfluences=o.morphTargetInfluences.slice();o.morphTargetInfluences[d.Female]=1;}});n.scale.setScalar(.94);}
   return n;}
 const CHOFF=new THREE.Vector3(0,0,420),CHYAW=Math.PI/4,CHD=11;
+const UGOFF=new THREE.Vector3(0,0,UGY*S),UG=window.__k3dug={on:false,d:null,st:null,bg:null,fog:null,sunI:0};   /* p75: the cave set sits on its underground tiles */
 const CAVE_B=window.__caveB={sun:12,amb:9,torch:2.5};   /* Cam picked C (18 Dec) */   /* p71: cave light, times the 15 Dec values */
 const CH=window.__ch={on:false,d:null,sets:{},sc:null,ty:new THREE.Vector3(),pitch:.7,dist:CHD,sit:0,ruth:null,rmix:null,bg:null,fog:null};
 const chFadeEl=document.createElement('div');chFadeEl.style.cssText='position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:4';document.body.appendChild(chFadeEl);
@@ -1643,42 +1655,58 @@ function caveGlass(I,b,now){const on=!!(b&&b[3]);for(const s of IV.shades)s.visi
     IV.eyes[1].emissiveIntensity=on?Math.max(0,1.6+.9*Math.sin(now*.0077+1)*Math.sin(now*.0027)+(Math.random()<.03?-1.5:0)):0;
     IV.glow.forEach((q,i)=>{const f=IV.eyes[i].emissiveIntensity/1.6,E=IV.EG;q.sp.visible=on;q.sp.material.opacity=Math.min(1,E.op*f);q.sp.scale.setScalar(E.halo*(.85+.15*f));q.lt.intensity=on?E.light*f:0;q.lt.distance=E.dist;});}}
 function caveRack(){if(CV.rack||!RACK_GLB||RACK_GLB[0]==='_')return;CV.rack=1;
-  new GLTFLoader().parse(b64buf(RACK_GLB),'',g=>{const o=g.scene;o.position.set(RACK_AT.x*S,0,RACK_AT.y*S).add(CHOFF);o.rotation.y=RACK_AT.ry;
+  new GLTFLoader().parse(b64buf(RACK_GLB),'',g=>{const o=g.scene;o.position.set(RACK_AT.x*S,0,RACK_AT.y*S).add(UGOFF);o.rotation.y=RACK_AT.ry;
     o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;const ms=Array.isArray(m.material)?m.material:[m.material];for(const q of ms){q.roughness=1;q.metalness=0;if(q.map)q.map.colorSpace=THREE.SRGBColorSpace;
       if(q.emissiveMap){q.emissiveMap.colorSpace=THREE.SRGBColorSpace;q.emissive.set('#ffffff');CV.leds.push(q);}}}});
-    o.visible=!!(CH.on&&CH.d&&CH.d.walk);scene.add(o);CV.rack=o;window.__k3drack={o,leds:CV.leds,at:RACK_AT};},e=>{console.warn('rack',e);});}
+    o.visible=UG.on;scene.add(o);CV.rack=o;window.__k3drack={o,leds:CV.leds,at:RACK_AT};},e=>{console.warn('rack',e);});}
 const caveSend=m=>{try{parent.postMessage({marlowe3dCave:m},'*');}catch(e){}};
-function chTap(cx,cy){if(!CH.d||!CH.d.walk)return;mouse.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(mouse,camera);
-  if(CV.inno&&CV.inno.visible&&!CV.dead&&ray.intersectObject(CV.inno,true).length){marker.visible=false;caveSend({a:'atk'});return;}
-  const p=new THREE.Vector3();if(!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),p))return;p.sub(CHOFF);
-  const tx=Math.floor(p.x/S),ty=Math.floor(p.z/S);if(ty>=28&&tx>=19&&tx<=23){marker.visible=false;caveSend({a:'leave'});return;}if(!caveIn(tx,ty))return;
-  CV.mk=[tx,ty];marker.position.set((tx+.5)*S+CHOFF.x,.03,(ty+.5)*S+CHOFF.z);marker.visible=true;caveSend({a:'walk',x:tx,y:ty});}
-/* p71: the cave floor (the game's ellipse, centre 21,16, radii 9.5 x 8.2) and the mouth */
-const caveIn=(x,y)=>((x+.5-21)/9.5)**2+((y+.5-16)/8.2)**2<=1||y>=24&&y<=29&&x>=19&&x<=23;
-function caveHover(cx,cy){const el=document.getElementById('hover');mouse.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(mouse,camera);
-  let t='Walk here';hovTile.visible=false;if(CV.inno&&CV.inno.visible&&!CV.dead&&ray.intersectObject(CV.inno,true).length)t='Attack|Innolugu';
-  else{const p=new THREE.Vector3();if(ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),p)){p.sub(CHOFF);const tx=Math.floor(p.x/S),ty=Math.floor(p.z/S);
-    if(ty>=28&&tx>=19&&tx<=23)t='Leave|Cave exit';else if(caveIn(tx,ty)){hovTile.position.set((tx+.5)*S+CHOFF.x,.035,(ty+.5)*S+CHOFF.z);hovTile.visible=true;}}}
-  if(t===HOV.k)return;HOV.k=t;el.textContent='';const [v,n]=t.split('|');if(!n){el.textContent=v;return;}const sp=document.createElement('span');sp.className=v==='Attack'?'ye':'cy';sp.textContent=n;el.append(v+' ',sp);}
+/* p75: in the cave the page walks you itself (findPath on the underground grid); a click on Innolugu attacks, the mouth leaves */
+function ugTile(cx,cy){mouse.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(mouse,camera);const p=new THREE.Vector3();
+  if(!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),p))return null;p.sub(UGOFF);return [Math.floor(p.x/S),Math.floor(p.z/S)];}
+const ugInno=()=>!!(CV.inno&&CV.inno.visible&&!CV.dead&&ray.intersectObject(CV.inno,true).length);   /* after ugTile has aimed the ray */
+const ugExit=(x,y)=>y>=28&&x>=19&&x<=23;
+const ugLoot=()=>{for(const g of FT.gnd.values())if(ray.ray.intersectsBox(g.q.box))return g.q;return null;};   /* loot on the cave floor */
+function ugWalk(x,y){player.target=null;skPost({marlowe3dWalked:1});walkTo(x,y+UGY);}
+function ugTap(cx,cy){if(!model||FT.dead)return;const t=ugTile(cx,cy);
+  if(ugInno()){marker.visible=false;caveSend({a:'atk'});return;}const lq=ugLoot();if(lq){ftTake(lq);return;}if(!t)return;
+  if(ugExit(t[0],t[1])){marker.visible=false;caveSend({a:'leave'});return;}ugWalk(t[0],t[1]);}
+function ugHover(cx,cy){const el=document.getElementById('hover'),t=ugTile(cx,cy);let v='Walk here';hovTile.visible=false;
+  const lq=ugInno()?null:ugLoot();if(!lq&&ugInno())v='Attack|Innolugu';else if(lq)v='Take|'+lq.name;else if(t){if(ugExit(t[0],t[1]))v='Leave|Cave exit';else if(!isBlk(t[0],t[1]+UGY)){hovTile.position.set((t[0]+.5)*S,.035,(t[1]+UGY+.5)*S);hovTile.visible=true;}}
+  if(v===HOV.k)return;HOV.k=v;el.textContent='';const [a,n]=v.split('|');if(!n){el.textContent=a;return;}const sp=document.createElement('span');sp.className=a==='Attack'?'ye':a==='Take'?'or':'cy';sp.textContent=n;el.append(a+' ',sp);}
+function ugMenu(cx,cy){if(!model||FT.dead)return;closeMenu();const t=ugTile(cx,cy),inno=ugInno(),ex=t&&ugExit(t[0],t[1]),f=UG.d&&UG.d.foe,opts=[];
+  if(inno)opts.push(['Attack ','Innolugu','ye',()=>caveSend({a:'atk'})]);
+  const lq=ugLoot();if(lq)opts.push(['Take ',lq.name,'or',()=>ftTake(lq)]);
+  if(ex)opts.push(['Leave ','Cave exit','cy',()=>caveSend({a:'leave'})]);
+  if(t)opts.push(['Walk here','','',()=>ugWalk(t[0],t[1])]);
+  if(inno)opts.push(['Examine ','Innolugu','ye',()=>chat((f&&f[8])||'Innolugu.','ex')]);
+  if(ex)opts.push(['Examine ','Cave exit','cy',()=>chat('Daylight, back the way you came.','ex')]);
+  opts.push(['Cancel','','',()=>{}]);showMenu(cx,cy,opts);}
 function cvPlay(n,once){const a=CV.acts[n];if(!a||(a===CV.cur&&!once))return;a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,once?1:Infinity);a.clampWhenFinished=!!once;a.reset().play();if(CV.cur&&CV.cur!==a)a.crossFadeFrom(CV.cur,.15,false);CV.cur=a;}
 function cvSplat(pos,dmg,delay){CV.fx.push({pos,dmg,t:performance.now()+delay,s:null});}
-function caveFrame(dt,now){const d=CH.d,f=d.foe;caveRack();if(CV.rack&&CV.rack!==1){CV.rack.visible=true;for(const q of CV.leds)q.emissiveIntensity=.55+.45*Math.sin(now*.011+q.id)*Math.sin(now*.0037);}
+function caveFrame(dt,now){const d=UG.d;if(!d)return;const f=d.foe;caveRack();if(CV.rack&&CV.rack!==1){CV.rack.visible=true;for(const q of CV.leds)q.emissiveIntensity=.55+.45*Math.sin(now*.011+q.id)*Math.sin(now*.0037);}
   if(f&&!CV.inno&&GLTF0){const c0=SkeletonUtils.clone(GLTF0.scene);delete c0.userData.armB;CV.inno=npcDress(c0,LOOKS.innocent);CV.inno.scale.setScalar(1.15);scene.add(CV.inno);caveDress(CV.inno);
     CV.mx=new THREE.AnimationMixer(CV.inno);for(const c of GLTF0.animations)CV.acts[c.name]=CV.mx.clipAction(c);CV.mx.addEventListener('finished',e=>{if(e.action===CV.acts.Punch)CV.cur=null;});
-    CV.bar=ftBar();CV.inno.position.set((f[0]+.5)*S,0,(f[1]+.5)*S).add(CHOFF);CV.atk=f[5];CV.punch=d.me?d.me[2]:0;}
+    CV.bar=ftBar();CV.inno.position.set((f[0]+.5)*S,0,(f[1]+.5)*S).add(UGOFF);CV.atk=f[5];CV.punch=d.me?d.me[2]:0;}
   const I=CV.inno;if(I){I.visible=!!f&&!(f[4]&&f[7]>2500);
-    if(f){const g=new THREE.Vector3((f[0]+.5)*S,0,(f[1]+.5)*S).add(CHOFF),v=g.clone().sub(I.position);v.y=0;const L=v.length();
+    if(f){const g=new THREE.Vector3((f[0]+.5)*S,0,(f[1]+.5)*S).add(UGOFF),v=g.clone().sub(I.position);v.y=0;const L=v.length();
       if(f[4]){if(!CV.dead){CV.dead=1;cvPlay('Die',true);}}else{if(CV.dead){CV.dead=0;CV.cur=null;}
         if(f[5]!==CV.atk){CV.atk=f[5];if(f[5]>0)cvPlay('Punch',true);}
         const busy=CV.cur===CV.acts.Punch&&CV.cur.isRunning();
         if(L>.03){I.position.add(v.multiplyScalar(Math.min(1,dt*8)));if(!busy)cvPlay('Walk');I.rotation.y=Math.atan2(g.x-I.position.x,g.z-I.position.z)||I.rotation.y;}
         else{if(!busy)cvPlay('Relaxed');const m=model.position;if(m.distanceTo(I.position)<2.2)I.rotation.y=Math.atan2(m.x-I.position.x,m.z-I.position.z);}}
       CV.mx.update(dt);caveGlass(I,d.boss,now);ftBarSet(CV.bar,f[2],f[3]);CV.bar.s.visible=I.visible&&!f[4]&&f[2]<f[3];CV.bar.s.position.copy(I.position).y+=2.35;}}
-  if(d.me&&d.me[2]!==CV.punch){CV.punch=d.me[2];if(!doing&&!d.me[3]){doAct('punch');if(I&&!CV.dead)model.rotation.y=Math.atan2(I.position.x-model.position.x,I.position.z-model.position.z);}}
-  if(d.me&&d.me[3]&&!CV.pd){CV.pd=1;doAct('die');}else if(d.me&&!d.me[3])CV.pd=0;
-  for(const h of d.hits||[]){const who=h[0]==='p'?model:I;if(who)cvSplat(who,h[1],h[2]);}d.hits=[];
+  if(d.me&&d.me[2]!==CV.punch){CV.punch=d.me[2];if(I&&!CV.dead&&!d.me[3])player.face=Math.atan2(I.position.x-model.position.x,I.position.z-model.position.z);}   /* p75: face him; the swing, your death and your splats come from the fight state (ftEvents), as outside */
+  for(const h of d.hits||[])if(h[0]==='f'&&I)cvSplat(I,h[1],h[2]);d.hits=[];
   for(const s of CV.fx){if(!s.s&&now>=s.t){s.s=ftSprite(ftSplatTex(s.dmg),.42,.42);s.t=now;}if(s.s){s.s.position.copy(s.pos.position).y+=1.25;s.s.material.opacity=Math.max(0,1-(now-s.t-700)/300);}}
   CV.fx=CV.fx.filter(s=>{if(s.s&&now-s.t>1000){scene.remove(s.s);return false;}return true;});}
+/* p75: going down and coming up (the game's scene, marlowe3dState.scn) */
+function ugEnter(){if(UG.on)return;UG.on=true;let st=UG.st;
+  if(!st){st=UG.st=buildSet(THREE,'cave',SETS_DATA.cave,'lo',{cut:true});st.group.position.copy(UGOFF);scene.add(st.group);for(const L of st.lights)if(L.isHemisphereLight)L.intensity*=CAVE_B.amb;}
+  st.group.visible=true;UG.sunI=sun.intensity;sun.intensity=.12*CAVE_B.sun;UG.bg=scene.background;UG.fog=scene.fog;scene.background=col('#17140f');scene.fog=null;hovTile.visible=false;HOV.k='';}
+function ugLeave(){if(!UG.on)return;UG.on=false;caveEnd();if(UG.st)UG.st.group.visible=false;sun.intensity=UG.sunI;scene.background=UG.bg;scene.fog=UG.fog;hovTile.visible=false;marker.visible=false;HOV.k='';}
+function ugFrame(dt,now){const st=UG.st;if(st){st.tick(now/1000,camera,cam.ty);for(const L of st.lights)if(L.isPointLight)L.intensity*=CAVE_B.torch;}caveFrame(dt,now);}
+addEventListener('message',e=>{const d=e.data||{};if(!('marlowe3dUG' in d))return;const u=d.marlowe3dUG;UG.d=u||null;if(!CH.on)chFadeEl.style.opacity=u?Math.max(0,Math.min(1,+u.fade||0)):0;});
+UG.t={ugWalk:(x,y)=>ugWalk(x,y),ugTap:(x,y)=>ugTap(x,y),ugHover:(x,y)=>ugHover(x,y),caveSend:m=>caveSend(m),ftTake:q=>ftTake(q),get FT(){return FT;},get CV(){return CV;}};   /* test hook (tests/k3d_ug_test.py) */
 function caveEnd(){if(CV.inno)CV.inno.visible=false;if(IV.floor)IV.floor.visible=false;IV.glass=0;if(CV.rack&&CV.rack!==1)CV.rack.visible=false;if(CV.bar)CV.bar.s.visible=false;for(const s of CV.fx)if(s.s)scene.remove(s.s);CV.fx=[];}
 new GLTFLoader().parse(b64buf(GLB_B64),'',gltf=>{
   model=gltf.scene;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
@@ -2003,7 +2031,7 @@ function walkToObj(o,use){OBJ.ut=use?o:null;hlGlow(o);   /* p63 */   /* p46: use
   if(!p&&o.npc){const home=walkinAt(o.x1,o.y1);const n2=near(2);p=findPath(player.x,player.y,(x,y,f)=>walkinAt(x,y)===home&&n2(x,y,f),player.fl);}   // talk over a counter, from inside the same building
   if(p){player.path=p;player.target=o;marker.visible=false;if(!p.length)gameTick();}else chat("You can't reach that.");
 }
-function onTap(...a){if(CN.on||LK.on)return;if(CH.on){if(CH.d&&CH.d.walk)chTap(...a);return;}return onTap0(...a);} function onTap0(cx,cy){if(!model||FT.dead)return;if(OBJ.use&&SK.st){const u=pickAt(cx,cy,true).obj;if(u){skPend=null;useClick(u);return;}}const {obj,ground,gfl}=pickAt(cx,cy);if(obj){skPend=null;walkToObj(obj);return;}
+function onTap(...a){if(CN.on||LK.on)return;if(UG.on&&!CH.on){ugTap(...a);return;}if(CH.on)return;return onTap0(...a);} function onTap0(cx,cy){if(!model||FT.dead)return;if(OBJ.use&&SK.st){const u=pickAt(cx,cy,true).obj;if(u){skPend=null;useClick(u);return;}}const {obj,ground,gfl}=pickAt(cx,cy);if(obj){skPend=null;walkToObj(obj);return;}
   if(ground){player.target=null;const tx=Math.floor(ground.x/S),ty=Math.floor(ground.z/S);walkTo(tx,ty,CAL2&&tx===22&&ty===34?1:gfl);skPost({marlowe3dWalked:1});}}   /* p39: the game closes an open dialogue */
 /* everything under the cursor, nearest first (the same floor and inside rules as a left click) */
 function picksAt(cx,cy){mouse.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(mouse,camera);const out=[],pt=new THREE.Vector3(),inside=walkinAt(player.x,player.y);
@@ -2013,7 +2041,7 @@ function picksAt(cx,cy){mouse.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.s
 /* right click / long press: open the menu and do nothing else (like OSRS); an option is picked with a click */
 const menuEl=document.getElementById('menu');
 function closeMenu(){menuEl.style.display='none';}
-function openMenu(...a){if(CH.on||CN.on||LK.on)return;return openMenu0(...a);} function openMenu0(cx,cy,got){if(!model||FT.dead)return;closeMenu();const hits=picksAt(cx,cy),{ground,gfl}=pickAt(cx,cy),opts=[];
+function openMenu(...a){if(CH.on||CN.on||LK.on)return;if(UG.on)return ugMenu(...a);return openMenu0(...a);} function openMenu0(cx,cy,got){if(!model||FT.dead)return;closeMenu();const hits=picksAt(cx,cy),{ground,gfl}=pickAt(cx,cy),opts=[];
   const U=OBJ.use&&SK.st?OBJ.use:null;   /* p46: an item is selected: every option is Use item -> thing */
   if(!U&&!got&&objAsk(hits,cx,cy))return;
   for(const p of hits){if(U){opts.push(['Use ',p.name,useCls(p),()=>useClick(p),U]);continue;}const ok=p.act==='obj'?objKey(p):p.building&&objBld(p.building)?'b,'+p.building.name:null;
@@ -2021,7 +2049,8 @@ function openMenu(...a){if(CH.on||CN.on||LK.on)return;return openMenu0(...a);} f
     if(p.act&&SK.st)opts.push(...skOpts(p));else if(p.npc)opts.push(['Talk-to ',p.name,'ye',()=>walkToObj(p)]);else if(p.building)opts.push([p.building.bank?'Bank ':'Enter ',p.name,'cy',()=>walkToObj(p)]);}
   if(ground)opts.push(['Walk here','','',()=>{player.target=null;skPost({marlowe3dWalked:1});const tx=Math.floor(ground.x/S),ty=Math.floor(ground.z/S);walkTo(tx,ty,CAL2&&tx===22&&ty===34?1:gfl);}]);
   for(const p of hits)opts.push(['Examine ',p.name,p.npc||p.act==='foe'?'ye':p.act==='take'?'or':'cy',()=>chat(p.ex||p.name,'ex')]);
-  opts.push(['Cancel','','',()=>{}]);
+  opts.push(['Cancel','','',()=>{}]);showMenu(cx,cy,opts);}
+function showMenu(cx,cy,opts){   /* p75: shared with the cave's menu */
   menuEl.textContent='';const hd=document.createElement('div');hd.className='hd';hd.textContent='Choose Option';menuEl.appendChild(hd);
   for(const [a,n,c,fn,u] of opts){const d=document.createElement('div');d.className='op';d.append(a);if(u){const s=document.createElement('span');s.className='or';s.textContent=u;d.append(s,' \u2192 ');}if(n){const sp=document.createElement('span');sp.className=c;sp.textContent=n;d.appendChild(sp);}
     d.addEventListener('pointerup',e=>{e.stopPropagation();closeMenu();fn();});d.addEventListener('pointerdown',e=>e.stopPropagation());menuEl.appendChild(d);}
@@ -2039,7 +2068,7 @@ function hoverVerb(obj){if(!obj)return null;let v=null;
   else if(obj.act==='obj')v=objVerb(obj);else if(obj.act)v=skVerb(obj);
   else if(obj.building)v=OBJ.verbs['b,'+obj.building.name]||null;
   return v==='Examine '||v==='Walk here '?null:v;}
-function hoverAt(cx,cy){HOV.x=cx;HOV.y=cy;HOV.in=true;if(CH.on&&CH.d&&CH.d.walk&&!CH.d.cam&&model&&!CN.on&&!LK.on){caveHover(cx,cy);return;}const el=document.getElementById('hover');
+function hoverAt(cx,cy){HOV.x=cx;HOV.y=cy;HOV.in=true;if(UG.on&&!CH.on&&model&&!CN.on&&!LK.on){ugHover(cx,cy);return;}const el=document.getElementById('hover');
   const off=!model||CN.on||LK.on||CH.on||FT.dead,U=!off&&OBJ.use&&SK.st?OBJ.use:null;let obj=null,v=null,pk=null;if(!off){pk=pickAt(cx,cy,!!U);obj=pk.obj;v=hoverVerb(obj);}hlHover(off?null:pk);   /* p63 */
   const cls=obj?useCls(obj):'cy',k=off?'':U?'u|'+U+'|'+(obj?obj.name+'|'+cls:''):v?v+'|'+obj.name+'|'+cls:'w';if(k===HOV.k)return;HOV.k=k;
   el.textContent='';if(off)return;
@@ -2397,7 +2426,8 @@ function objState(st){
   if(st.drive&&!FT.dead){const [x,y,f]=st.drive,g=x+','+y+','+f,userWalk=player.path.length&&player.path!==OBJ.drv;
     if(!userWalk&&g!==OBJ.dgoal){OBJ.dgoal=g;if(player.x!==x||player.y!==y||(player.fl||0)!==f){if(walkTo(x,y,f)&&player.path.length){OBJ.drv=player.path;marker.visible=false;}else tp(x,y,f);}}}
   else{OBJ.dgoal='';OBJ.drv=null;}
-  const scn=st.scn||'world';if(scn!==OBJ.scn){const was=OBJ.scn;OBJ.scn=scn;if(was!=='world'&&scn==='world'&&st.me)tp(st.me[0],st.me[1]);}}
+  const scn=st.scn||'world';if(scn!==OBJ.scn){const was=OBJ.scn;OBJ.scn=scn;if(scn==='cave'){ugEnter();if(st.me)tp(st.me[0],st.me[1]);}else if(was==='cave')ugLeave();   /* p75 */
+    if(was!=='world'&&scn==='world'&&st.me)tp(st.me[0],st.me[1]);}}
 /* a walk of your own while the game was walking you somewhere stops that */
 function objWalk(){if(OBJ.dgoal&&player.path!==OBJ.drv){OBJ.dgoal='';OBJ.drv=null;skPost({marlowe3dStop:1});}}
 /* ------------------------------------------------------------------ fighting (12 Dec 2026)
@@ -2616,7 +2646,7 @@ if(INIT.ui){runB.remove();if(typeof INIT.run==='boolean')setRun(INIT.run,true);}
 document.addEventListener('contextmenu',e=>e.preventDefault());
 if(INIT.embedded){}   /* p29: 3D only, no 2D view button */   /* p28: Esc no longer leaves the 3D view (it is the game now) */
 /* messages from the game: equipment changed, roof setting changed */
-addEventListener('message',e=>{const d=e.data||{};if(d.marlowe3dState)skState(d.marlowe3dState);if(d.marlowe3dEnemy)enemyAct(d.marlowe3dEnemy.i,d.marlowe3dEnemy.a);if(typeof d.marlowe3dAct==='string'){if(d.marlowe3dAct==='stop')stopAct();else doAct(d.marlowe3dAct);}if(d.marlowe3dLook)LOOK=d.marlowe3dLook;if(typeof d.marlowe3dRun==='boolean')setRun(d.marlowe3dRun,true);if(d.marlowe3dWalk&&!SK.kind&&!CH.on){const w=d.marlowe3dWalk;if(model&&!FT.dead){player.target=null;walkTo(w.x|0,w.y|0);}}if(d.marlowe3dKey){const m={arrowleft:'rl',arrowright:'rr',arrowup:'tu',arrowdown:'td'}[String(d.marlowe3dKey.k).toLowerCase()];if(m)hold[m]=d.marlowe3dKey.d?1:0;}if(d.marlowe3dEquip){EQ=eqIn(d.marlowe3dEquip);WELDH=false;if(model){applyEquip(model,EQ);applyLook(model,LOOK,EQ);}}
+addEventListener('message',e=>{const d=e.data||{};if(d.marlowe3dState)skState(d.marlowe3dState);if(d.marlowe3dEnemy)enemyAct(d.marlowe3dEnemy.i,d.marlowe3dEnemy.a);if(typeof d.marlowe3dAct==='string'){if(d.marlowe3dAct==='stop')stopAct();else doAct(d.marlowe3dAct);}if(d.marlowe3dLook)LOOK=d.marlowe3dLook;if(typeof d.marlowe3dRun==='boolean')setRun(d.marlowe3dRun,true);if(d.marlowe3dWalk&&!SK.kind&&!CH.on){const w=d.marlowe3dWalk;if(model&&!FT.dead){player.target=null;walkTo(w.x|0,(w.y|0)+(UG.on?UGY:0));}}if(d.marlowe3dKey){const m={arrowleft:'rl',arrowright:'rr',arrowup:'tu',arrowdown:'td'}[String(d.marlowe3dKey.k).toLowerCase()];if(m)hold[m]=d.marlowe3dKey.d?1:0;}if(d.marlowe3dEquip){EQ=eqIn(d.marlowe3dEquip);WELDH=false;if(model){applyEquip(model,EQ);applyLook(model,LOOK,EQ);}}
   if('marlowe3dNoRoofs' in d){NOROOFS=!!d.marlowe3dNoRoofs;insideB=undefined;updateInside();}
   if('marlowe3dLights' in d&&!!d.marlowe3dLights!==lightsOn)setLights(!!d.marlowe3dLights);});
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')hold.rl=1;if(k==='arrowright'||k==='d')hold.rr=1;if(k==='arrowup'||k==='w')hold.tu=1;if(k==='arrowdown'||k==='s')hold.td=1;if(k==='r')setRun(!player.run);});
@@ -2686,7 +2716,7 @@ function frame(){
       model.position.lerpVectors(a,b,f);if(b.distanceTo(a)>.01)player.face=Math.atan2(b.x-a.x,b.z-a.z);
       if(k>=1&&!player.path.length)player.moving=false;
     }
-    let dr=player.face-model.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));model.rotation.y+=dr*Math.min(1,dt*14);
+    if(!CH.on){let dr=player.face-model.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));model.rotation.y+=dr*Math.min(1,dt*14);}   /* p75: story rooms turn the model themselves (two turners fought) */
     armPre(model);for(const m of NPCMIX)armPre(m.getRoot());
     mixer.update(dt);for(const m of NPCMIX)m.update(dt);armPost(model);pitPost(model);for(const m of NPCMIX)armPost(m.getRoot());enemiesFrame(dt,now);cruiserFrame(now);pigeonsFrame(dt,now);petFrame(dt,now);skFrame(dt,now);heldFrame();digFrame();ftFrame(dt,now);
     cam.yaw+=((hold.rr?1:0)-(hold.rl?1:0))*dt*1.9;cam.pitch=THREE.MathUtils.clamp(cam.pitch+((hold.tu?1:0)-(hold.td?1:0))*dt*1.1,.3,1.35);
@@ -2701,10 +2731,10 @@ function frame(){
   for(const m of flames){const s=.8+Math.sin(now*.017)*.15+Math.sin(now*.031)*.1;m.scale.set(1,s,1);}
   fireLight.intensity=2+Math.sin(now*.02)*.5;
   if(model&&FIRE.length){let bf=null,bd=1e9;for(const f of FIRE){const d=(f.x-model.position.x)**2+(f.z-model.position.z)**2;if(d<bd){bd=d;bf=f;}}fireLight.position.set(bf.x,bf.y+.6,bf.z);}
-  if(WK.on)wkFrame(dt);else{if(CH.on)chFrame(dt,now);else styFrame(dt);renderer.render(scene,camera);}ptFrame(now);   /* p54: the wake-up scene takes the screen while it plays */
+  if(WK.on)wkFrame(dt);else{if(CH.on)chFrame(dt,now);else{styFrame(dt);if(UG.on)ugFrame(dt,now);}renderer.render(scene,camera);}ptFrame(now);   /* p54: the wake-up scene takes the screen while it plays */
   /* p33: the game's minimap and compass follow this view (camera heading, exact position in tiles) */
-  if(model&&!CH.on&&now-VIEWP.t>50){const f=camera.getWorldDirection(VIEWP.v),yaw=Math.atan2(-f.x,-f.z),x=model.position.x/S,y=model.position.z/S;
-    if(Math.abs(yaw-VIEWP.yaw)>.002||Math.abs(x-VIEWP.x)>.01||Math.abs(y-VIEWP.y)>.01){VIEWP.t=now;VIEWP.yaw=yaw;VIEWP.x=x;VIEWP.y=y;skPost({marlowe3dView:{yaw,x,y}});}}
+  if(model&&!CH.on&&now-VIEWP.t>50){const f=camera.getWorldDirection(VIEWP.v),yaw=Math.atan2(-f.x,-f.z),x=model.position.x/S,ug=UG.on?1:0,y=model.position.z/S-(ug?UGY:0);   /* p75: in the cave, its own tiles */
+    if(Math.abs(yaw-VIEWP.yaw)>.002||Math.abs(x-VIEWP.x)>.01||Math.abs(y-VIEWP.y)>.01||ug!==VIEWP.ug){VIEWP.t=now;VIEWP.yaw=yaw;VIEWP.x=x;VIEWP.y=y;VIEWP.ug=ug;skPost({marlowe3dView:{yaw,x,y,ug}});}}
   fpsN++;fpsT+=dt;if(fpsT>1){fpsEl.textContent='· '+Math.round(fpsN/fpsT)+' fps';fpsN=0;fpsT=0;}
   requestAnimationFrame(frame);
 }

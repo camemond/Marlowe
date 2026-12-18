@@ -37,10 +37,12 @@ with sync_playwright() as pw:
         check('left click on the rock goes in (from the ' + name + ')', g.q("scene") == 'cave', g.q("[scene,player.tx,player.ty].join()"))
         wait(3)
     W, Hh = g.page.viewport_size['width'], g.page.viewport_size['height']
-    g.page.mouse.move(W * .62, Hh * .4); wait(.6)
-    check('hover says Walk here', fr.evaluate("document.getElementById('hover').textContent") == 'Walk here')
+    # p75: the cave is underground (page tile y+200) and keeps the outside camera, so aim at an open floor tile
+    mx, my = fr.evaluate("(()=>{for(const [x,y] of [[21,24],[21,22],[20,20],[22,19],[18,18],[24,18]]){const v=new (__dbg.camera.position.constructor)((x+.5)*1.15,0,(y+200.5)*1.15);v.project(__dbg.camera);const X=(v.x+1)/2*innerWidth,Y=(1-v.y)/2*innerHeight;if(X>40&&Y>40&&X<innerWidth-40&&Y<innerHeight-40)return [X,Y];}return [innerWidth/2,innerHeight/2]})()")
+    g.page.mouse.move(mx, my); wait(.6)
+    hv = fr.evaluate("document.getElementById('hover').textContent"); check('hover says Walk here', hv == 'Walk here', (hv, mx, my, W, Hh))
     check('hover tile shows', fr.evaluate("(()=>{let h=null;__dbg.scene.traverse(o=>{if(o.isMesh&&o.renderOrder===5&&o.geometry.type==='PlaneGeometry')h=o;});return !!(h&&h.visible)})()"))
-    fr.evaluate(f"{D}.onTap({W*.62},{Hh*.4})"); wait(.3)
+    fr.evaluate(f"{D}.onTap({mx},{my})"); wait(.3)
     check('destination tile shows', fr.evaluate(f"{D}.marker.visible") is True)
     x0 = fr.evaluate("__dbg.camera.position.x")
     g.page.keyboard.down('ArrowLeft'); wait(1.0); g.page.keyboard.up('ArrowLeft'); wait(.3)
