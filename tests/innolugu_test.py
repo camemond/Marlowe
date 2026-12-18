@@ -41,7 +41,7 @@ with sync_playwright() as pw:
     g.q("for(const q of npcs)if(q.innoClone){q.dead=1e9;}IN.target=true;INNO.rt=99;INNO.ct=99;action=null;IN.ownAtk=1;INNO.rock=[{id:900,t:2,tiles:[[player.tx,player.ty]]}];hp=99;")
     h0 = g.q("hp"); g.q("gameTick();gameTick();")
     check('a rock lands on your tile', g.q("hp") < h0, f'{h0} -> {g.q("hp")}')
-    g.q("INNO.rock=[{id:901,t:2,tiles:[[player.tx,player.ty]]}];hp=99;player.tx+=0;gameTick();player.tx=player.px=player.tx===21?20:21;gameTick();")
+    g.q("INNO.wind=null;INNO.rock=[{id:901,t:2,tiles:[[player.tx,player.ty]]}];hp=99;player.tx+=0;gameTick();player.tx=player.px=player.tx===21?20:21;gameTick();")
     check('stepping off the rock dodges it', g.q("hp") == 99, g.q("hp"))
     # 80%: walks to his spot, alternates shots
     g.q("IN.ownAtk=0;IN.hp=399;INNO.rt=99;INNO.ct=99;player.tx=player.px=21;player.ty=player.py=18;action=null;")
