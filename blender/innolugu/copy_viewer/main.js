@@ -4,6 +4,7 @@
 //   A hologram: see-through, cyan at the feet to purple at the head, scan lines, bright edges.
 //   B glitch double: solid, a little washed out, bands of the body jump sideways, cyan/purple edges.
 //   C shade: almost black, a faint cyan/purple edge, only the eyes bright.
+// Height (Cam picked A low, "make them 50% shorter"): half size all over (default), half height squashed, or full.
 // Sizes: full 4,103 triangles a copy, mid 2,237, low 1,237 (his own model stays full).
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -33,13 +34,13 @@ const spr=(col,s,op=1)=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:
 const CY=new THREE.Color('#38e8ff'),PU=new THREE.Color('#b24bff');
 // ---- the copy material: the model's own material with the look added in its shader
 const LOOKS={A:0,B:1,C:2};
-const VS=`uniform float uT,uLook,uSeed,uGl;varying float vWY;varying float vLX;\n`;
-const FS=`uniform float uT,uLook,uSeed,uRev,uDis,uFl,uEye;uniform vec3 cC,cP;varying float vWY;varying float vLX;\n`;
+const VS=`uniform float uT,uLook,uSeed,uGl,uH;varying float vWY;varying float vLX;\n`;
+const FS=`uniform float uT,uLook,uSeed,uRev,uDis,uFl,uEye,uH;uniform vec3 cC,cP;varying float vWY;varying float vLX;\n`;
 function copyMat(m,U){const q=m.clone();q.roughness=1;q.metalness=0;
   q.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
     s.vertexShader=VS+s.vertexShader.replace('#include <project_vertex>',`
-      vec4 cw=modelMatrix*vec4(transformed,1.);vWY=cw.y;vLX=position.x;
-      float band=floor(cw.y*11.);float h=fract(sin(band*12.9898+floor(uT*9.)*78.233+uSeed)*43758.5453);
+      vec4 cw=modelMatrix*vec4(transformed,1.);vWY=cw.y/uH;vLX=position.x;
+      float band=floor(vWY*11.);float h=fract(sin(band*12.9898+floor(uT*9.)*78.233+uSeed)*43758.5453);
       if(uLook==1.&&h>.87-uGl*.4)transformed.x+=(fract(h*17.)-.5)*(.16+uGl*.5);
       #include <project_vertex>`);
     s.fragmentShader=FS+s.fragmentShader.replace('#include <dithering_fragment>',`#include <dithering_fragment>
@@ -58,7 +59,8 @@ function copyMat(m,U){const q=m.clone();q.roughness=1;q.metalness=0;
   const e=m.name==='eye_black'?1:m.name==='eye_black_L'?2:0;q.userData.eye=e;return q;}
 // ---- models
 const G={};let I=null,Imx=null,IA={},Ibones={};
-const S={look:'A',size:'low',auto:true};
+const S={look:'A',size:'low',auto:true,ht:'half'};
+const HT={half:[.5,.5],squash:[1,.5],full:[1,1]};   // [all over, height] (Cam: "make them 50% shorter")
 const TRIS={full:4103,mid:2237,low:1237};
 function loadAll(){const ks=['full','mid','low'];let n=0;
   for(const k of ks)new GLTFLoader().parse(b64(GLB[k]),'',g=>{G[k]=g;if(++n===3)ready();},e=>fail('model '+k,e));}
@@ -71,8 +73,8 @@ function ready(){const g=G.full;I=skClone(g.scene);I.scale.setScalar(1.15);I.pos
   ST.msg='';ui();spawn();}
 // ---- copies
 let C=[];const FX=new THREE.Group();sc.add(FX);
-function makeCopy(i,pos){const g=G[S.size];const o=skClone(g.scene);o.scale.setScalar(1.15);
-  const U={uT:{value:0},uLook:{value:LOOKS[S.look]},uSeed:{value:i*7.31+1},uGl:{value:0},uRev:{value:-1},uDis:{value:0},uFl:{value:1},uEye:{value:0},cC:{value:CY},cP:{value:PU}};
+function makeCopy(i,pos){const g=G[S.size];const o=skClone(g.scene);const [hw,hh]=HT[S.ht];o.scale.set(1.15*hw,1.15*hh,1.15*hw);
+  const U={uT:{value:0},uLook:{value:LOOKS[S.look]},uSeed:{value:i*7.31+1},uGl:{value:0},uRev:{value:-1},uDis:{value:0},uFl:{value:1},uEye:{value:0},uH:{value:hh},cC:{value:CY},cP:{value:PU}};
   o.traverse(m=>{if(!m.isMesh)return;m.frustumCulled=false;if(m.name.startsWith('Shades')){m.visible=false;return;}
     const ms=(Array.isArray(m.material)?m.material:[m.material]).map(x=>{const q=copyMat(x,{...U,uEye:{value:x.name==='eye_black'?1:x.name==='eye_black_L'?2:0}});
       q.transparent=true;q.depthWrite=true;return q;});m.material=ms.length===1?ms[0]:ms;m.renderOrder=1;});
@@ -99,7 +101,7 @@ function beamFrame(dt){for(const l of BEAM.lines)FX.remove(l);BEAM.lines=[];if(B
   const s1=spr(CY,.35,op),s2=spr(PU,.35,op);s1.position.copy(e).x-=.04;s2.position.copy(e).x+=.04;FX.add(s1,s2);BEAM.lines.push(s1,s2);}
 function play(c,n,once){const a=c.A[n];if(!a||c.cur===a&&!once)return;a.reset();a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat);a.clampWhenFinished=true;a.play();if(c.cur&&c.cur!==a)a.crossFadeFrom(c.cur,.15,false);c.cur=a;}
 const hits=[];
-function hitCopy(c){if(!c||c.st==='die'||c.st==='gone')return;c.st='die';c.t=0;const f=spr(c.i%2?PU:CY,1.4,.9);f.position.copy(c.o.position).setY(1.1);FX.add(f);hits.push({s:f,t:0});}
+function hitCopy(c){if(!c||c.st==='die'||c.st==='gone')return;c.st='die';c.t=0;const f=spr(c.i%2?PU:CY,1.4*HT[S.ht][1],.9);f.position.copy(c.o.position).setY(1.1*HT[S.ht][1]);FX.add(f);hits.push({s:f,t:0});}
 function nearest(){let b=null,d=1e9;for(const c of C){if(c.st==='die'||c.st==='gone')continue;const q=c.o.position.distanceTo(you.position);if(q<d){d=q;b=c;}}return b;}
 let yflash=0;
 function copyFrame(c,dt){c.t+=dt;c.mx.update(dt);for(const k of ['uT'])c.U[k].value+=dt;
@@ -107,10 +109,10 @@ function copyFrame(c,dt){c.t+=dt;c.mx.update(dt);for(const k of ['uT'])c.U[k].va
   c.flT-=dt;if(c.flT<0){c.flT=1+Math.random()*2.2;c.fl=.06+Math.random()*.06;}let fl=1;if(c.fl>0){c.fl-=dt;fl=Math.random()<.5?.1:.6;}c.U.uFl.value=c.st==='die'?1:fl;
   if(S.look!=='A'&&c.fl>0)c.o.visible=Math.random()<.6;else c.o.visible=true;
   if(c.st==='spawn'){const t=c.t-.35;c.U.uRev.value=t<0?-1:Math.min(3.5,t/.6*2.2);if(t>.65){c.U.uRev.value=9;c.st=S.auto?'walk':'idle';}}
-  else if(c.st==='walk'){const to=you.position.clone().setY(0),d=to.clone().sub(c.o.position),L=d.length(),stop=.95;
+  else if(c.st==='walk'){const hw=HT[S.ht][0],to=you.position.clone().setY(0),d=to.clone().sub(c.o.position),L=d.length(),stop=.55+.4*hw;
     // keep a little apart from the other copies
-    for(const o of C)if(o!==c&&o.st!=='gone'){const q=c.o.position.clone().sub(o.o.position);q.y=0;const l=q.length();if(l<.7&&l>1e-3)c.o.position.addScaledVector(q.normalize(),(.7-l)*.5);}
-    if(L>stop){play(c,'Walk');c.o.position.addScaledVector(d.normalize(),Math.min(L-stop,dt*1.25));c.o.lookAt(to.x,0,to.z);}else{play(c,'Relaxed');c.o.lookAt(to.x,0,to.z);c.st='fight';}}
+    for(const o of C)if(o!==c&&o.st!=='gone'){const q=c.o.position.clone().sub(o.o.position);q.y=0;const l=q.length();const sp=.35+.35*hw;if(l<sp&&l>1e-3)c.o.position.addScaledVector(q.normalize(),(sp-l)*.5);}
+    if(L>stop){play(c,'Walk');c.o.position.addScaledVector(d.normalize(),Math.min(L-stop,dt*1.25*hw));c.o.lookAt(to.x,0,to.z);}else{play(c,'Relaxed');c.o.lookAt(to.x,0,to.z);c.st='fight';}}
   else if(c.st==='fight'){c.atk-=dt;if(c.atk<0){c.atk=2.4;play(c,'Inno_MeleeA',true);c.hitAt=.5;}
     if(c.hitAt!=null){c.hitAt-=dt;if(c.hitAt<0){c.hitAt=null;yflash=.25;}}
     if(c.cur===c.A.Inno_MeleeA&&!c.cur.isRunning())play(c,'Relaxed');}
@@ -121,9 +123,10 @@ function btn(row,label,on,fn){const b=document.createElement('button');b.textCon
 function ui(){const u=document.getElementById('ui');u.innerHTML='';const R=(lab)=>{const d=document.createElement('div');d.className='row';const l=document.createElement('span');l.className='lab';l.textContent=lab;d.appendChild(l);u.appendChild(d);return d;};
   let row=R('Look');for(const [k,n] of [['A','A hologram'],['B','B glitch double'],['C','C shade']])btn(row,n,S.look===k,()=>{S.look=k;spawn();});
   row=R('Triangles');for(const k of ['full','mid','low'])btn(row,k[0].toUpperCase()+k.slice(1)+' '+TRIS[k].toLocaleString(),S.size===k,()=>{S.size=k;spawn();});
+  row=R('Height');for(const [k,n] of [['half','Half size'],['squash','Half height (squashed)'],['full','Full height']])btn(row,n,S.ht===k,()=>{S.ht=k;spawn();});
   row=R('Play');btn(row,'Make copies',false,spawn);btn(row,'Hit one',false,()=>hitCopy(nearest()));btn(row,'Hit all',false,()=>C.forEach((c,i)=>setTimeout(()=>hitCopy(c),i*120)));
   btn(row,S.auto?'They come at you':'They stand still',S.auto,()=>{S.auto=!S.auto;for(const c of C)if(c.st==='idle'&&S.auto)c.st='walk';else if(!S.auto&&(c.st==='walk'||c.st==='fight')){c.st='idle';play(c,'Relaxed');}});
-  const t=document.getElementById('t');ST.msg='Look '+S.look+', '+TRIS[S.size].toLocaleString()+' triangles a copy (x6)';status();}
+  const t=document.getElementById('t');ST.msg=({half:'Half size',squash:'Half height',full:'Full height'})[S.ht]+', look '+S.look+', '+TRIS[S.size].toLocaleString()+' triangles a copy (x6)';status();}
 function size(){const w=innerWidth,h=innerHeight;r.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();}addEventListener('resize',size);size();
 let last=performance.now(),allGone=0;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
@@ -132,6 +135,6 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
     yflash=Math.max(0,yflash-dt);YM.emissive.setRGB(yflash*2,yflash*.3,yflash*.3);
     if(I&&C.length&&C.every(c=>c.st==='gone')){allGone+=dt;if(allGone>2)spawn();}else allGone=0;
     ctl.update();r.render(sc,cam);}catch(e){fail('frame',e);}}
-window.__cv={S,get C(){return C;},spawn,hitCopy,setLook:k=>{S.look=k;spawn();ui();},setSize:k=>{S.size=k;spawn();ui();},cam,ctl};
+window.__cv={S,get C(){return C;},spawn,hitCopy,setLook:k=>{S.look=k;spawn();ui();},setSize:k=>{S.size=k;spawn();ui();},setHt:k=>{S.ht=k;spawn();ui();},cam,ctl};
 status();ui;requestAnimationFrame(frame);
 try{loadAll();}catch(e){fail('loading',e);}
