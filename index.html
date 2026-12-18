@@ -1836,7 +1836,7 @@ function renderAll(){renderInv();if(shopOpen)renderShop();save();}
 function openShop(key){shop=SHOPS[key];shopOpen=true;document.getElementById('shopname').textContent=shop.name;shopEl.classList.add('open');setTab('inv');renderShop();chat(shop.hello);}
 function closeShop(){shopOpen=false;shop=null;shopEl.classList.remove('open');}
 document.getElementById('shopx').onclick=closeShop;
-const BUILD='0.202',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;
+const BUILD='0.203',SAVE='marlowe-save-0.22';if(verLine)verLine.textContent='Welcome to Marlowe. Version '+BUILD+'.';let loadingBackup=false;
 
 /* ---------- save backup: download / restore ---------- */
 {const fin=document.createElement('input');fin.type='file';fin.accept='.json,application/json';fin.style.display='none';document.body.appendChild(fin);
@@ -2922,6 +2922,25 @@ function update(dt){if(player.dieT){player.path=[];action=null;}petUpdate(dt);rf
  for(let i=ground.length-1;i>=0;i--)if(ground[i].t&&performance.now()-ground[i].t>180000)ground.splice(i,1);}
 /* 0.131: patch notes. Newest first. When a player loads a version whose notes they haven't opened, the chat tells them where to find them. */
 const PATCHES=[
+ {v:'0.203',date:'17 December 2026',title:'Level 40',notes:[
+  '## New gear: level 40',
+  'Titanium is the new top tier of scrap. It takes Salvage 40 and an angle grinder to cut it free, and it comes off slowly.',
+  'The angle grinder is a new tool. Make it at the workbench at Fabrication 38.',
+  'Titanium armor: a plated helmet, a plate carrier and leg guards, made at the workbench at Fabrication 41 to 44. Wearing it needs Defence 40.',
+  'The titanium machete is a new melee weapon. It needs Attack 40, and you make it at the workbench at Fabrication 42.',
+  'The coyote set is new Marksmanship armor: a shooting jacket, brush pants, an arm guard and a trapper cap. Sew them from coyote pelts at Crafting 40 to 44. Wearing them needs Marksmanship 40, and the jacket and pants also need Defence 40.',
+  'The compound bow is a new Marksmanship weapon. It needs Marksmanship 40, and you make it at the workbench at Fabrication 42.',
+  'Goose-feather arrows are the bow\'s ammunition, and the bow fires nothing else. Make them at the workbench at Fabrication 40 from goose feathers and steel.',
+  'The skill guides list all of the new gear.',
+  '## Combat',
+  'With a bladed weapon, the combat tab now names its styles Chop, Slash and Block.',
+  '## Controls',
+  'The tile you are walking to is now outlined on the ground, and a faint outline shows the tile under your mouse.',
+  'What you click on now glows softly for a moment, so you can see what you picked.',
+  '## Inventory',
+  'Every item now has a new 3D picture in your inventory.',
+  '## Fixes',
+  'Fixed people\'s heads slowly turning further and further while they talked in the conversation box.']},
  {v:'0.202',date:'17 December 2026',title:'Point and use',notes:[
   '## Controls',
   'The label in the top left now always shows what a left click will do where your mouse is, such as "Attack Rat" or "Trade Manny". Over the ground, or something you can only examine, it says "Walk here".',
