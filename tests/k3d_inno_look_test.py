@@ -63,7 +63,11 @@ with sync_playwright() as pw:
     check('eyes cyan right and purple left', e == ['38e8ff', 'b24bff'], e)
     vals = [fr.evaluate(f"{V}.eyes[0].emissiveIntensity") for _ in range(1)]; wait(.3); vals.append(fr.evaluate(f"{V}.eyes[0].emissiveIntensity"))
     check('eyes glow and flicker', max(vals) > 0 and vals[0] != vals[1], vals)
-    shots('off')
+    if os.environ.get('EGS'):
+        import json as _j
+        for k, eg in enumerate(_j.loads(os.environ['EGS'])):
+            fr.evaluate("e=>Object.assign(window.__innoEG,e)", eg); wait(.6); shots('off%d' % k)
+    else: shots('off')
     g.q("innoReset();"); wait(1)
     check('reset puts the glasses back', fr.evaluate(f"{V}.shades.every(s=>s.visible)&&!{V}.floor.visible") is True)
     check('no page errors', not errs, errs[:3])

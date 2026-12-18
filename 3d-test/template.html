@@ -1294,7 +1294,10 @@ const CV={inno:null,mx:null,acts:{},cur:null,atk:0,punch:0,bar:null,fx:[],dead:0
 /* p73: rack B stands behind his 80% spot (27,13): front 0.95 tiles out from it, away from the middle (21,16), facing the middle */
 const RACK_AT=(()=>{const dx=27-21,dy=13-16,l=Math.hypot(dx,dy),ax=dx/l,ay=dy/l;return {x:27.5+ax*.95,y:13.5+ay*.95,ry:Math.atan2(-ax,-ay)};})();
 /* p74: Innolugu's own pieces and the glasses-off look */
-const IV={g:null,eyes:[],shades:[],floor:null,glass:0};
+const IV={g:null,eyes:[],shades:[],floor:null,glass:0,glow:[],EG:window.__innoEG={halo:.12,op:.85,light:.3,dist:2.5}};
+function eyeHaloTex(){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);
+  g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,255,255,.55)');g.addColorStop(.6,'rgba(255,255,255,.12)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
 function caveDress(I){if(!INNO_GLB||INNO_GLB[0]==='_')return;
   new GLTFLoader().parse(b64buf(INNO_GLB),'',g=>{IV.g=g;const sk=[];I.traverse(o=>{if(o.isSkinnedMesh)sk.push(o);});const S0=sk[0];
     const bone=n=>{let b=null;I.traverse(o=>{if(o.isBone&&o.name===n)b=o;});return b;};
@@ -1310,12 +1313,18 @@ function caveDress(I){if(!INNO_GLB||INNO_GLB[0]==='_')return;
       const gR=G.clone();gR.setIndex(R);const gL=G.clone();gL.setIndex(L);o.geometry=gR;const mL=o.material.clone();
       const oL=new THREE.SkinnedMesh(gL,mL);oL.name='Inno_eye_L';oL.frustumCulled=false;oL.bind(o.skeleton,o.bindMatrix);o.parent.add(oL);
       if(o.morphTargetInfluences){oL.morphTargetDictionary=o.morphTargetDictionary;oL.morphTargetInfluences=o.morphTargetInfluences;}
-      o.material.emissive.set('#38e8ff');mL.emissive.set('#b24bff');o.material.emissiveIntensity=mL.emissiveIntensity=0;IV.eyes=[o.material,mL];}});}
+      o.material.emissive.set('#38e8ff');mL.emissive.set('#b24bff');o.material.emissiveIntensity=mL.emissiveIntensity=0;IV.eyes=[o.material,mL];
+      /* p74b: halo + light on each eye, hung on the head bone at the eye's middle */
+      const hb=o.skeleton.bones.find(b=>b.name==='head'),k=o.skeleton.bones.indexOf(hb);if(hb){const M=o.skeleton.boneInverses[k].clone().multiply(o.bindMatrix),tex=eyeHaloTex();
+        [[gR,'#38e8ff'],[gL,'#b24bff']].forEach(([gg,col])=>{const ii=gg.index.array,c=new THREE.Vector3();for(const v of ii)c.add(new THREE.Vector3(P.getX(v),P.getY(v),P.getZ(v)));c.multiplyScalar(1/ii.length);const cf=c.clone().add(new THREE.Vector3(0,-.25,.55)).applyMatrix4(M);c.applyMatrix4(M);
+          const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:col,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:0}));sp.position.copy(c);sp.renderOrder=6;
+          const lt=new THREE.PointLight(col,0,IV.EG.dist,2);lt.position.copy(cf);   /* the light sits 55 cm in front of the eyes and a little lower, so it lights what he looks at, not his own hair and suit */lt.castShadow=false;hb.add(sp);hb.add(lt);IV.glow.push({sp,lt});});}}});}
 function caveGlass(I,b,now){const on=!!(b&&b[3]);for(const s of IV.shades)s.visible=!on;
   if(on&&!IV.glass&&IV.floor){const a=I.rotation.y;IV.floor.position.set(I.position.x+Math.sin(a)*.45+Math.cos(a)*.2,0,I.position.z+Math.cos(a)*.45-Math.sin(a)*.2);IV.floor.rotation.y=a+.6;IV.floor.visible=true;}
   if(!on&&IV.floor)IV.floor.visible=false;IV.glass=on?1:0;
   if(IV.eyes.length){IV.eyes[0].emissiveIntensity=on?Math.max(0,1.6+.9*Math.sin(now*.009)*Math.sin(now*.0031)+(Math.random()<.03?-1.5:0)):0;
-    IV.eyes[1].emissiveIntensity=on?Math.max(0,1.6+.9*Math.sin(now*.0077+1)*Math.sin(now*.0027)+(Math.random()<.03?-1.5:0)):0;}}
+    IV.eyes[1].emissiveIntensity=on?Math.max(0,1.6+.9*Math.sin(now*.0077+1)*Math.sin(now*.0027)+(Math.random()<.03?-1.5:0)):0;
+    IV.glow.forEach((q,i)=>{const f=IV.eyes[i].emissiveIntensity/1.6,E=IV.EG;q.sp.visible=on;q.sp.material.opacity=Math.min(1,E.op*f);q.sp.scale.setScalar(E.halo*(.85+.15*f));q.lt.intensity=on?E.light*f:0;q.lt.distance=E.dist;});}}
 function caveRack(){if(CV.rack||!RACK_GLB||RACK_GLB[0]==='_')return;CV.rack=1;
   new GLTFLoader().parse(b64buf(RACK_GLB),'',g=>{const o=g.scene;o.position.set(RACK_AT.x*S,0,RACK_AT.y*S).add(CHOFF);o.rotation.y=RACK_AT.ry;
     o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;const ms=Array.isArray(m.material)?m.material:[m.material];for(const q of ms){q.roughness=1;q.metalness=0;if(q.map)q.map.colorSpace=THREE.SRGBColorSpace;
