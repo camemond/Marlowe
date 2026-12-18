@@ -1,4 +1,4 @@
-"""p63 titanium machete in 3D: it shows in the right hand, stands in the pipe's hold, swings (not the punch) on Chop and Slash,
+"""p64 titanium machete in 3D: it shows in the right hand, stands in the pipe's hold, swings (not the punch) on Chop and Slash,
 the combat tab names Chop/Slash/Block, and it needs Attack 40. Pictures go to OUT.
 py -X utf8 tests/k3d_machete_test.py [index.html]   (THREE_PKG = three@0.170.0 package dir)"""
 import os, sys, time

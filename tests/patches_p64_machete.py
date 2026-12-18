@@ -1,4 +1,4 @@
-"""p63 (17 Dec 2026, Cam: "Put it in"): the titanium machete, the level-40 melee weapon. Stats copy the OSRS rune scimitar
+"""p64 (17 Dec 2026, Cam: "Put it in"): the titanium machete, the level-40 melee weapon. Stats copy the OSRS rune scimitar
 (Marlowe gear vs OSRS tiers): attack 45, strength 44, speed 4, Attack 40. Made at the bench at Fabrication 42 from 2 titanium scrap
 (a rune scimitar is 2 bars). Shape: Cam's pick (C's clip-point blade, A's black rubber grip, 70 tris); finish: the plate
 carrier's (Cam: "just put it back to plate carrier finish"). In 3D it is Held_machete, held and swung like the bat, pipe and rebar.
@@ -21,4 +21,4 @@ t = rep(t, "const HELD_MELEE=new Set(['bat','pipe','rebar']),", "const HELD_MELE
 t = rep(t, "const HELD_HAND=new Set(['bat','pipe','rebar','bottle',", "const HELD_HAND=new Set(['bat','pipe','rebar','machete','bottle',")
 t = rep(t, "const HELD_SET=['bat','pipe','rebar','bottle',", "const HELD_SET=['bat','pipe','rebar','machete','bottle',")
 open(T, 'w', encoding='utf-8').write(t)
-print('p63 ok')
+print('p64 ok')
