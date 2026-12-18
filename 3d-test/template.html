@@ -93,6 +93,8 @@ const GLB_B64 = "__GLB__";
 const SETS_DATA = __SETS_DATA__;
 /* __SETS_JS__ */
 const CRAG_GLB = "__CRAG_GLB__";
+const WIRED_GLB = '__WIRED_GLB__';   /* p72: eye chip A + wire bands for the wired machete and bow */
+const WIRED={wmachete:'machete',wcbow:'cbow'};const eqIn=e=>{e=e||{};const b=WIRED[e.weapon];return b?Object.assign({},e,{weapon:b,wired:e.weapon}):e;};
 const TIWRECK_GLBS = __TIWRECK_GLBS__;   /* p59: the two wrecked pickups hauling titanium (upright, on its side) */
 const S = 1.15;                     // metres per tile (player is 1.8 m: OSRS proportions)
 const U = .043;                     // metres per game height unit (Kwik Stop walls 76 -> 3.3 m)
@@ -1093,7 +1095,7 @@ const ITEM_MESH=new Set(Object.values(EQ3D).flat());
 const LOOKTOP={tee:'Top_tee',tank:'Top_plain',hoodie:'Top_hooded',bomber:'Top_bomber',leather:'Top_leather',track:'Top_track',flannel:'Top_flannel',varsity:'Top_varsity',puffer:'Top_puffer',denim:'Top_denim',hawaii:'Top_hawaii',blazer:'Top_blazer',field:'Top_field'},SKIN_TOP={tee:'Skin_tee',tank:'Skin_plain',hoodie:'Skin_hooded',bomber:'Skin_bomber',leather:'Skin_leather',track:'Skin_track',flannel:'Skin_flannel',varsity:'Skin_varsity',puffer:'Skin_puffer',denim:'Skin_denim',hawaii:'Skin_hawaii'},EXTRA_TOP=new Set(['tee','plain','longsleeve','collared','flannel','track','hooded','bomber','leather','varsity','puffer','denim','hawaii','blazer','field'].flatMap(k=>['Top_'+k,'Skin_'+k]));
 /* 15 Dec 2026: collared shirt in the top list (Walt wears it; no 2D top maps here, so the player never gets it) */
 LOOKTOP.collared='Top_collared';SKIN_TOP.collared='Skin_collared';
-let EQ=INIT.equip||{};
+let EQ=eqIn(INIT.equip);
 /* your look from the game (11 Dec 2026): haircut, facial hair and colours. The 2D styles map to the nearest 3D cut. */
 /* the 7 approved cuts and 5 facial hair styles (12 Dec 2026); looks with no 3D cut of their own show the nearest one */
 const HAIR3D={wen:'Hair_wen',buzz:'Hair_buzz',crop:'Hair_crop',fade:'Hair_fade',slick:'Hair_slick',spiky:'Hair_spiked',mohawk:'Hair_fade',afro:'Hair_afro',curly:'Hair_afro',cornrows:'Hair_buzz',
@@ -1334,7 +1336,7 @@ new GLTFLoader().parse(b64buf(GLB_B64),'',gltf=>{
       const cr=new THREE.Mesh(new THREE.BoxGeometry(.40,.385,.36).translate(0,.1925,0),new THREE.MeshStandardMaterial({color:L.sit.c,roughness:1,metalness:0}));
       cr.position.set(b.x+fx*L.sit.crate,b.y,b.z+fz*L.sit.crate);cr.rotation.y=n.rotation.y+Math.PI/2;cr.castShadow=cr.receiveShadow=true;cr.name='lennyCrate';if(p.fl)F2OBJ.push(cr);scene.add(cr);}
     else if(relaxed){const a=mx.clipAction(relaxed);a.time=rnd(p.x1,p.y1)*1;a.play();}NPCMIX.push(mx);}
-  heldSetup();document.getElementById('load').remove();placePlayer();
+  heldSetup();wiredSetup();document.getElementById('load').remove();placePlayer();
   try{parent.postMessage({marlowe3dReady:1},'*');}catch(_){}   /* p40: the game's "Couldn't load" message stands down */
 },e=>{document.getElementById('load').textContent='Could not load the player model: '+e;try{parent.postMessage({marlowe3dFail:'player model: '+e},'*');}catch(_){}});
 /* ------------------------------------------------------------------ enemies (12 Dec 2026)
@@ -2157,6 +2159,11 @@ const JOB_K=['fish','bottle','can','scrap','radio','lamp','toaster','clothes','b
 const JOB_DROP={bottle:.14,radio:.165,lamp:.045};
 const HELD_WORK=new Set(['work','rummage','cook','dig','hammer']),HELD_SV=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Matrix4()];
 let HELD_WS=1;
+/* p72: the chip and its wire bands ride on the plain weapon's node (same frame as its mesh) */
+const WIRED_ADD={};window.__k3dwired=WIRED_ADD;
+function wiredSetup(){new GLTFLoader().parse(b64buf(WIRED_GLB),'',g=>{for(const [k,n] of [['wmachete','Wired_machete_add'],['wcbow','Wired_cbow_add']]){
+    const o=g.scene.getObjectByName(n),h=HELD[WIRED[k]];if(!o||!h)continue;o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);
+    o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.frustumCulled=false;}});h.add(o);o.visible=false;WIRED_ADD[k]=o;}},e=>console.warn('wired',e));}
 function heldSetup(){const all=[];model.traverse(o=>{if(o.name.startsWith('Held_')&&!(o.parent&&o.parent.name.startsWith('Held_')))all.push(o);});
   /* Held_<melee>_punch: an empty at the weapon's old grip, eased to during the Punch (block with a weapon), where the new
      grip would run the weapon through his left arm and chest */
@@ -2193,6 +2200,7 @@ function heldFrame(){if(!model||!HELD_BONE.length)return;
   {const wk=!mv&&doing&&HELD_WORK.has(doing.k)?doing.k:null;if(wk==='cook')vis.pan=1;else if(wk==='dig')vis.shovel=1;else if(wk==='hammer')vis.hammer=1;else if(wk&&SK.tool)vis[SK.tool]=1;}vis.spool=!mv&&SK.kind==='fishline';
   {const wh=!!vis.hood&&!!HELD.hood;if(wh!==WELDH){WELDH=wh;const e=wh?Object.assign({},EQ,{head:null}):EQ;applyEquip(model,e);applyLook(model,LOOK,e);}}
   for(const k of HELD_SET)if(HELD[k])HELD[k].visible=!!vis[k];
+  for(const k in WIRED_ADD)WIRED_ADD[k].visible=EQ.wired===k;   /* p72 */
   if(HOOD.o&&HOOD.q0)HOOD.o.quaternion.copy(HOOD.q0).multiply(HOOD.q.setFromAxisAngle(HOOD.x,hoodAngle(clip0,f0)*Math.PI/180));
   model.updateMatrixWorld(true);
   {const jk=!mv&&doing&&JOB_ACT.has(doing.k)&&SK.item&&HELD['job_'+SK.item]?doing.k:null;for(const n of JOB_K){const o=HELD['job_'+n];if(o)o.visible=false;}
@@ -2250,7 +2258,7 @@ if(INIT.ui){runB.remove();if(typeof INIT.run==='boolean')setRun(INIT.run,true);}
 document.addEventListener('contextmenu',e=>e.preventDefault());
 if(INIT.embedded){}   /* p29: 3D only, no 2D view button */   /* p28: Esc no longer leaves the 3D view (it is the game now) */
 /* messages from the game: equipment changed, roof setting changed */
-addEventListener('message',e=>{const d=e.data||{};if(d.marlowe3dState)skState(d.marlowe3dState);if(d.marlowe3dEnemy)enemyAct(d.marlowe3dEnemy.i,d.marlowe3dEnemy.a);if(typeof d.marlowe3dAct==='string'){if(d.marlowe3dAct==='stop')stopAct();else doAct(d.marlowe3dAct);}if(d.marlowe3dLook)LOOK=d.marlowe3dLook;if(typeof d.marlowe3dRun==='boolean')setRun(d.marlowe3dRun,true);if(d.marlowe3dWalk&&!SK.kind&&!CH.on){const w=d.marlowe3dWalk;if(model&&!FT.dead){player.target=null;walkTo(w.x|0,w.y|0);}}if(d.marlowe3dKey){const m={arrowleft:'rl',arrowright:'rr',arrowup:'tu',arrowdown:'td'}[String(d.marlowe3dKey.k).toLowerCase()];if(m)hold[m]=d.marlowe3dKey.d?1:0;}if(d.marlowe3dEquip){EQ=d.marlowe3dEquip;WELDH=false;if(model){applyEquip(model,EQ);applyLook(model,LOOK,EQ);}}
+addEventListener('message',e=>{const d=e.data||{};if(d.marlowe3dState)skState(d.marlowe3dState);if(d.marlowe3dEnemy)enemyAct(d.marlowe3dEnemy.i,d.marlowe3dEnemy.a);if(typeof d.marlowe3dAct==='string'){if(d.marlowe3dAct==='stop')stopAct();else doAct(d.marlowe3dAct);}if(d.marlowe3dLook)LOOK=d.marlowe3dLook;if(typeof d.marlowe3dRun==='boolean')setRun(d.marlowe3dRun,true);if(d.marlowe3dWalk&&!SK.kind&&!CH.on){const w=d.marlowe3dWalk;if(model&&!FT.dead){player.target=null;walkTo(w.x|0,w.y|0);}}if(d.marlowe3dKey){const m={arrowleft:'rl',arrowright:'rr',arrowup:'tu',arrowdown:'td'}[String(d.marlowe3dKey.k).toLowerCase()];if(m)hold[m]=d.marlowe3dKey.d?1:0;}if(d.marlowe3dEquip){EQ=eqIn(d.marlowe3dEquip);WELDH=false;if(model){applyEquip(model,EQ);applyLook(model,LOOK,EQ);}}
   if('marlowe3dNoRoofs' in d){NOROOFS=!!d.marlowe3dNoRoofs;insideB=undefined;updateInside();}
   if('marlowe3dLights' in d&&!!d.marlowe3dLights!==lightsOn)setLights(!!d.marlowe3dLights);});
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')hold.rl=1;if(k==='arrowright'||k==='d')hold.rr=1;if(k==='arrowup'||k==='w')hold.tu=1;if(k==='arrowdown'||k==='s')hold.td=1;if(k==='r')setRun(!player.run);});
