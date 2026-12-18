@@ -12,7 +12,10 @@ const sc=new THREE.Scene();sc.background=new THREE.Color('#17140f');sc.fog=new T
 sc.add(new THREE.HemisphereLight('#c8c0b4','#3a3028',1.5));const dl=new THREE.DirectionalLight('#ffd9a8',1.6);dl.position.set(2,4,3);sc.add(dl);
 const cam=new THREE.PerspectiveCamera(32,1,.05,60);const ctl=new OrbitControls(cam,r.domElement);ctl.enablePan=false;ctl.minDistance=1;ctl.maxDistance=12;ctl.maxPolarAngle=Math.PI*.52;
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(20,20),new THREE.MeshStandardMaterial({color:'#4a4138',roughness:1}));floor.rotation.x=-Math.PI/2;sc.add(floor);
-const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;
+const b64=s=>{const t=atob(s),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u.buffer;};
+const ST={msg:'Loading Innolugu...',err:''};function status(){const e=document.getElementById('t');if(!e)return;e.textContent=ST.err?('Problem: '+ST.err):(I?TITLE():ST.msg);e.style.color=ST.err?'#ff8a7a':'';}
+function fail(where,e){ST.err=where+': '+(e&&e.message||e);status();console.error(where,e);}
+addEventListener('error',e=>fail('script',e.error||e.message));addEventListener('unhandledrejection',e=>fail('script',e.reason));
 // ---- "you": a plain stand-in figure
 const you=new THREE.Group();const YM=new THREE.MeshStandardMaterial({color:'#7d8490',roughness:1});
 const yb=new THREE.Mesh(new THREE.CapsuleGeometry(.2,.95,4,12),YM);yb.position.y=.75;you.add(yb);const yh=new THREE.Mesh(new THREE.SphereGeometry(.12,16,12),YM);yh.position.y=1.62;you.add(yh);sc.add(you);
@@ -33,14 +36,14 @@ function play(n,fade=.15,once=false){const a=A[n];if(!a)return;if(cur===a&&!once
 new GLTFLoader().parse(b64(INNO),'',g=>{I=g.scene;I.scale.setScalar(1.15);sc.add(I);
   I.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){m.roughness=1;m.metalness=0;}}if(o.isBone)bones[o.name]=o;});
   mx=new THREE.AnimationMixer(I);for(const c of g.animations)A[c.name]=mx.clipAction(c);
-  mx.addEventListener('finished',e=>{if(S.mode==='melee')play('Relaxed',.2);else play('Inno_RackLoop',.2);});setMode(S.mode);});
+  mx.addEventListener('finished',e=>{if(S.mode==='melee')play('Relaxed',.2);else play('Inno_RackLoop',.2);});setMode(S.mode);},e=>fail('his model',e));
 new GLTFLoader().parse(b64(RACK),'',g=>{rack=g.scene;rack.visible=false;sc.add(rack);
   rack.traverse(m=>{if(m.isMesh){const ms=Array.isArray(m.material)?m.material:[m.material];for(const q of ms){q.roughness=1;q.metalness=0;if(q.emissiveMap){q.emissiveMap.colorSpace=THREE.SRGBColorSpace;q.emissive.set('#ffffff');q.userData.id=rackM.length;rackM.push(q);}}}});
   // the whole front glows; a band of light surges up it; a light spills onto the floor and his back
   glowPlane=new THREE.Mesh(new THREE.PlaneGeometry(1.76,2.0),new THREE.MeshBasicMaterial({color:'#38e8ff',blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:0}));glowPlane.position.set(0,1.03,.012);rack.add(glowPlane);
   const sg=new THREE.CanvasTexture((()=>{const c=document.createElement('canvas');c.width=8;c.height=64;const x=c.getContext('2d'),gr=x.createLinearGradient(0,0,0,64);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.5,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,8,64);return c;})());
   surge=new THREE.Mesh(new THREE.PlaneGeometry(1.8,.32),new THREE.MeshBasicMaterial({map:sg,color:'#38e8ff',blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:0}));surge.position.set(0,.3,.02);rack.add(surge);
-  rackLight=new THREE.PointLight('#38e8ff',0,6,2);rackLight.position.set(0,1.4,.5);rack.add(rackLight);});
+  rackLight=new THREE.PointLight('#38e8ff',0,6,2);rackLight.position.set(0,1.4,.5);rack.add(rackLight);if(I&&S.mode==='rack')setMode('rack');},e=>fail('the rack',e));
 // ---- head turn toward you (chest, neck, head share the turn, up to 110 degrees)
 const LK={w:0,want:0,keep:[]};
 function lookRestore(){for(const [b,q] of LK.keep)b.quaternion.copy(q);LK.keep=[];}   // three only writes changed values, so put the clip pose back first
@@ -99,7 +102,7 @@ function fxFrame(dt,now){if(!rack)return;const on=FX.t>=0;const [c1,c2]=COLS[FX.
   if(t>2.4){FX.t=-1;clearFx();}}
 // ---- modes
 let clock=0,next=0,alt=0;
-function setMode(m){S.mode=m;if(!I)return;clearFx();FX.t=-1;FX.mh=0;YM.emissiveIntensity=0;
+function setMode(m){S.mode=m;if(!I){ui();return;}clearFx();FX.t=-1;FX.mh=0;YM.emissiveIntensity=0;
   if(m==='melee'){I.position.set(0,0,0);I.rotation.y=0;you.position.set(0,0,1.25);you.rotation.y=Math.PI;if(rack)rack.visible=false;play('Relaxed',.1);LK.want=0;
     ctl.target.set(0,1.1,.6);cam.position.set(3.6,1.9,2.4);}
   else{I.position.set(0,0,0);I.rotation.y=Math.PI;if(rack){rack.visible=true;rack.position.set(0,0,-RACK_D-.005);}you.position.set(...POS[S.pos]);you.lookAt(0,0,0);play('Inno_RackLoop',.1);
@@ -114,7 +117,8 @@ function tick(){if(!I)return;
   const ph=(clock%4.4);let want=ph>2.6?1:0;
   if(FX.t>=0)want=FX.t<LAUNCH+.05?0:FX.t<2.1?1:0;LK.want=want;}
 // ---- UI
-const NAMES={A:'A: backhand',B:'B: elbow',C:'C: two-handed smash'};
+const NAMES={A:'A: backhand (straight arm)',B:'B: elbow',C:'C: two-handed smash'};
+const TITLE=()=>S.mode==='melee'?'Innolugu\'s melee, '+NAMES[S.melee]+' (one every 4 ticks). Drag to turn the camera.':'At his racks: typing, looking back at you; cybernetics glows cyan/purple, ranged green. Drag to turn.';
 function btn(row,txt,on,fn){const b=document.createElement('button');b.textContent=txt;b.className=on?'on':'';b.onclick=fn;row.append(b);}
 function row(lab){const d=document.createElement('div');d.className='row';if(lab){const s=document.createElement('span');s.className='lab';s.textContent=lab;d.append(s);}document.getElementById('ui').append(d);return d;}
 function ui(){const u=document.getElementById('ui');u.innerHTML='';let R=row('Show');
@@ -124,11 +128,10 @@ function ui(){const u=document.getElementById('ui');u.innerHTML='';let R=row('Sh
     R=row('Projectile');for(const [k,t] of [['A','A: orb'],['B','B: bolt'],['C','C: data burst']])btn(R,t,S.fx===k,()=>{S.fx=k;ui();});
     R=row('Wind-up');btn(R,'Slams a key',S.wind==='slam',()=>{S.wind='slam';ui();});btn(R,'Keeps typing',S.wind==='type',()=>{S.wind='type';ui();});
     R=row('You stand');for(const k of ['left','behind','right'])btn(R,k[0].toUpperCase()+k.slice(1),S.pos===k,()=>{S.pos=k;you.position.set(...POS[k]);you.lookAt(0,0,0);ui();});}
-  document.getElementById('t').textContent=S.mode==='melee'?'Innolugu\'s melee, '+NAMES[S.melee]+' (one every 4 ticks). Drag to turn the camera.':
-    'At his racks: typing, looking back at you; cybernetics glows cyan/purple, ranged green. Drag to turn.';}
+  status();}
 ui();
 function size(){const w=innerWidth,h=innerHeight;r.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();}addEventListener('resize',size);size();
 const C=new THREE.Clock();
-r.setAnimationLoop(()=>{if(window.__iaPause){C.getDelta();return;}let dt=Math.min(.05,C.getDelta());if(S.slow)dt*=.35;clock+=dt;const now=clock*1000;
-  tick();lookRestore();if(mx)mx.update(dt);if(I)lookAtYou(dt);fxFrame(dt,now);ctl.update();r.render(sc,cam);});
+let bad=0;r.setAnimationLoop(()=>{if(window.__iaPause){C.getDelta();return;}let dt=Math.min(.05,C.getDelta());if(S.slow)dt*=.35;clock+=dt;const now=clock*1000;
+  try{tick();lookRestore();if(mx)mx.update(dt);if(I)lookAtYou(dt);fxFrame(dt,now);}catch(e){if(!bad++)fail('frame',e);}ctl.update();r.render(sc,cam);});
 window.__ia={S,setMode,FX,get clock(){return clock},set clock(v){clock=v},startAtk,A,bones,LK,step:(dt)=>{clock+=dt;tick();lookRestore();if(mx)mx.update(dt);if(I)lookAtYou(dt);fxFrame(dt,clock*1000);r.render(sc,cam);},cam,ctl,you};

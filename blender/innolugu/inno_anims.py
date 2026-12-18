@@ -17,14 +17,19 @@ _src=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','anims','
 exec(_src[:_src.index('SEATY,SEATZ')])
 WIDE=dict(ankL=(.15,-.06,.1),turnL=-6,ankR=(-.16,.08,.1),turnR=-12)
 def W(**k):return P(START,**WIDE,**k)
-# ---------- melee A: backhand
-A_WIND=W(hip=(8,0),spine=(10,2),chest=(14,2),neck=(-4,0),head=(-8,-2),tgtR=(.16,-.20,1.30),poleR=(-.2,.3,-1),rollR=-60,bendR=(.4,0,.3),
+# ---------- melee A: backhand, the arm kept straight all the way (Cam: "dont bend the elbow while winding up, keep the arm straight")
+# every target is at least an arm's length from the right shoulder, so the solver leaves the elbow straight
+A_RISE=W(hip=(3,0),spine=(4,1),chest=(6,1),head=(-3,-2),tgtR=(.02,-.48,1.10),poleR=(-.4,.3,-.8),rollR=-40,bendR=(0,0,0),tgtL=(.27,-.08,.94),poleL=(.6,.5,-.2))
+A_WIND=W(hip=(8,0),spine=(10,2),chest=(14,2),neck=(-4,0),head=(-8,-2),tgtR=(.42,-.30,1.36),poleR=(-.2,.3,-1),rollR=-60,bendR=(0,0,0),
          tgtL=(.26,-.05,.95),poleL=(.6,.5,-.2))
-A_HIT=W(hip=(-8,2),spine=(-12,4),chest=(-16,4),neck=(2,0),head=(6,-2),tgtR=(-.42,-.46,1.38),poleR=(-.4,.6,-.6),rollR=-80,bendR=(-.5,-.2,.1),
+A_MID=W(hip=(0,1),spine=(-2,3),chest=(-4,3),head=(0,-2),tgtR=(-.06,-.62,1.40),poleR=(-.4,.6,-.6),rollR=-80,bendR=(0,0,0),tgtL=(.28,-.02,.93),poleL=(.6,.6,0))
+A_HIT=W(hip=(-8,2),spine=(-12,4),chest=(-16,4),neck=(2,0),head=(6,-2),tgtR=(-.48,-.50,1.38),poleR=(-.4,.6,-.6),rollR=-80,bendR=(-.3,-.1,.1),
         tgtL=(.30,.02,.92),poleL=(.6,.6,0))
-A_FOL=W(hip=(-10,2),spine=(-15,3),chest=(-20,3),head=(8,-1),tgtR=(-.56,-.18,1.26),poleR=(-.3,.8,-.4),rollR=-70,bendR=(-.4,.2,0))
-MELEEA=[(1,P(START)),(8,A_WIND),(12,A_HIT),(15,A_FOL),(24,P(START))]
-MELEEA_E={8:'io',12:'in',15:'out',24:'io'}
+A_FOL=W(hip=(-10,2),spine=(-15,3),chest=(-20,3),head=(8,-1),tgtR=(-.70,-.14,1.30),poleR=(-.3,.8,-.4),rollR=-70,bendR=(-.3,.1,0))
+A_OUT=W(tgtR=(-.24,-.38,.98),poleR=(-.5,.4,-.6),rollR=-20,bendR=(0,0,0))   # straightens out of the relaxed bend first
+A_DOWN=W(hip=(-4,1),spine=(-6,2),chest=(-8,2),head=(3,-2),tgtR=(-.42,-.40,1.0),poleR=(-.5,.5,-.5),rollR=-30,bendR=(0,0,0))
+MELEEA=[(1,P(START)),(2,A_OUT),(4,A_RISE),(8,A_WIND),(10,A_MID),(12,A_HIT),(15,A_FOL),(19,A_DOWN),(24,P(START))]
+MELEEA_E={2:'out',19:'io',4:'io',8:'out',10:'in',12:'lin',15:'out',24:'io'}
 # ---------- melee B: elbow
 B_WIND=W(hip=(-10,0),spine=(-12,2),chest=(-18,2),head=(14,0),tgtR=(-.30,.04,1.33),poleR=(-.6,.6,.3),rollR=-20,bendR=(0,0,0),
          tgtL=(.18,-.30,1.25),poleL=(.6,.3,-.5),rollL=-30)
