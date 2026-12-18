@@ -1,5 +1,6 @@
 """Put the titanium machete into "Marlowe held items.blend" as Held_machete (17 Dec 2026, Cam: "Put it in").
-Mesh: Cam's pick at the fewer-triangle size with the plate carrier's finish (Tool_carrier_lo from build_machete4.py, 70 tris).
+Mesh: Cam's pick at the fewer-triangle size with the plate carrier's finish and the ground edge B, heat fade (Tool_groundB_lo from
+build_machete5.py, 70 tris; Cam: "B heat fade"). env OBJ picks another object (Tool_carrier_lo in build_machete4's blend).
 Grip: the same hammer grip as the bat, pipe and rebar (their 'bone', 'grip' and 'grip_punch' are copied from Held_pipe), so it
 swings like them. The machete's frame (blade up +Z, grip middle at the origin) is turned onto the pipe's (length along +X, hand at
 the origin): a quarter turn about Y, then ROLL degrees about the length so the edge leads the swing.
@@ -10,7 +11,7 @@ MD, MB = sys.argv[-2:]; ROLL = float(os.environ.get('ROLL', '83'))   # measured 
 bpy.ops.wm.open_mainfile(filepath=os.path.join(MD, 'Marlowe held items.blend'))
 old = bpy.data.objects.get('Held_machete')
 if old: bpy.data.objects.remove(old)
-with bpy.data.libraries.load(MB, link=False) as (s, d): d.objects = ['Tool_carrier_lo']
+with bpy.data.libraries.load(MB, link=False) as (s, d): d.objects = [os.environ.get('OBJ', 'Tool_groundB_lo')]
 o = d.objects[0]; bpy.context.scene.collection.objects.link(o); o.name = o.data.name = 'Held_machete'
 o.data.transform(Matrix.Rotation(math.radians(ROLL), 4, 'X') @ Matrix.Rotation(math.radians(90), 4, 'Y'))
 o.matrix_world = Matrix.Identity(4)
