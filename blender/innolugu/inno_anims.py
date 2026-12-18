@@ -11,7 +11,8 @@
 # of the way to the rack.
 # Usage: python3 -I blender/innolugu/inno_anims.py <suit.blend> <out dir> glb|anims|test
 #   glb   <out dir>/inno_anims_preview.glb : Innolugu dressed (tie A lo, square A lo) + Relaxed, Walk and the new clips
-#   anims <out dir>/inno_anims.glb         : the rig and the new clips only, for the game (clips play by bone name)
+#   anims <out dir>/inno_anims.glb         : the rig and the new clips only (clips play by bone name)
+#   game  <out dir>/inno_anims.glb         : the rig, Inno_MeleeA, Inno_RackLoop and Scalp_innoC (p78; out dir 3d-test/innolugu)
 import sys,math,os,random
 _src=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','anims','sit.py'),encoding='utf-8').read()
 exec(_src[:_src.index('SEATY,SEATZ')])
@@ -96,3 +97,5 @@ if MODE=='glb':
     ex(OUT+'/inno_anims_preview.glb',['Relaxed','Walk']+NEW,KEEP)
 if MODE=='anims':
     ex(OUT+'/inno_anims.glb',NEW,None)
+if MODE=='game':   # p78: what the game uses: the rig, Cam's picks (backhand, typing at the rack) and his scalp patch (skinned)
+    ex(OUT+'/inno_anims.glb',['Inno_MeleeA','Inno_RackLoop'],{'Scalp_innoC'})
