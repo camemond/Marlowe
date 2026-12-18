@@ -92,7 +92,7 @@ def ex(path,names,meshes):
     bpy.ops.export_scene.gltf(filepath=path,use_selection=True,export_animations=True,export_animation_mode='NLA_TRACKS',export_morph=False,export_apply=False)
 NEW=[c[0] for c in CLIPS]
 if MODE=='glb':
-    KEEP={'Head','Face','Hands','Hair_innoC','Top_blazer','Skin_collared','Bottom_jeans','Shoes','Shades','TieA_lo','SqA_lo'}
+    KEEP={'Head','Face','Hands','Hair_innoC','Scalp_innoC','Top_blazer','Skin_collared','Bottom_jeans','Shoes','Shades','TieA_lo','SqA_lo'}
     ex(OUT+'/inno_anims_preview.glb',['Relaxed','Walk']+NEW,KEEP)
 if MODE=='anims':
     ex(OUT+'/inno_anims.glb',NEW,None)

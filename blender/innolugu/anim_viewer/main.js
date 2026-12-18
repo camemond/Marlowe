@@ -29,7 +29,7 @@ const COLS={c:['#38e8ff','#b24bff'],r:['#58ff86','#1fb04c']};
 // ---- Innolugu and the rack
 let I=null,mx=null,A={},cur=null,bones={},rack=null,rackM=[],glowPlane=null,surge=null,rackLight=null;
 const RACK_D=.53;   // rack front .46 m (model) x 1.15 in front of him
-const S={mode:'melee',melee:'A',atk:'alt',fx:'A',wind:'slam',pos:'behind',slow:false};
+const S={mode:'melee',melee:'A',atk:'alt',fx:'pick',wind:'type',pos:'behind',slow:false};
 const POS={left:[-2.2,0,1.6],behind:[-.6,0,3.0],right:[2.3,0,1.9]};
 function play(n,fade=.15,once=false){const a=A[n];if(!a)return;if(cur===a&&!once)return;a.reset();a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat);a.clampWhenFinished=true;a.enabled=true;a.setEffectiveWeight(1);
   if(cur&&cur!==a)a.crossFadeFrom(cur,fade,false);a.play();cur=a;}
@@ -60,13 +60,13 @@ function rackTop(){return new THREE.Vector3(0,2.02,-RACK_D+.06);}
 function bez(a,c,b,t){return new THREE.Vector3().copy(a).multiplyScalar((1-t)*(1-t)).addScaledVector(c,2*(1-t)*t).addScaledVector(b,t*t);}
 function path(){const a=rackTop(),b=you.position.clone().setY(1.25),c=a.clone().lerp(b,.5);c.y=Math.max(a.y,b.y)+.9;return [a,c,b];}
 function clearFx(){for(const o of [...FX.grp.children])FX.grp.remove(o);FX.parts=[];}
-function startAtk(k){FX.t=0;FX.k=k;clearFx();const [c1,c2]=COLS[k];
+function startAtk(k){FX.t=0;FX.k=k;clearFx();const [c1,c2]=COLS[k];FX.st=S.fx==='pick'?(k==='r'?'B':'C'):S.fx;
   if(S.wind==='slam')play('Inno_RackPress',.15,true);
-  if(S.fx==='A'){FX.core=spr('#ffffff',.16);FX.h1=spr(c1,.42,.95);FX.h2=spr(c2,.7,.7);FX.trail=[];for(let i=0;i<12;i++){const s=spr(i%2?c2:c1,.3,0);FX.trail.push(s);FX.grp.add(s);}FX.grp.add(FX.h2,FX.h1,FX.core);}
-  if(S.fx==='B'){const n=16;FX.line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({length:n},()=>new THREE.Vector3())),new THREE.LineBasicMaterial({color:'#ffffff',blending:THREE.AdditiveBlending,transparent:true}));
+  if(FX.st==='A'){FX.core=spr('#ffffff',.16);FX.h1=spr(c1,.42,.95);FX.h2=spr(c2,.7,.7);FX.trail=[];for(let i=0;i<12;i++){const s=spr(i%2?c2:c1,.3,0);FX.trail.push(s);FX.grp.add(s);}FX.grp.add(FX.h2,FX.h1,FX.core);}
+  if(FX.st==='B'){const n=16;FX.line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({length:n},()=>new THREE.Vector3())),new THREE.LineBasicMaterial({color:'#ffffff',blending:THREE.AdditiveBlending,transparent:true}));
     FX.line2=new THREE.Line(FX.line.geometry.clone(),new THREE.LineBasicMaterial({color:c1,blending:THREE.AdditiveBlending,transparent:true}));FX.beads=[];for(let i=0;i<n;i++){const s=spr(i%3?c1:c2,.16,.8);FX.beads.push(s);FX.grp.add(s);}
     FX.head=spr(c1,.5);FX.head2=spr(c2,.8,.6);FX.grp.add(FX.line,FX.line2,FX.head,FX.head2);}
-  if(S.fx==='C'){FX.cubes=[];for(let i=0;i<16;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(.055,.055,.055),new THREE.MeshBasicMaterial({color:i%2?c2:c1}));m.userData={o:i*.028,dx:(Math.random()-.5)*.35,dy:(Math.random()-.5)*.3,rs:new THREE.Vector3(Math.random(),Math.random(),Math.random()).multiplyScalar(12)};
+  if(FX.st==='C'){FX.cubes=[];for(let i=0;i<16;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(.055,.055,.055),new THREE.MeshBasicMaterial({color:i%2?c2:c1}));m.userData={o:i*.028,dx:(Math.random()-.5)*.35,dy:(Math.random()-.5)*.3,rs:new THREE.Vector3(Math.random(),Math.random(),Math.random()).multiplyScalar(12)};
       const s=spr(i%2?c2:c1,.2,.7);m.add(s);FX.cubes.push(m);FX.grp.add(m);}}
   FX.hit=spr(c1,.1,0);FX.hit2=spr(c2,.1,0);FX.grp.add(FX.hit,FX.hit2);}
 const sm=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
@@ -84,15 +84,15 @@ function fxFrame(dt,now){if(!rack)return;const on=FX.t>=0;const [c1,c2]=COLS[FX.
   if(su!==undefined){surge.position.y=.15+su*1.9;surge.material.opacity=Math.sin(su*Math.PI)*1.1;surge.material.color.set(su<.5?c1:c2);}else surge.material.opacity=0;
   // projectile
   const [a,c,b]=path();const u=(t-LAUNCH)/FLY;
-  if(S.fx==='A'){const vis=u>=0&&u<=1;for(const o of [FX.core,FX.h1,FX.h2])o.visible=vis;
+  if(FX.st==='A'){const vis=u>=0&&u<=1;for(const o of [FX.core,FX.h1,FX.h2])o.visible=vis;
     if(vis){const p=bez(a,c,b,u);for(const o of [FX.core,FX.h1,FX.h2])o.position.copy(p);FX.h2.material.rotation=now*.01;FX.h1.scale.setScalar(.42*(1+.15*Math.sin(now*.05)));
       FX.trail.forEach((s,i)=>{const uu=u-(i+1)*.028;s.visible=uu>0;if(uu>0){s.position.copy(bez(a,c,b,uu));s.material.opacity=.75*(1-i/12);s.scale.setScalar(.3*(1-i/14));}});}
     else FX.trail.forEach(s=>s.visible=false);}
-  if(S.fx==='B'){const vis=u>=0&&u<=1.12;FX.line.visible=FX.line2.visible=FX.head.visible=FX.head2.visible=vis;FX.beads.forEach(s=>s.visible=vis);
+  if(FX.st==='B'){const vis=u>=0&&u<=1.12;FX.line.visible=FX.line2.visible=FX.head.visible=FX.head2.visible=vis;FX.beads.forEach(s=>s.visible=vis);
     if(vis){const n=FX.beads.length,uh=Math.min(1,u),ut=Math.max(0,u-.45),P=FX.line.geometry.attributes.position,P2=FX.line2.geometry.attributes.position;
       for(let i=0;i<n;i++){const v=bez(a,c,b,ut+(uh-ut)*i/(n-1));if(i&&i<n-1)v.add(new THREE.Vector3((Math.random()-.5)*.13,(Math.random()-.5)*.13,(Math.random()-.5)*.13));P.setXYZ(i,v.x,v.y,v.z);P2.setXYZ(i,v.x+.01,v.y-.01,v.z);FX.beads[i].position.copy(v);FX.beads[i].material.opacity=.3+.6*Math.random();}
       P.needsUpdate=P2.needsUpdate=true;const hp=bez(a,c,b,uh);FX.head.position.copy(hp);FX.head2.position.copy(hp);const fade=u>1?1-(u-1)/.12:1;FX.line.material.opacity=FX.line2.material.opacity=fade;}}
-  if(S.fx==='C'){for(const m of FX.cubes){const d=m.userData,uu=u-d.o;m.visible=uu>=0&&uu<=1;if(!m.visible)continue;const p=bez(a,c,b,uu),spread=Math.sin(uu*Math.PI);
+  if(FX.st==='C'){for(const m of FX.cubes){const d=m.userData,uu=u-d.o;m.visible=uu>=0&&uu<=1;if(!m.visible)continue;const p=bez(a,c,b,uu),spread=Math.sin(uu*Math.PI);
       m.position.copy(p).add(new THREE.Vector3(d.dx*spread,d.dy*spread,d.dx*.5*spread));m.rotation.set(now*.001*d.rs.x,now*.001*d.rs.y,now*.001*d.rs.z);}}
   // the hit on you
   const hu=(t-LAUNCH-FLY)/.35;FX.hit.visible=FX.hit2.visible=hu>=0&&hu<=1;
@@ -125,7 +125,7 @@ function ui(){const u=document.getElementById('ui');u.innerHTML='';let R=row('Sh
   btn(R,'Melee',S.mode==='melee',()=>setMode('melee'));btn(R,'At the rack (80%)',S.mode==='rack',()=>setMode('rack'));btn(R,S.slow?'Slow motion: on':'Slow motion: off',S.slow,()=>{S.slow=!S.slow;ui();});
   if(S.mode==='melee'){R=row('Melee');for(const k of 'ABC')btn(R,NAMES[k],S.melee===k,()=>{S.melee=k;next=clock+.3;ui();});}
   else{R=row('Attack');for(const [k,t] of [['alt','Alternate (like the fight)'],['c','Cybernetics'],['r','Ranged'],['none','Typing only']])btn(R,t,S.atk===k,()=>{S.atk=k;next=clock+.4;ui();});
-    R=row('Projectile');for(const [k,t] of [['A','A: orb'],['B','B: bolt'],['C','C: data burst']])btn(R,t,S.fx===k,()=>{S.fx=k;ui();});
+    R=row('Projectile');for(const [k,t] of [['pick','Your picks: ranged bolt, cybernetics data burst'],['A','A: orb'],['B','B: bolt'],['C','C: data burst']])btn(R,t,S.fx===k,()=>{S.fx=k;ui();});
     R=row('Wind-up');btn(R,'Slams a key',S.wind==='slam',()=>{S.wind='slam';ui();});btn(R,'Keeps typing',S.wind==='type',()=>{S.wind='type';ui();});
     R=row('You stand');for(const k of ['left','behind','right'])btn(R,k[0].toUpperCase()+k.slice(1),S.pos===k,()=>{S.pos=k;you.position.set(...POS[k]);you.lookAt(0,0,0);ui();});}
   status();}
