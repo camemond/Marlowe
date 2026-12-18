@@ -49,7 +49,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';   /* the models are packed with meshopt (smaller files, 17 Dec 2026) */
 {const gp=GLTFLoader.prototype.parse;GLTFLoader.prototype.parse=function(...a){if(!this.meshoptDecoder)this.setMeshoptDecoder(MeshoptDecoder);return gp.apply(this,a);};}   /* every loader in this page can read them; the loader lines themselves stay as they were (tests and build scripts find them by their text) */
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 /* ==================================================================================
@@ -1723,7 +1723,44 @@ function copyFrame(f,dt,now){const c=f.cp,U=f.U;if(!c)return;c.t+=dt;U.uT.value+
   c.flT-=dt;if(c.flT<0){c.flT=1+Math.random()*2.2;c.fl=.06+Math.random()*.06;}let fl=1;if(c.fl>0){c.fl-=dt;fl=Math.random()<.5?.1:.6;}U.uFl.value=fl;}
 function copyFx(dt){for(let k=ICP.beams.length-1;k>=0;k--){const b=ICP.beams[k];b.t+=dt;const t=b.t;b.l.material.opacity=t<.1?t/.1:Math.max(0,1-(t-.35)/.4);if(t>.75){scene.remove(b.l);b.l.geometry.dispose();ICP.beams.splice(k,1);}}}
 window.__k3dcp=ICP;
-function caveFrame(dt,now){for(const f of FT.foes.values())if(f.type==='innoclone'&&f.g)copyFrame(f,dt,now);copyFx(dt);caveRack();if(CV.rack&&CV.rack!==1){CV.rack.visible=true;for(const q of CV.leds)q.emissiveIntensity=.55+.45*Math.sin(now*.011+q.id)*Math.sin(now*.0037);}
+/* p84: Innolugu's falling boulders (Cam picked B round boulder, 80 tris, shadow grows; designed by Claude, no reference) */
+const RK={live:new Map(),fx:[],geo:null,frag:[],mats:null,sh:null,dust:null,TICK:.6,FALL:.55,H:6};
+function rkRock(det,rad,cut,sd,smooth){let s=sd;const r=()=>{s=(s*16807)%2147483647;return (s-1)/2147483646;};
+  const g=new THREE.IcosahedronGeometry(rad,det),p=g.attributes.position,v=new THREE.Vector3(),d=new THREE.Vector3();
+  const pl=[];for(let i=0;i<cut;i++)pl.push([new THREE.Vector3(r()-.5,r()-.5,r()-.5).normalize(),rad*(.55+r()*.25)]);
+  const bu=[];for(let i=0;i<6;i++)bu.push([new THREE.Vector3(r()-.5,r()-.5,r()-.5).normalize(),(r()-.5)*.25]);
+  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);d.copy(v).normalize();let q=rad;for(const [n,a] of bu)q*=1+a*Math.max(0,d.dot(n))**2;v.copy(d).multiplyScalar(q);
+    for(const [n,o] of pl){const k=v.dot(n);if(k>o)v.addScaledVector(n,o-k);}p.setXYZ(i,v.x,v.y*.82,v.z);}
+  g.deleteAttribute('uv');g.deleteAttribute('normal');const m=smooth?mergeVertices(g):g;m.computeVertexNormals();return m;}
+function rkTex(a,b,col){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),gr=x.createRadialGradient(64,64,64*a,64,64,64*b);gr.addColorStop(0,col);gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.fillRect(0,0,128,128);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
+function rkInit(){if(RK.geo)return;RK.geo=rkRock(1,.46,0,23,true);RK.gmat=['#4a4640','#3e3a35','#55504a','#46423c'].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1,metalness:0}));for(let i=0;i<6;i++)RK.frag.push(rkRock(0,.12+.02*(i%4),3,107+i*7));
+  RK.mats=['#4a4640','#3e3a35','#55504a','#46423c'].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1,metalness:0,flatShading:true}));
+  RK.sh=rkTex(.25,1,'rgba(0,0,0,0.85)');RK.dust=rkTex(0,1,'rgba(190,170,140,0.9)');}
+function rkDrop(x,y,t0){const pos=ftPos(x,y+UGY);
+  const sh=new THREE.Mesh(new THREE.PlaneGeometry(S*1.1,S*1.1),new THREE.MeshBasicMaterial({map:RK.sh,transparent:true,depthWrite:false,opacity:0}));sh.rotation.x=-Math.PI/2;sh.position.copy(pos);sh.position.y+=.015;sh.renderOrder=2;scene.add(sh);
+  const b=new THREE.Mesh(RK.geo,RK.gmat[(x+y)&3]);b.scale.set(1,1.1,.95);b.rotation.set(Math.random()*3,Math.random()*6,Math.random()*3);b.castShadow=true;b.visible=false;scene.add(b);
+  return {pos,sh,b,spin:new THREE.Vector3(Math.random()-.5,Math.random()-.5,0).multiplyScalar(4)};}
+function rkLand(d){d.b.visible=false;scene.remove(d.b);const fr=[];
+  for(let i=0;i<6;i++){const m=new THREE.Mesh(RK.frag[i],RK.mats[i&3].clone());m.material.transparent=true;m.castShadow=true;m.position.copy(d.pos);m.position.y+=.15;scene.add(m);
+    const a=Math.random()*Math.PI*2,v=.8+Math.random()*1.4;fr.push({m,v:new THREE.Vector3(Math.cos(a)*v,1.2+Math.random()*1.5,Math.sin(a)*v),w:new THREE.Vector3(Math.random()*8,Math.random()*8,0),y0:d.pos.y});}
+  const pf=[];for(let i=0;i<9;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:RK.dust,transparent:true,depthWrite:false,opacity:0,color:'#b8ad9c'}));const a=i/9*Math.PI*2+Math.random()*.4;s.userData={dx:Math.cos(a),dz:Math.sin(a),sp:.9+Math.random()*.8,s0:.35+Math.random()*.25};scene.add(s);pf.push(s);}
+  RK.fx.push({u:0,fr,pf,sh:d.sh,pos:d.pos});}
+function rkFrame(dt){const L=(UG.on&&UG.d&&UG.d.rocks)||[],seen=new Set();if(L.length)rkInit();
+  for(const [id,t,tiles] of L){seen.add(id);let r=RK.live.get(id);
+    if(!r){r={id,land:t*RK.TICK,age:0,d:tiles.map(([x,y])=>rkDrop(x,y))};RK.live.set(id,r);}
+    else r.land=Math.min(r.land,r.age+t*RK.TICK);}
+  for(const [id,r] of RK.live){r.age+=dt;const left=seen.has(id)?Math.max(0,r.land-r.age):0,k=Math.min(1,r.age/(r.age+left||1));
+    for(const d of r.d){d.sh.material.opacity=.25+.65*k*k;const s=.35+.75*k;d.sh.scale.set(s,s,1);
+      if(left<RK.FALL&&seen.has(id)){const f=1-left/RK.FALL;d.b.visible=true;d.b.position.copy(d.pos);d.b.position.y+=.42+(RK.H-.42)*(1-f*f);d.b.rotation.x+=d.spin.x*dt;d.b.rotation.y+=d.spin.y*dt;}}
+    if(!seen.has(id)){for(const d of r.d)rkLand(d);RK.live.delete(id);}}
+  for(let i=RK.fx.length-1;i>=0;i--){const e=RK.fx[i];e.u+=dt;const u=e.u;e.sh.material.opacity=Math.max(0,.9-u*2.5);
+    for(const f of e.fr){f.v.y-=9.8*dt;f.m.position.addScaledVector(f.v,dt);if(f.m.position.y<f.y0+.06){f.m.position.y=f.y0+.06;f.v.multiplyScalar(.45);f.v.y=Math.abs(f.v.y)*.3;}
+      if(f.v.length()>.2){f.m.rotation.x+=f.w.x*dt;f.m.rotation.y+=f.w.y*dt;}if(u>1.1)f.m.material.opacity=Math.max(0,1-(u-1.1)/.6);}
+    for(const c of e.pf){const q=c.userData,z=1-Math.exp(-u*3);c.position.set(e.pos.x+q.dx*q.sp*z,e.pos.y+.25+u*.35,e.pos.z+q.dz*q.sp*z);const ss=q.s0+u*.9;c.scale.set(ss,ss,1);c.material.opacity=u<.08?u/.08*.55:Math.max(0,.55*(1-(u-.08)/1.3));}
+    if(u>1.8){scene.remove(e.sh,...e.pf);for(const f of e.fr){scene.remove(f.m);f.m.material.dispose();}for(const c of e.pf)c.material.dispose();e.sh.material.dispose();e.sh.geometry.dispose();RK.fx.splice(i,1);}}}
+function rkClear(){for(const r of RK.live.values())for(const d of r.d){scene.remove(d.sh,d.b);}RK.live.clear();for(const e of RK.fx){scene.remove(e.sh,...e.pf);for(const f of e.fr)scene.remove(f.m);}RK.fx.length=0;}
+window.__k3drk=RK;
+function caveFrame(dt,now){rkFrame(dt);for(const f of FT.foes.values())if(f.type==='innoclone'&&f.g)copyFrame(f,dt,now);copyFx(dt);caveRack();if(CV.rack&&CV.rack!==1){CV.rack.visible=true;for(const q of CV.leds)q.emissiveIntensity=.55+.45*Math.sin(now*.011+q.id)*Math.sin(now*.0037);}
   for(const f of FT.foes.values())if(f.type==='innocent'){if(!f.g)innoBuild(f);if(f.g){caveGlass(f.g,UG.d&&UG.d.boss,now);innoFrame(f,dt,now);}}rfFrame(dt,now);}
 /* p78: Innolugu's own clips (Inno_MeleeA backhand as his Attack, Inno_RackLoop typing at his racks), his scalp patch, the head
    turn toward you at the rack, and the racks' shots: over the wind-up the server lights and fronts glow in the attack's colour,
@@ -1806,7 +1843,7 @@ window.__k3dia={IA,RF,rfStart};   /* test hook (tests/k3d_inno_anim_test.py) */
 function ugEnter(){if(UG.on)return;UG.on=true;let st=UG.st;
   if(!st){st=UG.st=buildSet(THREE,'cave',SETS_DATA.cave,'lo',{cut:true});st.group.position.copy(UGOFF);scene.add(st.group);for(const L of st.lights)if(L.isHemisphereLight)L.intensity*=CAVE_B.amb;}
   st.group.visible=true;UG.sunI=sun.intensity;sun.intensity=.12*CAVE_B.sun;UG.bg=scene.background;UG.fog=scene.fog;scene.background=col('#17140f');scene.fog=null;hovTile.visible=false;HOV.k='';}
-function ugLeave(){if(!UG.on)return;UG.on=false;caveEnd();RF.t=-1;rfClear();if(UG.st)UG.st.group.visible=false;sun.intensity=UG.sunI;scene.background=UG.bg;scene.fog=UG.fog;hovTile.visible=false;marker.visible=false;HOV.k='';}
+function ugLeave(){if(!UG.on)return;UG.on=false;caveEnd();rkClear();RF.t=-1;rfClear();if(UG.st)UG.st.group.visible=false;sun.intensity=UG.sunI;scene.background=UG.bg;scene.fog=UG.fog;hovTile.visible=false;marker.visible=false;HOV.k='';}
 function ugFrame(dt,now){const st=UG.st;if(st){st.tick(now/1000,camera,cam.ty);for(const L of st.lights)if(L.isPointLight)L.intensity*=CAVE_B.torch;}caveFrame(dt,now);}
 addEventListener('message',e=>{const d=e.data||{};if(!('marlowe3dUG' in d))return;const u=d.marlowe3dUG;UG.d=u||null;if(!CH.on)chFadeEl.style.opacity=u?Math.max(0,Math.min(1,+u.fade||0)):0;});
 UG.t={ugWalk:(x,y)=>ugWalk(x,y),ugTap:(x,y)=>ugTap(x,y),ugHover:(x,y)=>ugHover(x,y),caveSend:m=>caveSend(m),ftTake:q=>ftTake(q),get FT(){return FT;},get CV(){return CV;}};   /* test hook (tests/k3d_ug_test.py) */
