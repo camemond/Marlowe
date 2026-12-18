@@ -1407,7 +1407,7 @@ function copyFrame(f,dt,now){const c=f.cp,U=f.U;if(!c)return;c.t+=dt;U.uT.value+
 function copyFx(dt){for(let k=ICP.beams.length-1;k>=0;k--){const b=ICP.beams[k];b.t+=dt;const t=b.t;b.l.material.opacity=t<.1?t/.1:Math.max(0,1-(t-.35)/.4);if(t>.75){scene.remove(b.l);b.l.geometry.dispose();ICP.beams.splice(k,1);}}}
 window.__k3dcp=ICP;
 /* p84: Innolugu's falling boulders (Cam picked B round boulder, 80 tris, shadow grows; designed by Claude, no reference) */
-const RK={live:new Map(),fx:[],geo:null,frag:[],mats:null,sh:null,dust:null,TICK:.6,FALL:.55,H:6};
+const RK={live:new Map(),fx:[],geo:null,frag:[],mats:null,sh:null,dust:null,TICK:.6,FALL:1.8,H:6};   /* p87: seen falling for the last 3 ticks, like Scurrius's rubble */
 function rkRock(det,rad,cut,sd,smooth){let s=sd;const r=()=>{s=(s*16807)%2147483647;return (s-1)/2147483646;};
   const g=new THREE.IcosahedronGeometry(rad,det),p=g.attributes.position,v=new THREE.Vector3(),d=new THREE.Vector3();
   const pl=[];for(let i=0;i<cut;i++)pl.push([new THREE.Vector3(r()-.5,r()-.5,r()-.5).normalize(),rad*(.55+r()*.25)]);
@@ -1498,7 +1498,7 @@ function rfStart(k,dur){rfSetup();if(!RF.grp)return;rfClear();RF.t=0;RF.k=k;RF.d
 const rfBez=(a,c,b,t)=>new THREE.Vector3().copy(a).multiplyScalar((1-t)*(1-t)).addScaledVector(c,2*(1-t)*t).addScaledVector(b,t*t);
 const rfSm=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
 function rfFrame(dt,now){const b=UG.d&&UG.d.boss,k=b&&b[1]||'';
-  if(k&&k!==RF.wk&&CV.rack&&CV.rack!==1)rfStart(k,(b[2]||2)*TICK/1000);RF.wk=k;
+  const wk=k&&k+(b[6]||'');if(wk&&wk!==RF.wk&&CV.rack&&CV.rack!==1)rfStart(k,(b[2]||2)*TICK/1000);RF.wk=wk;   /* p87: b[6] = the shot's id, so back-to-back shots restart */
   if(!RF.grp)return;const on=RF.t>=0;
   if(!on){RF.glow.material.opacity=0;RF.surge.material.opacity=0;RF.lt.intensity=0;return;}
   RF.t+=dt;const t=RF.t,[c1,c2]=RF_COL[RF.k];
