@@ -1619,7 +1619,7 @@ function lkFrame(dt){const d=LK.d,P=d.p||{},b=d.kind==='barber',g=lkSpot(b,P),v=
   let dy=yaw-cam.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));cam.yaw+=dy*k;cam.pitch+=((P.pitch??(b?.2:.42))-cam.pitch)*k;cam.dist+=((P.dist??(b?2.5:3.6))-cam.dist)*k;cam.ty.lerp(tgt,k);
   if(LK.near==null)LK.near=camera.near;camera.near=Math.max(LK.near,cam.dist-1.05);camera.updateProjectionMatrix();}   /* cut away the wall, mirror counter or rack between the camera and you */
 addEventListener('message',e=>{const d=e.data||{};if('marlowe3dTryOn' in d)lkMsg(d.marlowe3dTryOn);});   /* marlowe3dLook is the game's look itself */
-const CV={inno:null,mx:null,acts:{},cur:null,atk:0,punch:0,bar:null,fx:[],dead:0,mk:[-1,-1],rack:null,leds:[]};
+const CV={inno:null,mk:[-1,-1],rack:null,leds:[]};   /* p76: inno = his model, kept between visits */
 /* p73: rack B stands behind his 80% spot (27,13): front 0.95 tiles out from it, away from the middle (21,16), facing the middle */
 const RACK_AT=(()=>{const dx=27-21,dy=13-16,l=Math.hypot(dx,dy),ax=dx/l,ay=dy/l;return {x:27.5+ax*.95,y:13.5+ay*.95,ry:Math.atan2(-ax,-ay)};})();
 /* p74: Innolugu's own pieces and the glasses-off look */
@@ -1663,42 +1663,33 @@ const caveSend=m=>{try{parent.postMessage({marlowe3dCave:m},'*');}catch(e){}};
 /* p75: in the cave the page walks you itself (findPath on the underground grid); a click on Innolugu attacks, the mouth leaves */
 function ugTile(cx,cy){mouse.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(mouse,camera);const p=new THREE.Vector3();
   if(!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),p))return null;p.sub(UGOFF);return [Math.floor(p.x/S),Math.floor(p.z/S)];}
-const ugInno=()=>!!(CV.inno&&CV.inno.visible&&!CV.dead&&ray.intersectObject(CV.inno,true).length);   /* after ugTile has aimed the ray */
+const ugFoe=()=>{let b=null,bd=1e9;const pt=new THREE.Vector3();for(const f of FT.foes.values())if(f.g&&f.g.visible&&!f.dead&&ray.ray.intersectBox(f.q.box,pt)){const d=pt.distanceTo(ray.ray.origin);if(d<bd){bd=d;b=f.q;}}return b;};   /* p76: after ugTile has aimed the ray */
 const ugExit=(x,y)=>y>=28&&x>=19&&x<=23;
 const ugLoot=()=>{for(const g of FT.gnd.values())if(ray.ray.intersectsBox(g.q.box))return g.q;return null;};   /* loot on the cave floor */
 function ugWalk(x,y){player.target=null;skPost({marlowe3dWalked:1});walkTo(x,y+UGY);}
 function ugTap(cx,cy){if(!model||FT.dead)return;const t=ugTile(cx,cy);
-  if(ugInno()){marker.visible=false;caveSend({a:'atk'});return;}const lq=ugLoot();if(lq){ftTake(lq);return;}if(!t)return;
+  const fq=ugFoe();if(fq){ftAttack(fq);return;}const lq=ugLoot();if(lq){ftTake(lq);return;}if(!t)return;
   if(ugExit(t[0],t[1])){marker.visible=false;caveSend({a:'leave'});return;}ugWalk(t[0],t[1]);}
 function ugHover(cx,cy){const el=document.getElementById('hover'),t=ugTile(cx,cy);let v='Walk here';hovTile.visible=false;
-  const lq=ugInno()?null:ugLoot();if(!lq&&ugInno())v='Attack|Innolugu';else if(lq)v='Take|'+lq.name;else if(t){if(ugExit(t[0],t[1]))v='Leave|Cave exit';else if(!isBlk(t[0],t[1]+UGY)){hovTile.position.set((t[0]+.5)*S,.035,(t[1]+UGY+.5)*S);hovTile.visible=true;}}
+  const fq=ugFoe(),lq=fq?null:ugLoot();if(fq)v='Attack|'+fq.name;else if(lq)v='Take|'+lq.name;else if(t){if(ugExit(t[0],t[1]))v='Leave|Cave exit';else if(!isBlk(t[0],t[1]+UGY)){hovTile.position.set((t[0]+.5)*S,.035,(t[1]+UGY+.5)*S);hovTile.visible=true;}}
   if(v===HOV.k)return;HOV.k=v;el.textContent='';const [a,n]=v.split('|');if(!n){el.textContent=a;return;}const sp=document.createElement('span');sp.className=a==='Attack'?'ye':a==='Take'?'or':'cy';sp.textContent=n;el.append(a+' ',sp);}
-function ugMenu(cx,cy){if(!model||FT.dead)return;closeMenu();const t=ugTile(cx,cy),inno=ugInno(),ex=t&&ugExit(t[0],t[1]),f=UG.d&&UG.d.foe,opts=[];
-  if(inno)opts.push(['Attack ','Innolugu','ye',()=>caveSend({a:'atk'})]);
+function ugMenu(cx,cy){if(!model||FT.dead)return;closeMenu();const t=ugTile(cx,cy),fq=ugFoe(),ex=t&&ugExit(t[0],t[1]),opts=[];
+  if(fq)opts.push(['Attack ',fq.name,'ye',()=>ftAttack(fq)]);
   const lq=ugLoot();if(lq)opts.push(['Take ',lq.name,'or',()=>ftTake(lq)]);
   if(ex)opts.push(['Leave ','Cave exit','cy',()=>caveSend({a:'leave'})]);
   if(t)opts.push(['Walk here','','',()=>ugWalk(t[0],t[1])]);
-  if(inno)opts.push(['Examine ','Innolugu','ye',()=>chat((f&&f[8])||'Innolugu.','ex')]);
+  if(fq)opts.push(['Examine ',fq.name,'ye',()=>chat(fq.ex||fq.name,'ex')]);
   if(ex)opts.push(['Examine ','Cave exit','cy',()=>chat('Daylight, back the way you came.','ex')]);
   opts.push(['Cancel','','',()=>{}]);showMenu(cx,cy,opts);}
-function cvPlay(n,once){const a=CV.acts[n];if(!a||(a===CV.cur&&!once))return;a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,once?1:Infinity);a.clampWhenFinished=!!once;a.reset().play();if(CV.cur&&CV.cur!==a)a.crossFadeFrom(CV.cur,.15,false);CV.cur=a;}
-function cvSplat(pos,dmg,delay){CV.fx.push({pos,dmg,t:performance.now()+delay,s:null});}
-function caveFrame(dt,now){const d=UG.d;if(!d)return;const f=d.foe;caveRack();if(CV.rack&&CV.rack!==1){CV.rack.visible=true;for(const q of CV.leds)q.emissiveIntensity=.55+.45*Math.sin(now*.011+q.id)*Math.sin(now*.0037);}
-  if(f&&!CV.inno&&GLTF0){const c0=SkeletonUtils.clone(GLTF0.scene);delete c0.userData.armB;CV.inno=npcDress(c0,LOOKS.innocent);CV.inno.scale.setScalar(1.15);scene.add(CV.inno);caveDress(CV.inno);
-    CV.mx=new THREE.AnimationMixer(CV.inno);for(const c of GLTF0.animations)CV.acts[c.name]=CV.mx.clipAction(c);CV.mx.addEventListener('finished',e=>{if(e.action===CV.acts.Punch)CV.cur=null;});
-    CV.bar=ftBar();CV.inno.position.set((f[0]+.5)*S,0,(f[1]+.5)*S).add(UGOFF);CV.atk=f[5];CV.punch=d.me?d.me[2]:0;}
-  const I=CV.inno;if(I){I.visible=!!f&&!(f[4]&&f[7]>2500);
-    if(f){const g=new THREE.Vector3((f[0]+.5)*S,0,(f[1]+.5)*S).add(UGOFF),v=g.clone().sub(I.position);v.y=0;const L=v.length();
-      if(f[4]){if(!CV.dead){CV.dead=1;cvPlay('Die',true);}}else{if(CV.dead){CV.dead=0;CV.cur=null;}
-        if(f[5]!==CV.atk){CV.atk=f[5];if(f[5]>0)cvPlay('Punch',true);}
-        const busy=CV.cur===CV.acts.Punch&&CV.cur.isRunning();
-        if(L>.03){I.position.add(v.multiplyScalar(Math.min(1,dt*8)));if(!busy)cvPlay('Walk');I.rotation.y=Math.atan2(g.x-I.position.x,g.z-I.position.z)||I.rotation.y;}
-        else{if(!busy)cvPlay('Relaxed');const m=model.position;if(m.distanceTo(I.position)<2.2)I.rotation.y=Math.atan2(m.x-I.position.x,m.z-I.position.z);}}
-      CV.mx.update(dt);caveGlass(I,d.boss,now);ftBarSet(CV.bar,f[2],f[3]);CV.bar.s.visible=I.visible&&!f[4]&&f[2]<f[3];CV.bar.s.position.copy(I.position).y+=2.35;}}
-  if(d.me&&d.me[2]!==CV.punch){CV.punch=d.me[2];if(I&&!CV.dead&&!d.me[3])player.face=Math.atan2(I.position.x-model.position.x,I.position.z-model.position.z);}   /* p75: face him; the swing, your death and your splats come from the fight state (ftEvents), as outside */
-  for(const h of d.hits||[])if(h[0]==='f'&&I)cvSplat(I,h[1],h[2]);d.hits=[];
-  for(const s of CV.fx){if(!s.s&&now>=s.t){s.s=ftSprite(ftSplatTex(s.dmg),.42,.42);s.t=now;}if(s.s){s.s.position.copy(s.pos.position).y+=1.25;s.s.material.opacity=Math.max(0,1-(now-s.t-700)/300);}}
-  CV.fx=CV.fx.filter(s=>{if(s.s&&now-s.t>1000){scene.remove(s.s);return false;}return true;});}
+/* p76: Innolugu is a normal 3D foe (ftFoes/ftFrame draw his walk, Attack, Die, bar and splats). His model is the player model
+   in his look, built once and reused (his hair, tie, square and eyes hang on it); Idle/Walk/Attack/Die are Relaxed/Walk/Punch/Die. */
+function innoBuild(f){if(!GLTF0)return;let g=CV.inno;
+  if(!g){const c0=SkeletonUtils.clone(GLTF0.scene);delete c0.userData.armB;g=CV.inno=npcDress(c0,LOOKS.innocent);g.scale.setScalar(1.15);caveDress(g);}
+  g.visible=true;scene.add(g);f.g=g;f.h=2.07;f.mx=new THREE.AnimationMixer(g);f.acts={};
+  for(const [k,n] of [['Idle','Relaxed'],['Walk','Walk'],['Attack','Punch'],['Die','Die']]){const c=GLTF0.animations.find(c=>c.name===n);if(c)f.acts[k]=f.mx.clipAction(c);}
+  f.mx.addEventListener('finished',e=>{if(e.action===f.cur&&f.cur!==f.acts.Die){f.busy=0;ftLoop(f);}});f.cur=null;ftPlay(f,'Idle');ftPlace(f);}
+function caveFrame(dt,now){caveRack();if(CV.rack&&CV.rack!==1){CV.rack.visible=true;for(const q of CV.leds)q.emissiveIntensity=.55+.45*Math.sin(now*.011+q.id)*Math.sin(now*.0037);}
+  for(const f of FT.foes.values())if(f.type==='innocent'){if(!f.g)innoBuild(f);if(f.g)caveGlass(f.g,UG.d&&UG.d.boss,now);}}   /* the model needs the player model loaded */
 /* p75: going down and coming up (the game's scene, marlowe3dState.scn) */
 function ugEnter(){if(UG.on)return;UG.on=true;let st=UG.st;
   if(!st){st=UG.st=buildSet(THREE,'cave',SETS_DATA.cave,'lo',{cut:true});st.group.position.copy(UGOFF);scene.add(st.group);for(const L of st.lights)if(L.isHemisphereLight)L.intensity*=CAVE_B.amb;}
@@ -1707,7 +1698,7 @@ function ugLeave(){if(!UG.on)return;UG.on=false;caveEnd();if(UG.st)UG.st.group.v
 function ugFrame(dt,now){const st=UG.st;if(st){st.tick(now/1000,camera,cam.ty);for(const L of st.lights)if(L.isPointLight)L.intensity*=CAVE_B.torch;}caveFrame(dt,now);}
 addEventListener('message',e=>{const d=e.data||{};if(!('marlowe3dUG' in d))return;const u=d.marlowe3dUG;UG.d=u||null;if(!CH.on)chFadeEl.style.opacity=u?Math.max(0,Math.min(1,+u.fade||0)):0;});
 UG.t={ugWalk:(x,y)=>ugWalk(x,y),ugTap:(x,y)=>ugTap(x,y),ugHover:(x,y)=>ugHover(x,y),caveSend:m=>caveSend(m),ftTake:q=>ftTake(q),get FT(){return FT;},get CV(){return CV;}};   /* test hook (tests/k3d_ug_test.py) */
-function caveEnd(){if(CV.inno)CV.inno.visible=false;if(IV.floor)IV.floor.visible=false;IV.glass=0;if(CV.rack&&CV.rack!==1)CV.rack.visible=false;if(CV.bar)CV.bar.s.visible=false;for(const s of CV.fx)if(s.s)scene.remove(s.s);CV.fx=[];}
+function caveEnd(){if(IV.floor)IV.floor.visible=false;IV.glass=0;if(CV.rack&&CV.rack!==1)CV.rack.visible=false;}   /* p76: he leaves with the foes list */
 new GLTFLoader().parse(b64buf(GLB_B64),'',gltf=>{
   model=gltf.scene;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
   model.traverse(o=>{const d=o.isMesh&&o.morphTargetDictionary;if(d&&d.Blink!==undefined)o.morphTargetInfluences[d.Blink]=0;});   /* p68: eyes open (Blink was exported at 1; the portrait sets its own) */
@@ -2452,7 +2443,7 @@ const ftSprite=(tex,w,h)=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({ma
 function ftBar(){const c=document.createElement('canvas');c.width=60;c.height=12;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=ftSprite(t,.6,.12);s.visible=false;return {s,c,t,j:''};}
 function ftBarSet(b,hp,mx){const j=hp+'/'+mx;if(j===b.j)return;b.j=j;const g=b.c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,60,12);g.fillStyle='#c0261b';g.fillRect(2,2,56,8);g.fillStyle='#2fae3a';g.fillRect(2,2,Math.max(0,56*hp/Math.max(1,mx)),8);b.t.needsUpdate=true;}
 /* enemies */
-function ftBuild(f){const M=FT.models[f.type];if(!M)return;const g=SkeletonUtils.clone(M.scene);scene.add(g);f.g=g;f.h=M.h;f.mx=new THREE.AnimationMixer(g);f.acts={};
+function ftBuild(f){if(f.type==='innocent')return innoBuild(f);const M=FT.models[f.type];if(!M)return;const g=SkeletonUtils.clone(M.scene);scene.add(g);f.g=g;f.h=M.h;f.mx=new THREE.AnimationMixer(g);f.acts={};
   for(const c of M.anims)f.acts[c.name]=f.mx.clipAction(c);f.mx.addEventListener('finished',e=>{if(e.action===f.cur&&f.cur!==f.acts.Die){f.busy=0;ftLoop(f);}});
   f.cur=null;ftPlay(f,'Idle');const a=f.acts.Idle;if(a)a.time=rnd(f.sx,f.sy)*a.getClip().duration;ftPlace(f);}
 function ftPlay(f,n,once){const a=f.acts&&f.acts[n];if(!a)return false;if(a===f.cur&&!once)return true;a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,once?1:Infinity);a.clampWhenFinished=!!once;a.timeScale=n==='Walk'&&EDEF[f.type]?EDEF[f.type].wts:1;a.reset().play();

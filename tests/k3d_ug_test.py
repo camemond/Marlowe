@@ -69,11 +69,15 @@ with sync_playwright() as pw:
     # hover and attack Innolugu
     xy = fr.evaluate("(()=>{const v=__k3dug.t.CV.inno.position.clone();v.y+=1.2;v.project(__dbg.camera);return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]})()")
     fr.evaluate(f"__k3dug.t.ugHover({xy[0]},{xy[1]})")
-    check('hover says Attack Innolugu', fr.evaluate("document.getElementById('hover').textContent") == 'Attack Innolugu', fr.evaluate("document.getElementById('hover').textContent"))
+    check('Innolugu is a normal 3D foe (p76)', fr.evaluate("[...__k3dug.t.FT.foes.values()].some(f=>f.type==='innocent'&&f.g===__k3dug.t.CV.inno)") is True)
+    check('hover says Attack Innolugu', fr.evaluate("document.getElementById('hover').textContent").startswith('Attack Innolugu'), fr.evaluate("document.getElementById('hover').textContent"))
     g.q("hp=99");
-    hp0 = g.q("innoN().hp"); fr.evaluate(f"__k3dug.t.ugTap({xy[0]},{xy[1]})"); wait(8)
+    hp0 = g.q("innoN().hp"); fr.evaluate(f"__k3dug.t.ugTap({xy[0]},{xy[1]})"); wait(12)
     check('attack starts a fight', g.q("!!(action&&action.type==='fight')") is True)
     check('Innolugu takes damage or you swing', g.q("innoN().hp") < hp0 or g.q("player.punch>0") is True, (hp0, g.q("innoN().hp")))
+    fa = fr.evaluate("(()=>{const m=__k3d.model,I=__k3dug.t.CV.inno.position;const w=Math.atan2(I.x-m.position.x,I.z-m.position.z);let d=w-m.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));return Math.abs(d)})()")
+    check('you face Innolugu in the fight', fa < .4, fa)
+    check('his health bar shows in the fight', fr.evaluate("[...__k3dug.t.FT.foes.values()].some(f=>f.type==='innocent'&&f.bar.s.visible)") is True)
     check('page player stays underground in the fight', fr.evaluate(f"{D}.player.y") >= 200)
     # leave
     fr.evaluate("__k3dug.t.caveSend({a:'leave'})")
