@@ -1,0 +1,23 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marlowe coyote brush pants</title>
+<meta name="claude:search" content="A 3D viewer for a low-poly game character trying on three designs of coyote brush pants (front leather facings, two-tone below the knee, leather knee pads and seat) in three detail levels, with the matching two-tone coyote shooting jacket on or off. Play standing, walking or jogging from several views.">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#2a2d33;font:14px/1.2 system-ui,-apple-system,sans-serif;color:#e8e4dc;touch-action:none}
+#v{position:fixed;inset:0}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;background:linear-gradient(transparent,rgba(0,0,0,.55) 30%)}
+.row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;align-items:center}
+button,select{font:inherit;color:#e8e4dc;background:rgba(40,42,48,.92);border:1px solid #555a62;border-radius:8px;padding:9px 12px;min-height:40px}
+select{font-size:16px;min-width:0;max-width:62vw}
+button.on{background:#c9a23a;color:#1a1a1a;border-color:#c9a23a;font-weight:600}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#hint{position:fixed;top:10px;left:10px;font-size:12px;opacity:.65}
+</style></head><body><div id="v"></div><div id="load">Loading…</div>
+<div id="hint">Drag to turn · pinch or scroll to zoom</div>
+<div id="bar">
+ <div class="row"><button id="prev" aria-label="Previous shirt">◀</button><select id="top" aria-label="Shirt"></select><button id="next" aria-label="Next shirt">▶</button></div>
+ <div class="row"><button data-d="A">A Front facing</button><button data-d="B">B Two-tone</button><button data-d="C">C Knees + seat</button></div>
+ <div class="row"><button data-p="512">512 tris</button><button data-p="384">382 tris</button><button data-p="300">298 tris</button><button data-p="jeans">Jeans</button></div>
+ <div class="row"><button data-j="on">Jacket B on</button><button data-j="off">Jacket off</button></div>
+ <div class="row"><button data-m="Relaxed">Stand</button><button data-m="Walk">Walk</button><button data-m="Jog">Jog</button><button id="slow">Slow</button></div>
+ <div class="row"><button data-view="front">Front</button><button data-view="three">¾</button><button data-view="side">Side</button><button data-view="back">Back</button><button data-view="close">Close</button></div>
+</div>
