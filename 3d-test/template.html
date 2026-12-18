@@ -1077,13 +1077,14 @@ function b64buf(b){const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.le
 const EQ3D={moto:['Motorcycle_helmet'],mh_tin:['Tin_plated_helmet'],mh_alu:['Aluminium_plated_helmet'],mh_steel:['Steel_plated_helmet'],mh_brass:['Brass_plated_helmet'],mh_ti:['Titanium_plated_helmet'],gaiter:['Neck_gaiter'],
   padding:['Cardboard_plate_carrier'],pc_tin:['Tin_plate_carrier'],pc_alu:['Aluminium_plate_carrier'],pc_steel:['Steel_plate_carrier'],pc_brass:['Brass_plate_carrier'],pc_ti:['Titanium_plate_carrier'],cjacket:['Top_canvas_jacket'],
   lg_card:['Cardboard_leg_guards'],lg_tin:['Tin_leg_guards'],lg_alu:['Aluminium_leg_guards'],lg_steel:['Steel_leg_guards'],lg_brass:['Brass_leg_guards'],lg_ti:['Titanium_leg_guards'],
-  mlg_cargo:['Pants_cargo'],mlg_rip:['Pants_ripstop'],mlg_dk:['Pants_dk'],mlg_pad:['Pants_padded'],lgloves:['Gloves_marksman'],gloves:['Gloves_work'],knuckles:['Brass_knuckles'],wraps:['Held_wraps'],wvest:['Vest_worn'],vest:['Vest_leather'],jacket:['Top_padded_jacket'],mask:['Ski_mask']};
+  mlg_cargo:['Pants_cargo'],mlg_rip:['Pants_ripstop'],mlg_dk:['Pants_dk'],mlg_pad:['Pants_padded'],lgloves:['Gloves_marksman'],gloves:['Gloves_work'],knuckles:['Brass_knuckles'],wraps:['Held_wraps'],wvest:['Vest_worn'],vest:['Vest_leather'],jacket:['Top_padded_jacket'],mask:['Ski_mask'],
+  /* level-40 coyote set (17 Dec 2026, p65) */coy_jacket:['Top_coyote_jacket'],coy_pants:['Pants_coyote'],coy_guard:['Gloves_coyote'],coy_cap:['Cap_coyote']};
 /* thrift pants (13 Dec 2026, Cam): your look's pants pick the mesh. Only the Jeans and the Ripped jeans are modelled so far; the rest show the Jeans.
    Marksmanship pants hide whichever pants mesh is showing. */
 const LOOKLEG={ripped:'Bottom_ripped',cargo:'Bottom_cargo',trackp:'Bottom_track',chinos:'Bottom_chinos',shorts:'Bottom_shorts'},PANTS_MESH=['Bottom_jeans','Bottom_ripped','Bottom_cargo','Bottom_track','Bottom_chinos','Bottom_shorts'];
 function legVis(root,L,eq){const legN=(L&&LOOKLEG[L.legs])||'Bottom_jeans',cover=Object.values(eq||{}).some(id=>(EQ_REPL[id]||[]).includes('Bottom_jeans'));
   root.traverse(o=>{const k=PANTS_MESH.find(p=>o.name===p||o.name.startsWith(p+'_'));if(k)o.visible=!cover&&k===legN;});}
-const EQ_REPL={cjacket:['Top_hoodie'],jacket:['Top_hoodie'],mlg_cargo:['Bottom_jeans'],mlg_rip:['Bottom_jeans'],mlg_dk:['Bottom_jeans'],mlg_pad:['Bottom_jeans'],lgloves:['Hands'],gloves:['Hands']};
+const EQ_REPL={cjacket:['Top_hoodie'],jacket:['Top_hoodie'],mlg_cargo:['Bottom_jeans'],mlg_rip:['Bottom_jeans'],mlg_dk:['Bottom_jeans'],mlg_pad:['Bottom_jeans'],lgloves:['Hands'],gloves:['Hands'],coy_jacket:['Top_hoodie'],coy_pants:['Bottom_jeans'],coy_guard:['Hands']};
 const ITEM_MESH=new Set(Object.values(EQ3D).flat());
 /* Ida's tops in 3D (11 Dec 2026, batch 1): your look's top picks the mesh; tees and tanks show the bare-skin layer under them. Tops not modelled yet show the sweatshirt. */
 /* thrift tops (12 Dec 2026, Cam): today's approved story pieces replace the old ones. tank has no new piece (Cam dropped it), so it shows the plain fitted tee;
@@ -1123,7 +1124,7 @@ const SHOE3D={boots:'Boots_work',hightops:'Boots_hitop',slides:'Boots_slide'};/*
    Scalp_hood_<cut>; a worn hat, helmet or mask comes off for the weld (heldFrame sets WELDH) */
 let WELDH=false;
 function applyLook(root,L,eq){if(!L)return;const head=eq&&eq.head;
-  const hairN=HIDE_HAIR.has(head)?null:HAIR3D[L.hair]||null,beardN=HIDE_BEARD.has(head)?null:BEARD3D[L.beard]||null;
+  const hairN=HIDE_HAIR.has(head)||head==='coy_cap'?null:HAIR3D[L.hair]||null,/* the coyote trapper covers the hair; beard, shades and chain stay */beardN=HIDE_BEARD.has(head)?null:BEARD3D[L.beard]||null;
   const hatN=WELDH&&root===model?'Hat_hood':head==='bandana'?'Hat_bandana' /* 16 Dec 2026: the worn bandana item is the hat (it takes the look hat's place) */:head&&head!=='gaiter'?null:HAT3D[L.hat]||null,hc=L.hatC||'#a8282a',scalpN=hatN&&hairN?'Scalp_'+hatN.slice(4)+'_'+hairN.slice(5):null;
   const sk=L.skin||'#c99a76',h=L.hairC||'#8a6a4a',b=L.beardC||h,top=L.topC||'#556040',leg=L.legC||'#34425e',sh=L.shoeC||'#e8e4dc';
   const C={hair:h,hair_2side:h,brow:shc(h,.68),buzz:mixc(sk,h,.55),stubble:mixc(sk,h,.45),beard:mixc(b,shc(b,.55),.35),beard_stubble:mixc(sk,b,.42),
@@ -1145,11 +1146,14 @@ function applyLook(root,L,eq){if(!L)return;const head=eq&&eq.head;
   /* armor refit (12 Dec 2026, Cam): each plate carrier has a shape key Fit_<top> per thrift top (the basis fits the plain long sleeve); turn on the one you wear */
   /* canvas work jacket (14 Dec 2026, Cam approved): the collared shirt's exact shape with a zipper, so under it the body (and a gaiter) wear Fit_collared */
   /* padded jacket (14 Dec 2026, Cam picked 583): the track jacket's shape, so the body wears Fit_track under it */
-  const JFIT={cjacket:'Fit_collared',jacket:'Fit_track'},jk=Object.values(eq||{}).map(id=>JFIT[id]).find(Boolean);
+  const JFIT={cjacket:'Fit_collared',jacket:'Fit_track',coy_jacket:'Fit_track'},jk=Object.values(eq||{}).map(id=>JFIT[id]).find(Boolean);
   const fk=jk||(cover?'':topN.startsWith('Top_blazer')||topN.startsWith('Top_field')?'Fit_collared':topN.startsWith('Top_tank')?'Fit_plain':topN.replace('Top_','Fit_'));/* the blazer has the collared shirt's shape */
   /* the worn leather vest (14 Dec 2026, Cam picked B at 200 tris) has the same Fit_<top> keys */
   /* the body (in Head; three.js makes Head a group of one mesh per material) has the same Fit_<top> keys, fitted to each shirt; under a jacket that hides the top (or no top) it wears its basis */
   root.traverse(o=>{if(o.morphTargetInfluences&&o.morphTargetDictionary&&(o.name.includes('_plate_carrier')||o.name==='Head'||(o.parent&&['Head','Vest_worn','Neck_gaiter','Vest_leather','Ski_mask'].includes(o.parent.name))||['Vest_worn','Neck_gaiter','Vest_leather','Ski_mask'].includes(o.name)||o.name.startsWith('Beard_long'))){o.morphTargetInfluences.fill(0);const i=o.morphTargetDictionary[fk];if(i!==undefined)o.morphTargetInfluences[i]=1;}});
+  /* coyote arm guard (p65): the bracer has Fit_<top> keys and Fit_shooting_jacket, which also fits the padded jacket (same shape) */
+  {const ids=Object.values(eq||{}),gk=ids.some(id=>id==='coy_jacket'||id==='jacket')?'Fit_shooting_jacket':fk;
+    root.traverse(o=>{if(o.morphTargetInfluences&&o.morphTargetDictionary&&(o.name==='Gloves_coyote'||(o.parent&&o.parent.name==='Gloves_coyote'))){o.morphTargetInfluences.fill(0);const i=o.morphTargetDictionary[gk];if(i!==undefined)o.morphTargetInfluences[i]=1;}});}
   /* long hair (15 Dec 2026): a haircut that hangs below the head carries the same Fit_<top> keys (it lies over that top's collar or hood),
      plus Vest (over either leather vest) and Carrier (over a plate carrier's back plate); they add to the hat key set above */
   {const ids=Object.values(eq||{}),gk=ids.some(id=>id==='wvest'||id==='vest')?'Vest':ids.some(id=>id==='padding'||/^pc_/.test(id))?'Carrier':'';

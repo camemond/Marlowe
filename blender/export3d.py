@@ -202,6 +202,13 @@ SRC = {
     # 14 Dec 2026, Cam picked design B at 200 tris: the worn leather vest on the base vest, with a Fit_<top> key per thrift top
     "Marlowe player worn leather vest.blend": ["Vest_worn"],
     "Marlowe player padded jacket.blend": ["Top_padded_jacket"],
+    # 17 Dec 2026, Cam picked the level-40 coyote set (blender/marksman/coyote): shooting jacket B (the padded jacket's track shape,
+    # elbow-fixed), brush pants B 298, laced arm guard C 310 (hands + a left-forearm bracer with Fit_<top> and Fit_shooting_jacket keys),
+    # trapper cap B 160 (leather crown, fur flaps; rigid on the head bone, hides hair like the ski mask)
+    "Marlowe player coyote jacket.blend": ["Top_coyote_jacket"],
+    "Marlowe player coyote pants.blend": ["Pants_coyote"],
+    "Marlowe player coyote arm guard.blend": ["Gloves_coyote"],
+    "Marlowe player coyote cap.blend": ["Cap_coyote"],
     # ski mask = new knit balaclava on the bare head (252 tris), Fit_<top> keys; hair and beards are hidden while worn
     "Marlowe player ski mask knit.blend": ["Ski_mask"],
     # 15 Dec 2026, Cam picked the rope chain + gold coin at 318 tris: Manny's chain, under his Hawaiian shirt on the heavy body (Manny only)
