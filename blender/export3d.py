@@ -38,7 +38,9 @@ ACTIONS = ["Punch", "Throw", "FishCastRod", "FishWaitRod", "FishCastLine", "Fish
            # 12 Dec 2026, Cam approved: the one-handed melee swing (bat, pipe, rebar) and an idle hold for every held item
            # (blender/anims/swing/swing.py, saved into the same blend)
            "Swing"] + ["Hold_" + k for k in ("bat", "pipe", "rebar", "wraps", "slingshot", "rocket", "washers", "nuts", "bearings",
-                                             "bottle", "brick", "rspike", "tknife", "rod", "handline", "float", "torch", "hood", "bpins")]
+                                             "bottle", "brick", "rspike", "tknife", "rod", "handline", "float", "torch", "hood", "bpins")] + [
+           # 17 Dec 2026, Cam picked B: the compound bow shot and hold (blender/anims/bow.py, bow in the right hand, string in the left)
+           "BowShot", "Hold_bow"]
 with bpy.data.libraries.load(os.path.join(M, "Marlowe player animations.blend"), link=False) as (src, dst):
     missing = [n for n in ACTIONS if n not in src.actions]
     assert not missing, missing

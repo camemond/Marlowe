@@ -161,6 +161,43 @@ if MODE=='test':
         sc.frame_set(fr)
         for ang in(0,90,180):shoot(OUT+'/b%s%02d_%d.png'%(VAR,fr,ang),ang)
     sys.exit()
+if MODE=='game':
+    # Cam picked B (17 Dec 2026). Save BowShot + Hold_bow into the animations blend, then put Held_cbow (bow C, fewer triangles,
+    # painted, its string taken off), the string ends, the arrow rest, the left hand's pinch and the arrow into the held items blend.
+    import bmesh
+    for a,n in((act,'BowShot'),(hold,'Hold_bow')):
+        old=bpy.data.actions.get(n)
+        if old and old is not a:bpy.data.actions.remove(old)
+        a.name=n;a.use_fake_user=True
+    bpy.ops.wm.save_mainfile();print('saved',SRC)
+    def unscaled(M):l,r,_=M.decompose();return Matrix.Translation(l)@r.to_matrix().to_4x4()
+    rig.animation_data.action=act;sc.frame_set(20);bpy.context.view_layer.update()
+    pbR=rig.pose.bones['hand.R'];HR=unscaled(rig.matrix_world@pbR.matrix);C=HR@V((0,pbR.bone.length*.55,0))
+    W=Matrix.Translation(C)@Matrix.Rotation(math.pi/2,4,'Z');GR=HR.inverted()
+    pbL=rig.pose.bones['hand.L'];HL=unscaled(rig.matrix_world@pbL.matrix);PL=HL@Matrix.Translation((0,pbL.bone.length*.7,0))
+    G={'Held_cbow':('hand.R',GR@W),'Held_cbow_top':('hand.R',GR@W@Matrix.Translation((.141,0,.392))),'Held_cbow_bot':('hand.R',GR@W@Matrix.Translation((.141,0,-.392))),
+       'Held_cbow_rest':('hand.R',GR@W@Matrix.Translation((-.004,0,REST_Z))),'Held_lpinch':('hand.L',HL.inverted()@PL)}
+    HB=os.path.join(os.path.dirname(SRC),'Marlowe held items.blend')
+    bpy.ops.wm.open_mainfile(filepath=HB)
+    for n in list(G)+['Held_garrows']:
+        o=bpy.data.objects.get(n)
+        if o:bpy.data.objects.remove(o)
+    for f,n in(('tool_bow_c_lo.glb','Held_cbow'),('tool_arrow_lo.glb','Held_garrows')):
+        before=set(bpy.data.objects);bpy.ops.import_scene.gltf(filepath=os.path.join(BOWDIR,f))
+        new=set(bpy.data.objects)-before;m=[o for o in new if o.type=='MESH'][0]
+        mw=m.matrix_world.copy();m.parent=None;m.matrix_world=mw
+        for o in new:
+            if o is not m:bpy.data.objects.remove(o)
+        m.data.transform(m.matrix_world);m.matrix_world=Matrix.Identity(4);m.name=m.data.name=n
+    bow=bpy.data.objects['Held_cbow'];bm=bmesh.new();bm.from_mesh(bow.data);mi=[i for i,m in enumerate(bow.data.materials) if 'string' in m.name]
+    bmesh.ops.delete(bm,geom=[f for f in bm.faces if f.material_index in mi and min(v.co.x for v in f.verts)>.13],context='FACES');bm.to_mesh(bow.data);bm.free()
+    for n,(bone,M) in G.items():
+        o=bpy.data.objects.get(n) or bpy.data.objects.new(n,None)
+        if o.name not in bpy.context.scene.collection.objects:bpy.context.scene.collection.objects.link(o)
+        if o.type=='EMPTY':o.empty_display_size=.02
+        o['bone']=bone;o['grip']=[M[i][j] for i in range(4) for j in range(4)]
+    print('Held_cbow',len(bow.data.polygons),'tris; arrow',len(bpy.data.objects['Held_garrows'].data.polygons))
+    bpy.ops.wm.save_mainfile();print('saved',HB);sys.exit()
 for a in(act,hold):
     tr=rig.animation_data.nla_tracks.new();tr.name=a.name;tr.strips.new(a.name,1,a)
 sc.render.fps=24

@@ -1516,7 +1516,7 @@ function play(name){const a=ACT[name];if(!a||a===cur)return;a.setLoop(THREE.Loop
    the last frame (the death fall: he stays down until stopAct() or you walk).
    Fishing and Larceny drive fish, fishline, pick and pickend from the game's marlowe3dState (skAnim, 12 Dec 2026); the others
    are not called from play yet. The game can start one with postMessage({marlowe3dAct:'fish'}). */
-const ACTSEQ={punch:[['Punch',1]],swing:[['Swing',1]],throw:[['Throw',1]],kick:[['Kick',1]],sling:[['Slingshot',1]],
+const ACTSEQ={punch:[['Punch',1]],swing:[['Swing',1]],throw:[['Throw',1]],kick:[['Kick',1]],sling:[['Slingshot',1]],bow:[['BowShot',1]],
   fish:[['FishCastRod',1],['FishWaitRod',0]],fishline:[['FishCastLine',1],['FishWaitLine',0]],
   weld:[['WeldStart',1],['WeldLoop',0]],sit:[['SitStart',1],['SitLoop',0]],work:[['WorkLoop',0]],pickup:[['PickUp',0]],dig:[['DigLoop',0]],rummage:[['RummageLoop',0]],grab:[['PickUp',1]],cook:[['CookLoop',0]],sew:[['SewLoop',0]],lower:[['LowerLoop',0]],retort:[['RetortLoop',0]],hammer:[['HammerLoop',0]],pick:[['PickStart',1],['PickLoop',0]],pickend:[['PickEnd',1]],die:[['Die','hold']]};
 let doing=null;
@@ -1524,7 +1524,7 @@ let doing=null;
    with washers or nuts, or a wrist-rocket with bearings, uses that ammo's hold (one piece pinched in the right hand);
    during a skill (fishing, Larceny) the hand item is put away, so he stands relaxed. */
 function idleClip(){if(SK.kind)return 'Relaxed';const w=EQ.weapon,am=EQ.ammo;
-  const k=(w==='slingshot'&&(am==='washers'||am==='nuts'))||(w==='rocket'&&am==='bearings')?am:w==='machete'?'pipe':w;
+  const k=(w==='slingshot'&&(am==='washers'||am==='nuts'))||(w==='rocket'&&am==='bearings')?am:w==='machete'?'pipe':w==='cbow'?'bow':w;
   return k&&ACT['Hold_'+k]?'Hold_'+k:'Relaxed';}
 function doAct(k){const q=ACTSEQ[k];if(!q||!model||q.some(([n])=>!ACT[n]))return false;doing={k,q:q.slice()};nextAct();return true;}
 function nextAct(){if(doing&&doing.hold)return;const st=doing&&doing.q.shift();if(!st){doing=null;play(idleClip());return;}if(st[1]==='hold')doing.hold=1;
@@ -2091,13 +2091,13 @@ function ftState(st){if(!st.foes)return;ftFoes(st.foes);ftGround(st.gnd,st.icons
 function ftFaceFoe(f){if(f)player.face=Math.atan2((f.x+.5)-(player.x+.5),(f.y+.5)-(player.y+.5));}
 function ftEvents(ev){const now=performance.now();FT.log.push(...ev.map(e=>[Math.round(now)].concat(e)));if(FT.log.length>60)FT.log.splice(0,FT.log.length-60);
   for(const e of ev){
-    if(e[0]==='pa'){const f=FT.foes.get(e[1]);ftFaceFoe(f);const k=e[4]==='kick'||e[4]==='sling'?e[4]:e[2]?'throw':e[4]!=='block'&&HELD_MELEE.has(EQ.weapon)&&ACT.Swing?'swing':'punch';   /* bat, pipe, rebar swing (12 Dec); Block stays on the Punch */FT.lastPa.set(e[1],{r:!!e[2],k,t:now});
+    if(e[0]==='pa'){const f=FT.foes.get(e[1]);ftFaceFoe(f);const k=e[4]==='kick'||e[4]==='sling'||e[4]==='bow'?e[4]:e[2]?'throw':e[4]!=='block'&&HELD_MELEE.has(EQ.weapon)&&ACT.Swing?'swing':'punch';   /* bat, pipe, rebar swing (12 Dec); Block stays on the Punch */FT.lastPa.set(e[1],{r:!!e[2],k,t:now});
       /* the item leaves the hand at the release frame: throw 460 ms, slingshot frame 27 of 46 (1080 ms) */
-      const pj=e[2]&&f?{k:'proj',f,col:e[3]||'#888',t:now+(k==='sling'?1080:460),d:k==='sling'?220:300,sl:k==='sling'}:null;
+      const pj=e[2]&&f?{k:'proj',f,col:e[3]||'#888',t:now+(k==='sling'||k==='bow'?1080:460),d:k==='bow'?140:k==='sling'?220:300,sl:k==='sling'||k==='bow',bow:k==='bow'}:null;
       if(!player.moving&&!player.path.length){doAct(k);if(pj)FT.fx.push(pj);}else FT.pend={k,t:now,pj};}   /* still stepping in: swing on arrival */
     else if(e[0]==='na'){const f=FT.foes.get(e[1]);if(f&&!f.dead){f.face=Math.atan2((player.x+.5)-(f.x+.5),(player.y+.5)-(f.y+.5));ftPlay(f,'Attack',true);}}
     else if(e[0]==='h'){let d=e[3]||0;if(e[1]==='p'){d=Math.max(d,250);FT.pbarT=now+d;}
-      else{const pa=FT.lastPa.get(e[1]);d=pa&&now-pa.t<1800?Math.max(d,pa.k==='sling'?1300:pa.r?760:pa.k==='kick'?560:pa.k==='swing'?625:250):d;   /* splat at contact: punch, kick (frame 14), throw, slingshot */const f=FT.foes.get(e[1]);if(f){f.barT=now+d;FT.fx.push({k:'hit',f,t:now+d});}}
+      else{const pa=FT.lastPa.get(e[1]);d=pa&&now-pa.t<1800?Math.max(d,pa.k==='sling'?1300:pa.k==='bow'?1230:pa.r?760:pa.k==='kick'?560:pa.k==='swing'?625:250):d;   /* splat at contact: punch, kick (frame 14), throw, slingshot */const f=FT.foes.get(e[1]);if(f){f.barT=now+d;FT.fx.push({k:'hit',f,t:now+d});}}
       FT.fx.push({k:'splat',who:e[1],dmg:e[2],t:now+d});}}}
 const FT_V=new THREE.Vector3();
 function ftHead(who){if(who==='p')return model.position.clone().setY(model.position.y+1.95);const f=FT.foes.get(who);if(!f||!f.g)return null;return f.g.position.clone().setY(f.g.position.y+f.h+.12);}
@@ -2114,14 +2114,14 @@ function ftFrame(dt,now){
     f.bar.s.visible=!f.dead&&f.g.visible&&(f.tgt||now>=f.barT&&now-f.barT<6000);if(f.bar.s.visible)f.bar.s.position.set(p.x,p.y+f.h+.42,p.z);}
   if(FT.pbar){const show=!FT.dead&&(FT.fight>=0||now>=FT.pbarT&&now-FT.pbarT<6000);FT.pbar.s.visible=show&&!!model;if(show&&model)FT.pbar.s.position.set(model.position.x,model.position.y+2.28,model.position.z);}
   if(FT.fight>=0&&!player.moving&&!player.path.length)ftFaceFoe(FT.foes.get(FT.fight));
-  if(FT.pend&&!player.moving&&!player.path.length){const P=FT.pend;FT.pend=null;if(now-P.t<1500&&!FT.dead){doAct(P.k);if(P.pj){P.pj.t=now+(P.k==='sling'?1080:460);FT.fx.push(P.pj);}}}
+  if(FT.pend&&!player.moving&&!player.path.length){const P=FT.pend;FT.pend=null;if(now-P.t<1500&&!FT.dead){doAct(P.k);if(P.pj){P.pj.t=now+(P.k==='sling'||P.k==='bow'?1080:460);FT.fx.push(P.pj);}}}
   for(let i=FT.fx.length-1;i>=0;i--){const x=FT.fx[i],age=now-x.t;
     if(x.k==='hit'){if(age<0)continue;FT.fx.splice(i,1);const f=x.f;if(f.g&&!f.dead&&!f.busy)ftPlay(f,'Hit',true);continue;}
     if(x.k==='splat'){if(age<0)continue;if(!x.s){x.s=ftSprite(ftSplatTex(x.dmg),.42,.42);FT.n.splat++;}const h=ftHead(x.who);if(age>1000||!h){scene.remove(x.s);FT.fx.splice(i,1);continue;}
       x.s.position.copy(h).y+=age/1000*.12-.25;continue;}
-    if(x.k==='proj'){if(age<0)continue;if(!x.m){const hand=model.getObjectByName('handR')||model;x.p0=hand.getWorldPosition(new THREE.Vector3());
+    if(x.k==='proj'){if(age<0)continue;if(!x.m){const hand=x.bow&&HELD.cbow_rest||model.getObjectByName('handR')||model;x.p0=hand.getWorldPosition(new THREE.Vector3());
         x.m=heldProj(x.sl)||new THREE.Mesh(new THREE.SphereGeometry(.06,10,8),new THREE.MeshStandardMaterial({color:x.col,roughness:.5}));x.m.castShadow=true;scene.add(x.m);FT.n.proj++;}
-      const k=Math.min(1,age/x.d),to=x.f.g?x.f.g.position.clone().setY(x.f.g.position.y+x.f.h*.6):ftPos(x.f.x,x.f.y);x.m.position.lerpVectors(x.p0,to,k);x.m.position.y+=Math.sin(k*Math.PI)*.5;if(x.m.userData.spin)x.m.rotation.z-=dt*(x.sl?0:16);
+      const k=Math.min(1,age/x.d),to=x.f.g?x.f.g.position.clone().setY(x.f.g.position.y+x.f.h*.6):ftPos(x.f.x,x.f.y);x.m.position.lerpVectors(x.p0,to,k);x.m.position.y+=Math.sin(k*Math.PI)*(x.bow?.06:.5);if(x.bow)x.m.quaternion.setFromUnitVectors(HELD_UP,FT_V.copy(to).sub(x.p0).normalize());if(x.m.userData.spin)x.m.rotation.z-=dt*(x.sl?0:16);
       if(k>=1){scene.remove(x.m);FT.fx.splice(i,1);}}}}
 
 /* ------------------------------------------------------------------ held items (12 Dec 2026)
@@ -2133,7 +2133,7 @@ function ftFrame(dt,now){
 const HELD={},HELD_BONE=[],HELD_M=new THREE.Matrix4(),HELD_Q=new THREE.Quaternion(),HELD_V=new THREE.Vector3(),HELD_V2=new THREE.Vector3(),HELD_V3=new THREE.Vector3(),HELD_X=new THREE.Vector3(1,0,0);
 const HELD_MELEE=new Set(['bat','pipe','rebar','machete']),HELD_P=[new THREE.Vector3(),new THREE.Quaternion(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Quaternion(),new THREE.Vector3()];
 const HELD_HAND=new Set(['bat','pipe','rebar','machete','bottle','brick','rspike','tknife']),HELD_THROWN=new Set(['bottle','brick','rspike','tknife']);
-const HELD_SET=['bat','pipe','rebar','machete','bottle','brick','rspike','tknife','slingshot','rocket','washers','nuts','bearings','torch','hood','spool','shovel','hammer','pliers','crowbar','hacksaw','grinder','knife','pan'];
+const HELD_SET=['cbow','bat','pipe','rebar','machete','bottle','brick','rspike','tknife','slingshot','rocket','washers','nuts','bearings','torch','hood','spool','shovel','hammer','pliers','crowbar','hacksaw','grinder','knife','pan'];
 /* hand tools (16 Dec 2026): shown with the work motions. The game's action names the tool (act.tool -> SK.tool); cooking always has the pan (left hand), digging the shovel (laid along both hands) */
 /* job items (17 Dec 2026, Cam's picks): the thing a job step takes or works on (act.item -> SK.item), placed by the hands: under the left hand while he works, hammers or sews (the hand that steadies the piece), between the hands once PickUp has it, lying ahead of the hands on the retort tray (the body) */
 const JOB_K=['fish','bottle','can','scrap','radio','lamp','toaster','clothes','body','urn'],JOB_ACT=new Set(['work','hammer','sew','pickup','retort']),JOB_V=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Matrix4()];
@@ -2149,7 +2149,7 @@ function heldSetup(){const all=[];model.traverse(o=>{if(o.name.startsWith('Held_
   for(const o of all){const k=o.name.slice(5);if(/_punch$|_weld$/.test(k))continue;HELD[k]=o;if(k==='wraps')continue;o.visible=false;
     if(o.parent&&o.parent.isBone){o.userData.m0=o.matrix.clone();o.matrixAutoUpdate=false;HELD_BONE.push(o);}}
   model.updateMatrixWorld(true);HELD_WS=HELD.float&&HELD.float.parent?HELD.float.parent.getWorldScale(HELD_V).x:1;
-  for(const k of ['band_slingshot','band_rocket','pouch_slingshot','pouch_rocket','float','shovel']){const o=HELD[k];if(!o)continue;scene.add(o);o.position.set(0,0,0);o.quaternion.identity();o.scale.setScalar(HELD_WS);
+  for(const k of ['band_slingshot','band_rocket','pouch_slingshot','pouch_rocket','float','shovel','garrows']){const o=HELD[k];if(!o)continue;scene.add(o);o.position.set(0,0,0);o.quaternion.identity();o.scale.setScalar(HELD_WS);
     if(k!=='float')o.matrixAutoUpdate=false;}
   for(const k of JOB_K){const o=HELD['job_'+k];if(!o)continue;scene.add(o);o.position.set(0,0,0);o.quaternion.identity();o.scale.setScalar(HELD_WS);o.updateMatrix();o.updateMatrixWorld(true);o.userData.h=new THREE.Box3().setFromObject(o).getSize(HELD_V).y;o.matrixAutoUpdate=false;o.visible=false;}
   for(const k of ['slingshot','rocket'])if(HELD['band_'+k]){const b=HELD['band_'+k].clone();scene.add(b);HELD['band2_'+k]=b;}
@@ -2171,6 +2171,7 @@ function heldFrame(){if(!model||!HELD_BONE.length)return;
   if(!sk&&HELD_HAND.has(w))vis[w]=!(HELD_THROWN.has(w)&&clip==='Throw'&&t>=11/24);
   const fr=!sk&&(w==='slingshot'||w==='rocket')&&HELD[w]?w:null,draw=!!fr&&clip==='Slingshot'&&t>=8/24&&t<26/24;
   if(fr){vis[fr]=1;const am=EQ.ammo;if((draw||clip==='Hold_'+am)&&am&&(am!=='bearings'||fr==='rocket'))vis[am]=1;}
+  const bw=!sk&&w==='cbow'&&HELD.cbow?1:0,bdraw=!!bw&&clip==='BowShot'&&t>=10/24&&t<25.5/24;if(bw)vis.cbow=1;
   vis.torch=vis.hood=!mv&&!!doing&&doing.k==='weld';
   {const wk=!mv&&doing&&HELD_WORK.has(doing.k)?doing.k:null;if(wk==='cook')vis.pan=1;else if(wk==='dig')vis.shovel=1;else if(wk==='hammer')vis.hammer=1;else if(wk&&SK.tool)vis[SK.tool]=1;}vis.spool=!mv&&SK.kind==='fishline';
   {const wh=!!vis.hood&&!!HELD.hood;if(wh!==WELDH){WELDH=wh;const e=wh?Object.assign({},EQ,{head:null}):EQ;applyEquip(model,e);applyLook(model,LOOK,e);}}
@@ -2191,6 +2192,7 @@ function heldFrame(){if(!model||!HELD_BONE.length)return;
     if(HELD.pan&&HELD.pan.userData.m0)A.setFromMatrixPosition(HELD.pan.userData.m0).applyMatrix4(L.matrixWorld);else L.getWorldPosition(A);
     if(HELD.hammer&&HELD.hammer.userData.m0)d.setFromMatrixPosition(HELD.hammer.userData.m0).applyMatrix4(R.matrixWorld);else R.getWorldPosition(d);d.sub(A).normalize();
     z.set(0,1,0).addScaledVector(d,-d.y).normalize();x.crossVectors(d,z);M.makeBasis(x,d,z).scale(x.set(HELD_WS,HELD_WS,HELD_WS)).setPosition(A.addScaledVector(d,.36));HELD.shovel.matrix.copy(M);HELD.shovel.matrixWorldNeedsUpdate=true;}}
+  bowFrame(bw,bdraw);
   for(const k of ['slingshot','rocket']){const p=HELD['pouch_'+k],b1=HELD['band_'+k],b2=HELD['band2_'+k],on=fr===k;if(!p||!b1||!b2)continue;
     p.visible=b1.visible=b2.visible=on;if(!on)continue;
     const src=draw?HELD.pinch:HELD[k+'_rest'];if(!src)continue;p.matrix.copy(src.matrixWorld);p.matrixWorldNeedsUpdate=true;
@@ -2198,8 +2200,23 @@ function heldFrame(){if(!model||!HELD_BONE.length)return;
     for(const [b,tip,sg] of [[b1,HELD[k+'_tip1'],1],[b2,HELD[k+'_tip2'],-1]]){if(!tip)continue;
       const a=tip.getWorldPosition(HELD_V),e=HELD_V2.setFromMatrixPosition(src.matrixWorld).addScaledVector(side,sg*.014),len=e.distanceTo(a)/HELD_WS;
       HELD_Q.setFromUnitVectors(HELD_X,e.sub(a).normalize());b.matrix.compose(a,HELD_Q,e.set(len*HELD_WS,HELD_WS,HELD_WS));b.matrixWorldNeedsUpdate=true;}}}
+/* compound bow (17 Dec 2026, Cam picked bow C and stance B): the string runs cam to cam, pulled to the left hand's pinch
+   from the hook (frame 11) to the release (frame 26); the goose-feather arrow sits on it, pointing through the rest */
+const HELD_UP=new THREE.Vector3(0,1,0),BOWV=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];let BOWS=null;
+function bowFrame(on,drawn){if(!BOWS){const mt=new THREE.MeshStandardMaterial({color:'#2a2622',roughness:1});
+    BOWS=[0,1].map(()=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,4),mt);m.visible=false;scene.add(m);return m;});}
+  const A=HELD.garrows;if(A)A.visible=false;BOWDBG={on:!!on,drawn:!!drawn,ammo:EQ.ammo,A:!!A,rest:!!HELD.cbow_rest,arrow:false};
+  if(!on||!HELD.cbow_top||!HELD.cbow_bot){BOWS[0].visible=BOWS[1].visible=false;return;}
+  const [T,B,M,R,D]=BOWV;HELD.cbow_top.getWorldPosition(T);HELD.cbow_bot.getWorldPosition(B);
+  if(drawn&&HELD.lpinch)HELD.lpinch.getWorldPosition(M);else M.copy(T).add(B).multiplyScalar(.5);
+  for(const [s,a,b] of [[BOWS[0],T,M],[BOWS[1],M,B]]){s.visible=true;s.position.copy(a).add(b).multiplyScalar(.5);D.copy(b).sub(a);
+    s.scale.set(.0018*HELD_WS,D.length(),.0018*HELD_WS);s.quaternion.setFromUnitVectors(HELD_UP,D.normalize());}
+  if(drawn&&A&&EQ.ammo==='garrows'&&HELD.cbow_rest){HELD.cbow_rest.getWorldPosition(R);A.visible=true;A.position.copy(M);
+    A.quaternion.setFromUnitVectors(HELD_UP,D.copy(R).sub(M).normalize());A.scale.setScalar(HELD_WS);BOWDBG.arrow=true;}}
+let BOWDBG={};window.__k3dbow=()=>BOWDBG;   /* test hook */
 /* a thrown item or slingshot ammo in flight: a copy of the held model (ammo twice its size so you can follow it) */
 function heldProj(sl){const id=sl?EQ.ammo:EQ.weapon,b=id&&HELD[id];if(!b||!(sl||HELD_THROWN.has(id)))return null;
+  if(id==='garrows'){const m=b.clone(true);m.matrixAutoUpdate=true;m.scale.setScalar(HELD_WS);m.traverse(o=>{o.visible=true;if(o.isMesh)o.castShadow=true;});return m;}
   const m=b.clone(true);m.matrixAutoUpdate=true;m.position.set(0,0,0);m.quaternion.setFromRotationMatrix(model.matrixWorld);m.scale.setScalar(HELD_WS*(sl?2:1));
   m.traverse(o=>{o.visible=true;if(o.isMesh)o.castShadow=true;});m.userData.spin=1;return m;}
 
