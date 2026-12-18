@@ -12,6 +12,7 @@
 # Usage: python3 -I blender/innolugu/inno_anims.py <suit.blend> <out dir> glb|anims|test
 #   glb   <out dir>/inno_anims_preview.glb : Innolugu dressed (tie A lo, square A lo) + Relaxed, Walk and the new clips
 #   anims <out dir>/inno_anims.glb         : the rig and the new clips only (clips play by bone name)
+#   copies <out dir>/inno_copy_{full,mid,low}.glb : his copies at three sizes (Relaxed, Walk, backhand, Die)
 #   game  <out dir>/inno_anims.glb         : the rig, Inno_MeleeA, Inno_RackLoop and Scalp_innoC (p78; out dir 3d-test/innolugu)
 import sys,math,os,random
 _src=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','anims','sit.py'),encoding='utf-8').read()
@@ -99,3 +100,31 @@ if MODE=='anims':
     ex(OUT+'/inno_anims.glb',NEW,None)
 if MODE=='game':   # p78: what the game uses: the rig, Cam's picks (backhand, typing at the rack) and his scalp patch (skinned)
     ex(OUT+'/inno_anims.glb',['Inno_MeleeA','Inno_RackLoop'],{'Scalp_innoC'})
+if MODE=='copies':   # his copies (Cam picked C in the plan: six flickering copies made by his eyes): his model at three sizes
+    # with Relaxed, Walk, his backhand and Die (appended from the animations blend). PREVIEW until Cam picks.
+    AN=os.path.join(os.path.dirname(os.path.abspath(SRC)),'..','..','Marlowe player animations.blend')   # models/
+    with bpy.data.libraries.load(AN) as (fr,to):to.actions=['Die']
+    bpy.data.actions['Die'].use_fake_user=True
+    if 'Die' not in [a.name for a in bpy.data.actions]:raise SystemExit('no Die')
+    KEEP=['Head','Face','Hands','Hair_innoC','Scalp_innoC','Top_blazer','Skin_collared','Bottom_jeans','Shoes','Shades','TieA_lo','SqA_lo']
+    base={n:sc.objects[n] for n in KEEP}
+    tris=lambda o:sum(len(p.vertices)-2 for p in o.data.polygons)
+    # ratio per piece for each size; small pieces kept whole
+    SIZES={'full':{},'mid':{'Face':.35,'Head':.6,'Top_blazer':.55,'Bottom_jeans':.6,'Hair_innoC':.7,'Scalp_innoC':.5,'Hands':.6,'Shades':.6},
+           'low':{'Face':.14,'Head':.35,'Top_blazer':.3,'Bottom_jeans':.35,'Hair_innoC':.45,'Scalp_innoC':.3,'Hands':.35,'Shades':.4,'Shoes':.6,'Skin_collared':.6}}
+    for size,R in SIZES.items():
+        made=set()
+        for n,o in base.items():
+            c=o.copy();c.data=o.data.copy();c.name=n+'_'+size;sc.collection.objects.link(c)
+            if c.data.shape_keys:c.shape_key_clear()
+            r=R.get(n,1)
+            if r<1:
+                bpy.context.view_layer.objects.active=c
+                m=c.modifiers.new('dec','DECIMATE');m.ratio=r;m.use_collapse_triangulate=True
+                bpy.ops.object.select_all(action='DESELECT');c.select_set(True)
+                with bpy.context.temp_override(object=c,active_object=c):
+                    bpy.ops.object.modifier_move_to_index(modifier='dec',index=0);bpy.ops.object.modifier_apply(modifier='dec')
+            made.add(c.name)
+        print(size,sum(tris(sc.objects[x]) for x in made),{x:tris(sc.objects[x]) for x in made})
+        ex(OUT+'/inno_copy_%s.glb'%size,['Relaxed','Walk','Inno_MeleeA','Die'],made)
+        for x in made:bpy.data.objects.remove(sc.objects[x])
