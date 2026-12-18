@@ -18,6 +18,16 @@ for md in bz.modifiers:
     if md.type == 'ARMATURE': md.object = rig
 for o in list(bpy.data.objects):
     if o.name.startswith('Marlowe_rig.'): bpy.data.objects.remove(o)
+# his hands and shoes (the preview body had none; in the game the page adds them): the slim joined hands and the sneakers, black
+with bpy.data.libraries.load(os.path.join(M, 'Marlowe player rigged.blend')) as (a, b): b.objects = ['Hands', 'Shoes']
+for o in b.objects:
+    bpy.context.scene.collection.objects.link(o); w_ = o.matrix_world.copy(); o.parent = rig; o.matrix_world = w_
+    for md in o.modifiers:
+        if md.type == 'ARMATURE': md.object = rig
+for o in list(bpy.data.objects):
+    if o.name.startswith('Marlowe_rig.'): bpy.data.objects.remove(o)
+SHOEMATS = {m.name for m in bpy.data.objects['Shoes'].data.materials}
+HANDMATS = {m.name for m in bpy.data.objects['Hands'].data.materials}
 me = bz.data; W = bz.matrix_world
 bvh = BVHTree.FromPolygons([W @ v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
 kd = KDTree(len(me.vertices))
@@ -112,6 +122,8 @@ for lv, rows, cols in (('hi', 6, 2), ('lo', 3, 1)):
 # colours: grey suit, white shirt
 COL = {'blazer': '#8c8e96', 'blazer_lapel': '#7e8088', 'blazer_trim': '#74767e', 'blazer_button': '#2a2a2e', 'blazer_shirt': '#ecebe6', 'blazer_shbtn': '#c8c8c4',
        'jeans': '#8c8e96', 'jeans_seam': '#7e8088'}
+for n in SHOEMATS: COL.setdefault(n, '#1a1614')
+for n in HANDMATS: COL.setdefault(n, '#4a2e1e')
 h2 = lambda h: tuple((int(h[i:i + 2], 16) / 255) ** 2.2 for i in (1, 3, 5))
 for m in bpy.data.materials:
     if m.name in COL:
