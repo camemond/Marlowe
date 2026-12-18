@@ -30,6 +30,10 @@ with sync_playwright() as pw:
     wait(2); O = "window.__k3dovh"
     check('nothing above your head with no shield', not fr.evaluate(f"!!({O}.spr&&{O}.spr.visible)"))
     fr.evaluate("window.__dbg.cam.dist=5;window.__dbg.cam.pitch=.35")
+    g.q("perkOn.clear();for(const id of ['thick','grit','wind'])perkOn.add(id);"); wait(1)
+    check('other perks show nothing above your head', not fr.evaluate(f"!!({O}.spr&&{O}.spr.visible)") and fr.evaluate(f"{O}.k") is None)
+    g.q("perkOn.add('smel');"); wait(1)
+    check('a shield shows with other perks on too', fr.evaluate(f"{O}.k==='smel'&&{O}.spr.visible") is True)
     for k in ['smel', 'srng', 'scyb']:
         g.q(f"perkOn.clear();perkOn.add('{k}');"); wait(1)
         st = fr.evaluate(f"[{O}.k,!!({O}.spr&&{O}.spr.visible),{O}.drawn]")
