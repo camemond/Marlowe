@@ -106,7 +106,39 @@ def bow(key, hi):
         c, w = C(.065); b.box((c + w / 2 + .008, 0, .066), (.02, .012, .008), 'cam')   # bolted-on shelf rest
         if hi:
             for z in (.1, -.1, .2, -.2): b.tube([Vector((C(z)[0], -.013, z)), Vector((C(z)[0], .013, z))], .004, 6, 'cam')   # bolt heads
-    o = b.done('Bow_' + key); return o
+    o = b.done('Bow_' + key)
+    if key == 'c' and not hi: painted_plate(o)
+    return o
+def painted_plate(o, W=128, H=512):
+    """C pick (Cam: "c fewer tris, but just paint on the copper color and the rivets in 2d"): the riser plate gets a texture
+    mapped flat across its side (x, z): grey steel, copper-coloured rust along the front edge above and below the grip, rivets."""
+    import numpy as np
+    X0, X1, Z0, Z1 = -.075, .02, -.32, .32
+    me = o.data; uv = me.uv_layers.new(name='UVMap')
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            co = me.vertices[me.loops[li].vertex_index].co; uv.data[li].uv = ((co.x - X0) / (X1 - X0), (co.z - Z0) / (Z1 - Z0))
+    rng = np.random.default_rng(3); xs = X0 + (np.arange(W) + .5) / W * (X1 - X0); zs = Z0 + (np.arange(H) + .5) / H * (Z1 - Z0)
+    XX, ZZ = np.meshgrid(xs, zs)
+    img = np.ones((H, W, 3)) * np.array([.37, .385, .41]) * (1 + rng.normal(0, .03, (H, W)))[..., None]
+    front = np.array([[C(z)[0] - C(z)[1] / 2 for z in zs]]).T
+    d = XX - front                                             # distance in from the front edge
+    band = (np.abs(ZZ) > .11) & (np.abs(ZZ) < .28)
+    wob = .006 + .004 * np.sin(ZZ * 90) + .003 * rng.random((H, W))
+    rust = band & (d < wob)
+    img[rust] = np.array([.48, .28, .16]) * (1 + rng.normal(0, .08, rust.sum()))[:, None]
+    near = band & (d >= wob) & (d < wob + .004)
+    img[near] = img[near] * .6 + np.array([.42, .27, .17]) * .4
+    for z in (.1, -.1, .2, -.2):                                # rivets: a dark ring and a lit dome
+        cx = C(z)[0]; r = np.hypot(XX - cx, ZZ - z)
+        img[r < .0055] = [.18, .19, .2]; img[r < .0042] = [.6, .62, .65]; img[(r < .002) & (XX < cx) & (ZZ > z)] = [.8, .82, .85]
+    im = bpy.data.images.new('bow_plate', W, H); px = np.concatenate([np.clip(img, 0, 1), np.ones((H, W, 1))], 2)
+    im.pixels.foreach_set(px.ravel().astype(np.float32)); im.pack()
+    m = bpy.data.materials.new('bow_plate'); m.use_nodes = True; bs = m.node_tree.nodes['Principled BSDF']
+    t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = im; t.interpolation = 'Closest'
+    m.node_tree.links.new(t.outputs['Color'], bs.inputs['Base Color']); bs.inputs['Roughness'].default_value = .6; m.use_backface_culling = False
+    for i, ms in enumerate(me.materials):
+        if ms and ms.name == 'tool_plate': me.materials[i] = m
 def arrows(hi):
     b = B(); arrow(b, hi); return b.done('Arrow_goose')
 for key in ('a', 'b', 'c', 'arrow'):
