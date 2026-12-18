@@ -1530,9 +1530,7 @@ function chMsg(d){if(!d){chEnd();chFadeEl.style.opacity=0;return;}chFadeEl.style
   if(!d.sc||!d.in||!SETS_DATA[d.sc]){if(CH.on)chEnd();return;}CH.d=d;if(!CH.on||CH.sc!==d.sc)chStart(d);}
 function chStart(d){if(!model)return;if(CH.on)chEnd();CH.on=true;CH.sc=d.sc;
   let st=CH.sets[d.sc];if(!st){st=CH.sets[d.sc]=buildSet(THREE,d.sc,SETS_DATA[d.sc],'lo',{cut:true});st.group.position.copy(CHOFF);scene.add(st.group);}
-  for(const k in CH.sets)CH.sets[k].group.visible=k===d.sc;CH.sunI=sun.intensity;if(d.sc==='cave')sun.intensity=.12*CAVE_B.sun;   /* the cave is lit by its torches; p71: brighter (Cam) */
-  if(d.sc==='cave'&&!st.cb){st.cb=1;for(const L of st.lights)if(L.isHemisphereLight)L.intensity*=CAVE_B.amb;}
-  if(d.walk){cam.yaw=CHYAW;cam.pitch=.7;cam.dist=CHD;}hovTile.visible=false;
+  for(const k in CH.sets)CH.sets[k].group.visible=k===d.sc;CH.sunI=sun.intensity;hovTile.visible=false;
   CH.bg=scene.background;CH.fog=scene.fog;scene.background=col('#17140f');scene.fog=null;
   player.path=[];player.moving=false;player.target=null;marker.visible=false;doing=null;CH.sit=0;
   model.position.copy(chRoot(d));model.rotation.y=Math.PI;CH.ty.copy(model.position).y+=1;CH.pitch=d.cam?d.cam.p:.7;CH.dist=CHD/((d.cam&&d.cam.z)||1.15);play('Relaxed');
@@ -1552,16 +1550,11 @@ function chFrame(dt,now){const d=CH.d;if(!d||!model)return;const st=CH.sets[CH.s
     if(L>.03){if(!doing)play('Walk');model.position.add(v.multiplyScalar(Math.min(1,dt*10)));const want=Math.atan2(g.x-model.position.x,g.z-model.position.z);
       if(L>.08){let dr=want-model.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));model.rotation.y+=dr*Math.min(1,dt*10);}}
     else if(!doing)play('Relaxed');}
-  if(CH.rmix)CH.rmix.update(dt);if(d.walk)caveFrame(dt,now);
-  if(d.walk&&!d.cam){const tg=model.position.clone().add(new THREE.Vector3(0,1,0));CH.ty.lerp(tg,Math.min(1,dt*6));CH.pitch=cam.pitch;CH.dist=cam.dist;   /* p71: turn, tilt, zoom as outside */
-    camera.position.set(CH.ty.x+Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist,CH.ty.y+Math.sin(cam.pitch)*cam.dist,CH.ty.z+Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist);camera.lookAt(CH.ty);
-    sun.position.set(CH.ty.x-14,24,CH.ty.z-8);sun.target.position.copy(CH.ty);if(st){st.tick(now/1000,camera,CH.ty);caveLights(st);}
-    if(marker.visible&&Math.floor(d.x)===CV.mk[0]&&Math.floor(d.y)===CV.mk[1])marker.visible=false;return;}
+  if(CH.rmix)CH.rmix.update(dt);
   const c=d.cam||{f:1,p:.7,z:1.15},tgt=c.f||!c.pt?model.position.clone().add(new THREE.Vector3(0,1,0)):new THREE.Vector3(c.pt[0]*S,1,c.pt[1]*S).add(CHOFF);
   const k=Math.min(1,dt*(c.s?.45:6));CH.ty.lerp(tgt,k);CH.pitch+=((c.p||.7)-CH.pitch)*k;CH.dist+=(CHD/(c.z||1.15)-CH.dist)*k;
   camera.position.set(CH.ty.x+Math.sin(CHYAW)*Math.cos(CH.pitch)*CH.dist,CH.ty.y+Math.sin(CH.pitch)*CH.dist,CH.ty.z+Math.cos(CHYAW)*Math.cos(CH.pitch)*CH.dist);camera.lookAt(CH.ty);
-  sun.position.set(CH.ty.x-14,24,CH.ty.z-8);sun.target.position.copy(CH.ty);if(st){st.tick(now/1000,camera,CH.ty);caveLights(st);}}
-function caveLights(st){if(CH.sc!=='cave')return;for(const L of st.lights)if(L.isPointLight)L.intensity*=CAVE_B.torch;}   /* after the flicker sets them */
+  sun.position.set(CH.ty.x-14,24,CH.ty.z-8);sun.target.position.copy(CH.ty);if(st)st.tick(now/1000,camera,CH.ty);}
 addEventListener('message',e=>{const d=e.data||{};if('marlowe3dChap' in d)chMsg(d.marlowe3dChap);});
 /* ------------------------------------------------------------------ the cave and Innocent (15 Dec 2026, p20)
    The game owns the walk and the fight; this sends clicks and shows Innocent, punches, splats and his health bar. */
@@ -1619,7 +1612,7 @@ function lkFrame(dt){const d=LK.d,P=d.p||{},b=d.kind==='barber',g=lkSpot(b,P),v=
   let dy=yaw-cam.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));cam.yaw+=dy*k;cam.pitch+=((P.pitch??(b?.2:.42))-cam.pitch)*k;cam.dist+=((P.dist??(b?2.5:3.6))-cam.dist)*k;cam.ty.lerp(tgt,k);
   if(LK.near==null)LK.near=camera.near;camera.near=Math.max(LK.near,cam.dist-1.05);camera.updateProjectionMatrix();}   /* cut away the wall, mirror counter or rack between the camera and you */
 addEventListener('message',e=>{const d=e.data||{};if('marlowe3dTryOn' in d)lkMsg(d.marlowe3dTryOn);});   /* marlowe3dLook is the game's look itself */
-const CV={inno:null,mk:[-1,-1],rack:null,leds:[]};   /* p76: inno = his model, kept between visits */
+const CV={inno:null,rack:null,leds:[]};   /* p76: inno = his model, kept between visits */
 /* p73: rack B stands behind his 80% spot (27,13): front 0.95 tiles out from it, away from the middle (21,16), facing the middle */
 const RACK_AT=(()=>{const dx=27-21,dy=13-16,l=Math.hypot(dx,dy),ax=dx/l,ay=dy/l;return {x:27.5+ax*.95,y:13.5+ay*.95,ry:Math.atan2(-ax,-ay)};})();
 /* p74: Innolugu's own pieces and the glasses-off look */
