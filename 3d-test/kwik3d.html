@@ -2546,7 +2546,19 @@ function objAsk(hits,cx,cy){if(!SK.st)return false;const need=[];
 function objDone(rid){const p=OBJ.pend;if(!p||p.rid!==rid)return;OBJ.pend=null;openMenu(p.cx,p.cy,p.got);}
 addEventListener('message',e=>{const d=e.data&&e.data.marlowe3dOpts;if(!d||!OBJ.pend||d.rid!==OBJ.pend.rid)return;
   OBJ.pend.got.set(d.key,Array.isArray(d.opts)?d.opts:[]);if(OBJ.pend.got.size>=OBJ.pend.n)objDone(d.rid);});
+/* p81: the test portal's bank crate (the town's crate piece), from marlowe3dState.tbank (game tile) */
+const TB={g:null,p:null,k:''};
+function tbState(v){const off=()=>{const i=PICK.indexOf(TB.p);if(i>=0)PICK.splice(i,1);};
+  if(!v){if(TB.g)TB.g.visible=false;off();return;}
+  const X=Math.floor(K3T.tX(v[0])),Y=Math.floor(K3T.tY(v[1])),k=X+','+Y;
+  if(TB.k!==k){if(TB.g)scene.remove(TB.g);off();const g=new THREE.Group(),b=tileH(X,Y);
+    const m=new THREE.Mesh(new THREE.BoxGeometry(.55,.5,.55),new THREE.MeshStandardMaterial({color:'#9a7a4a',roughness:1,flatShading:true}));m.position.y=.25;m.castShadow=m.receiveShadow=true;g.add(m);
+    g.position.set((X+.5)*S,b,(Y+.5)*S);scene.add(g);TB.g=g;TB.k=k;
+    TB.p={name:'Bank crate',ex:'A plain wooden crate. Your test bank is inside.',x1:X,y1:Y,x2:X,y2:Y,t:'tbank',act:'obj',box:new THREE.Box3(new THREE.Vector3(X*S,b,Y*S),new THREE.Vector3((X+1)*S,b+.8,(Y+1)*S))};}
+  TB.g.visible=true;if(!PICK.includes(TB.p))PICK.push(TB.p);}
+window.__k3dtb=TB;
 function objState(st){
+  tbState(st.tbank||null);
   if(st.objk){const j=JSON.stringify(st.objk);if(j!==OBJ.kj){OBJ.kj=j;OBJ.keys=st.objk;}}
   if(st.verbs)OBJ.verbs=st.verbs;
   OBJ.use=typeof st.use==='string'?st.use:null;   /* p46: the item picked with Use, if any */   /* p44: left-click verbs of people and buildings for the hover label */
