@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
-const NAMES={all:'All three',machete_a:'A: field',machete_b:'B: bolo',machete_c:'C: clip point'};
+const NAMES={machete_pick:'Your pick: C blade, A grip, light blue',all:'All three',machete_a:'A: field',machete_b:'B: bolo',machete_c:'C: clip point'};
 const KEYS=['machete_a','machete_b','machete_c'];
 const r=new THREE.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.outputColorSpace=THREE.SRGBColorSpace;
 document.getElementById('v').appendChild(r.domElement);
@@ -10,13 +10,13 @@ const sc=new THREE.Scene();sc.background=new THREE.Color('#262a30');
 sc.add(new THREE.HemisphereLight('#ffffff','#6a6a6a',2.0));const dl=new THREE.DirectionalLight('#ffffff',1.8);dl.position.set(2,4,3);sc.add(dl);
 const cam=new THREE.PerspectiveCamera(30,1,.01,40);const ctl=new OrbitControls(cam,r.domElement);ctl.enablePan=false;ctl.minDistance=.15;ctl.maxDistance=12;
 const grid=new THREE.GridHelper(2,20,'#4a4f57','#353940');sc.add(grid);   // 10 cm squares
-let K='all',T='hi',VK='three',spin=true;const cache={},live=[];const holder=new THREE.Group();sc.add(holder);
+let K='machete_pick',T='lo',VK='three',spin=true;const cache={},live=[];const holder=new THREE.Group();sc.add(holder);
 async function load(k,t){const f='tool_'+k+'_'+t+'.txt';if(cache[f])return cache[f];
   const txt=await (await fetch(f)).text();const buf=Uint8Array.from(atob(txt.trim()),c=>c.charCodeAt(0)).buffer;
   const g=await new GLTFLoader().parseAsync(buf,'');let tot=0;const box=new THREE.Box3().setFromObject(g.scene);
   g.scene.traverse(o=>{if(o.isMesh){o.material.side=THREE.DoubleSide;o.material.metalness=0;tot+=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3;}});
   return cache[f]={root:g.scene,tot,box};}
-document.getElementById('tools').innerHTML=['all',...KEYS].map(k=>`<button data-k="${k}" id="k_${k}">${NAMES[k]}</button>`).join('');
+document.getElementById('tools').innerHTML=['machete_pick','all',...KEYS].map(k=>`<button data-k="${k}" id="k_${k}">${NAMES[k]}</button>`).join('');
 async function show(){document.getElementById('load').hidden=false;
   const ks=K==='all'?KEYS:[K];const ds=await Promise.all(ks.map(k=>load(k,T)));
   holder.clear();live.length=0;let x=0;const gap=.12;const info=[];

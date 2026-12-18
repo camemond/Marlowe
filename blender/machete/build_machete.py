@@ -58,7 +58,30 @@ def tint_image():
     im = bpy.data.images.new('machete_tint', W, H); im.pixels = px.ravel(); im.pack(); return im
 TINT = None
 
-def finish(b, uvs, name):
+def spots_image():
+    """Cam's pick (17 Dec 2026): light blue all over (the armor's lighter blue) with a few heat-treat spots: soft patches that
+    run light blue -> deep blue -> purple -> gold at their hearts, and the bare sharpened edge"""
+    W, H = 64, 256; rng = np.random.default_rng(11)
+    def noise(gw, gh):
+        g = rng.random((gh + 1, gw + 1)); y = np.linspace(0, gh, H); x = np.linspace(0, gw, W)
+        y0 = np.floor(y).astype(int).clip(0, gh - 1); x0 = np.floor(x).astype(int).clip(0, gw - 1); fy = (y - y0)[:, None]; fx = (x - x0)[None, :]
+        fy = fy * fy * (3 - 2 * fy); fx = fx * fx * (3 - 2 * fx)
+        a = g[y0][:, x0]; b2 = g[y0][:, x0 + 1]; c = g[y0 + 1][:, x0]; d = g[y0 + 1][:, x0 + 1]
+        return (a * (1 - fx) + b2 * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
+    n = noise(3, 10) * .8 + noise(9, 30) * .2
+    hx = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], float) / 255
+    base = hx('#86aed0'); img = np.ones((H, W, 3)) * base
+    s = np.clip((n - .56) / .26, 0, 1)                       # spot strength: only the noise peaks
+    ramp = [(0, '#86aed0'), (.35, '#6a90bc'), (.6, '#4a5aa8'), (.8, '#7e6a88'), (1, '#a8966a')]
+    for (a, ca), (b2, cb) in zip(ramp, ramp[1:]):
+        m = (s >= a) & (s <= b2); f = ((s - a) / (b2 - a))[m][:, None]; img[m] = hx(ca) * (1 - f) + hx(cb) * f
+    u = np.arange(W) / (W - 1); e = np.clip((u - .80) / .12, 0, 1); e = (e * e * (3 - 2 * e))[None, :, None]
+    img = img * (1 - e) + hx('#c4c9ce') * e
+    streak = (rng.random(H) - .5) * .06; img = np.clip(img * (1 + streak[:, None, None]), 0, 1)
+    px = np.ones((H, W, 4)); px[..., :3] = img   # a byte image keeps sRGB values as given (no ** 2.2, which made it dark)
+    im = bpy.data.images.new('machete_spots', W, H); im.pixels = px.ravel(); im.pack(); return im
+
+def finish(b, uvs, name, spots=False):
     o = b.done(name); me = o.data
     # done() renumbers the verts: rebuild the map by position (blade verts are all distinct)
     pos = uvs
@@ -67,10 +90,12 @@ def finish(b, uvs, name):
         for li in p.loop_indices:
             co = tuple(round(c, 6) + 0.0 for c in me.vertices[me.loops[li].vertex_index].co); uv.data[li].uv = pos.get(co, (0, 0))
     global TINT
-    m = bpy.data.materials.get('ti_blade')
+    mn = 'ti_blade_spots' if spots else 'ti_blade'; m = bpy.data.materials.get(mn)
     if not m:
-        m = bpy.data.materials.new('ti_blade'); m.use_nodes = True; bs = m.node_tree.nodes['Principled BSDF']
-        tx = m.node_tree.nodes.new('ShaderNodeTexImage'); tx.image = TINT or tint_image(); TINT = tx.image
+        m = bpy.data.materials.new(mn); m.use_nodes = True; bs = m.node_tree.nodes['Principled BSDF']
+        tx = m.node_tree.nodes.new('ShaderNodeTexImage')
+        if spots: tx.image = spots_image()
+        else: tx.image = TINT or tint_image(); TINT = tx.image
         m.node_tree.links.new(tx.outputs['Color'], bs.inputs['Base Color']); bs.inputs['Roughness'].default_value = .38; bs.inputs['Metallic'].default_value = 0
     for i, s in enumerate(me.materials):
         if s and s.name == 'tool_blade_ti': me.materials[i] = m
@@ -131,7 +156,22 @@ def machete_c(hi):
     b.plate(poly, .024, 'slab')
     return finish(b, uvs, 'Machete_C')
 
-ITEMS = {'machete_a': machete_a, 'machete_b': machete_b, 'machete_c': machete_c}
+def machete_pick(hi):
+    """Cam's pick (17 Dec 2026): "fewer triangles, C, but with As grip. i want just the light blue as the color with some heat
+    treat spots". C's clip-point blade and A's black rubber grip, both at the fewer-triangle size (hi is the more-detail size
+    of the same, for the lower/higher comparison)."""
+    b = B(); uvs = {}
+    L = Z0 + .40
+    prof = [(Z0, .013, -.030), (Z0 + .04, .013, -.034), (Z0 + .25, .013, -.040), (Z0 + .32, .013, -.041), (L - .05, .013, -.040),
+            (L - .045, .006, -.040), (L, -.034, -.034)]
+    blade(b, stations(prof, 9) if hi else [prof[0], prof[2], prof[4], prof[5], prof[6]], .005, uvs)
+    n = 8 if hi else 6
+    b.tube([(-.009, 0, -.068), (-.009, 0, -.06), (-.009, 0, -.02), (-.009, 0, .03), (-.009, 0, .062), (-.009, 0, .072)] if hi else
+           [(-.009, 0, -.068), (-.009, 0, .0), (-.009, 0, .072)],
+           [(.021, .015), (.017, .013), (.0155, .0125), (.0165, .013), (.016, .0125), (.017, .013)] if hi else [(.021, .015), (.0155, .0125), (.017, .013)], n, 'rubber')
+    return finish(b, uvs, 'Machete_pick', spots=True)
+
+ITEMS = {'machete_a': machete_a, 'machete_b': machete_b, 'machete_c': machete_c, 'machete_pick': machete_pick}
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 for name, fn in ITEMS.items():
     for lev in ('hi', 'lo'):
