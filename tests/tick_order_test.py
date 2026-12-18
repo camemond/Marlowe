@@ -18,8 +18,8 @@ SETUP = r"""(()=>{for(const s of ['attack','strength','defence','health'])xp[s]=
   if(!good)continue;n.hpMax=n.hp=500;n.ar={x1:x,x2:x,y1:y,y2:y};n.sx=x;n.sy=y;window.TQ=n;return n.type+' '+n.tx+','+n.ty;}
  return 'none';})()"""
 PLACE = "(()=>{action=null;interact=null;player.path=[];window.TQ.tx=window.TQ.sx;window.TQ.ty=window.TQ.sy;player.tx=window.TQ.tx+%d;player.ty=window.TQ.ty+%d;player.x=player.tx+.5;player.y=player.ty+.5;player.route=[[player.x,player.y]];window.TQ.px=window.TQ.tx;window.TQ.py=window.TQ.ty;window.TQ.target=%s;window.TQ.cd=%d;atkNext=0;})()"
-RUN = r"""(k=>{const out=[];for(let i=0;i<k;i++){const h0=hits.length;hp=99;gameTick();const h=hits.slice(h0);
- out.push({p:[player.tx-window.TQ.sx,player.ty-window.TQ.sy],r:[window.TQ.tx-window.TQ.sx,window.TQ.ty-window.TQ.sy],you:h.filter(q=>q.e===window.TQ).length,it:h.filter(q=>q.e===player).length});}return JSON.stringify(out);})(%d)"""
+RUN = r"""(k=>{const out=[];for(let i=0;i<k;i++){const h0=hits.length,p0=player.punch;hp=99;gameTick();const h=hits.slice(h0);
+ out.push({p:[player.tx-window.TQ.sx,player.ty-window.TQ.sy],r:[window.TQ.tx-window.TQ.sx,window.TQ.ty-window.TQ.sy],you:player.punch!==p0?1:0,   /* p91: your swing (the hit lands a tick later) */it:h.filter(q=>q.e===player).length});}return JSON.stringify(out);})(%d)"""
 with sync_playwright() as pw:
     g = harness.Game(pw, qa)
     g.q("tutActive=false;cine=null;dlgClose();")

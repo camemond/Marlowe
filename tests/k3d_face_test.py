@@ -33,7 +33,7 @@ with sync_playwright() as pw:
     wait(4)
     fr.evaluate("__dbg.cam&&(__dbg.cam.dist=6,__dbg.cam.pitch=.55)")
     idx = d[2]
-    FACE = f"""(()=>{{const f=__dbg.FT.foes.get({idx}),P=__dbg.player;if(!f||!f.g)return null;const want=Math.atan2((P.x+.5)-(f.x+.5),(P.y+.5)-(f.y+.5));let e=want-f.g.rotation.y;e=Math.atan2(Math.sin(e),Math.cos(e));
+    FACE = f"""(()=>{{const f=__dbg.FT.foes.get({idx}),P=__dbg.player;if(!f||!f.g)return null;const M=__k3d.model.position,want=Math.atan2(M.x-f.g.position.x,M.z-f.g.position.z);   /* p92: it faces where you are, not your tile */let e=want-f.g.rotation.y;e=Math.atan2(Math.sin(e),Math.cos(e));
       return JSON.stringify({{err:+(e*180/Math.PI).toFixed(0),foe:[f.x,f.y],me:[+P.x.toFixed(2),+P.y.toFixed(2)],tgt:f.tgt,mv:!!f.moveT0,busy:f.busy,clip:f.cur&&f.cur.getClip().name}})}})()"""
     # start the fight, then step round the dog: west, north, east, south (hold it to its tile so it can't follow)
     g.q("window.TQ.target=true;attackNpc(window.TQ);")

@@ -17,7 +17,9 @@ with sync_playwright() as pw:
     check('two pickups placed', w.count('titan') == 2, w)
     g.q("setScene('world');")
     # stand next to the upright pickup; no levels, no tool
-    g.q("player.x=player.tx=105;player.y=player.ty=80;player.px=105;player.py=80;player.path=[];inv.fill(null);action=null;")
+    # p92: reach is a side tile (W, E, S, N), never a corner, so stand on a side tile
+    g.q("window.STAND=()=>{const o=SC.world.objs.find(o=>o.type==='tiwreck'&&o.v===0);for(let y=o.y1-1;y<=(o.y2??o.y1)+1;y++)for(let x=o.x1-1;x<=(o.x2??o.x1)+1;x++)if(!block[y*N+XO+x]&&nearRectAt(o,x,y)){player.x=player.tx=player.px=x;player.y=player.ty=player.py=y;return;}};")
+    g.q("STAND();player.path=[];inv.fill(null);action=null;")
     g.q("window.__pops=[];const _rp=reqPop;reqPop=m=>{__pops.push(m);};")
     g.q("startGather(SC.world.objs.find(o=>o.type==='tiwreck'&&o.v===0));")
     check('Salvage 40 needed', 'Salvage level of 40' in g.q("__pops.join('|')") or '40' in g.q("__pops.join('|')"), g.q("__pops.join('|')"))
@@ -47,9 +49,10 @@ print(ok, 'passed', bad, 'failed')
 # p60: time per piece like OSRS runite (about 45 ticks / 27 s at the level needed), measured over 300 pieces
 with sync_playwright() as pw:
     g = harness.Game(pw, qa)
+    g.q("window.STAND=()=>{const o=SC.world.objs.find(o=>o.type==='tiwreck'&&o.v===0);for(let y=o.y1-1;y<=(o.y2??o.y1)+1;y++)for(let x=o.x1-1;x<=(o.x2??o.x1)+1;x++)if(!block[y*N+XO+x]&&nearRectAt(o,x,y)){player.x=player.tx=player.px=x;player.y=player.ty=player.py=y;return;}};")
     for lv, lo, hi in ((40, 38, 53), (99, 34, 47)):
         t = g.q(f"""(()=>{{setScene('world');xp.salvage=XPT[{lv}];inv.fill(null);addItem('grinder',1);const o=SC.world.objs.find(o=>o.type==='tiwreck'&&o.v===0);
-          player.x=player.tx=player.px=105;player.y=player.ty=player.py=80;player.path=[];let n=0,t=0;const R=Math.random;
+          STAND();player.path=[];let n=0,t=0;const R=Math.random;
           while(n<300){{o.dep=0;if(!action||action.type!=='gather')startGather(o);gameTick();t++;const c=countItem('titan');if(c){{n+=c;for(let i=0;i<inv.length;i++)if(inv[i]&&inv[i].id==='titan')inv[i]=null;}}}}
           return t/n}})()""")
         check(f'about {round((lo+hi)/2)} ticks a piece at Salvage {lv}', lo <= t <= hi, f'{t:.1f} ticks = {t*.6:.1f} s')

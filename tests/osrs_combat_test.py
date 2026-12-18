@@ -30,11 +30,11 @@ with sync_playwright() as pw:
         g.q(RESET % (dx, 0)); g.q("window.TQ.passive=1;attackNpc(window.TQ);")
         return json.loads(g.q("(()=>{let fired=-1;for(let i=0;i<8;i++){const a0=(equip.ammo||equip.weapon).n;gameTick();if(fired<0&&(equip.ammo||equip.weapon).n<a0)fired=i;else if(fired>=0&&!PHIT.length)return JSON.stringify([fired,i]);}return JSON.stringify([fired,-1]);})()"))
     g.q("equip.weapon={id:'brick',n:500};equip.ammo=null;cstR=0;window.BR0=ITEMS.brick.eq.range;ITEMS.brick.eq.range=10;")   # long enough to test 6 tiles
-    for dx, want in ((-3, 1), (-6, 2)):
+    for dx, want in ((-3, 2), (-6, 3)):   # p91: +1, NPCs are processed before you
         f, h = shot_ticks(dx)
         check(f'thrown brick at {-dx} tiles lands {want} tick(s) later', h - f == want, [f, h])
     g.q("ITEMS.brick.eq.range=window.BR0;equip.weapon={id:'cbow',n:1};equip.ammo={id:'garrows',n:500};cstR=2;")
-    for dx, want in ((-2, 1), (-3, 2), (-8, 2)):
+    for dx, want in ((-2, 2), (-3, 3), (-7, 3)):
         f, h = shot_ticks(dx)
         check(f'bow at {-dx} tiles lands {want} tick(s) later', h - f == want, [f, h])
     g.q("window.TQ.passive=0;")
@@ -47,7 +47,7 @@ with sync_playwright() as pw:
     # 3. auto-retaliate: unarmed (speed 4) swings back 2 ticks after the hit
     g.q("equip.weapon=null;equip.ammo=null;cstM=0;SETS.ar=true;")
     g.q(RESET % (-1, 0)); g.q("window.TQ.target=true;")
-    r = json.loads(g.q("(()=>{const n=window.TQ,o=[];for(let i=0;i<4;i++){const h0=hits.length;hp=99;gameTick();const h=hits.slice(h0);o.push([h.filter(q=>q.e===player).length,h.filter(q=>q.e===n).length]);}return JSON.stringify(o);})()"))
+    r = json.loads(g.q("(()=>{const n=window.TQ,o=[];for(let i=0;i<4;i++){const h0=hits.length,p0=player.punch;hp=99;gameTick();const h=hits.slice(h0);o.push([h.filter(q=>q.e===player).length,player.punch!==p0?1:0]);}return JSON.stringify(o);})()"))
     check('auto-retaliate: hit back 2 ticks after being hit (speed 4)', r[0] == [1, 0] and r[1][1] == 0 and r[2][1] == 1, r)
     g.q("SETS.ar=false;")
     # 4. combat level counts half your Nerve

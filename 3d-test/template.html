@@ -205,7 +205,7 @@ const posH=(x,y,f=0)=>f?F2:(STAIRH[x+','+y]??tileH(x,y));
 const onStair=(x,y)=>STAIRH[x+','+y]!==undefined;
 const stepOK=(x,y,dx,dy,f=0)=>!isBlk(x+dx,y+dy,f)&&!WALLS[f].has(`${x},${y},${dx},${dy}`);
 function canMove(x,y,dx,dy,f=0){if(dx&&dy)return stepOK(x,y,dx,0,f)&&stepOK(x,y,0,dy,f)&&stepOK(x+dx,y,0,dy,f)&&stepOK(x,y+dy,dx,0,f);return stepOK(x,y,dx,dy,f);}
-const DIRS=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]];
+const DIRS=[[-1,0],[1,0],[0,1],[0,-1],[-1,1],[1,1],[-1,-1],[1,-1]];   /* p92: OSRS order W, E, S, N, SW, SE, NW, NE */
 /* breadth-first over (x, y, floor); goal(x,y,f). Path steps are [x,y,f]. */
 function findPath(sx,sy,goal,sf=0){
   const ug=inUG(sx,sy),GX=ug?UGR.x0:MX0,GY=ug?UGR.y0:MY0,GW=ug?UGR.w:MW,GH=ug?UGR.h:MH,inG=ug?inUG:inW;   /* p75: the town or the cave, never across */
@@ -1831,11 +1831,12 @@ function stopAct(){if(!doing)return;doing=null;play(idleClip());}
 function placePlayer(){model.position.set((player.x+.5)*S,posH(player.x,player.y,player.fl),(player.y+.5)*S);}
 
 /* ------------------------------------------------------------------ ticks */
-function gameTick(){if(CH.on)return;
+let GTN=0;window.__k3dtick=()=>GTN;   /* p92: test hook: how many ticks this page has run */
+function gameTick(){GTN++;if(CH.on)return;
   const steps=player.run&&player.path.length>1?2:1;
   if(player.path.length){
-    player.from.set((player.x+.5)*S,posH(player.x,player.y,player.fl),(player.y+.5)*S);
-    player.to=[];for(let i=0;i<steps&&player.path.length;i++){const [nx,ny,nf]=player.path.shift();player.to.push([nx,ny,nf||0]);player.x=nx;player.y=ny;player.fl=nf||0;}
+    if(player.moving&&model)player.from.copy(model.position);else player.from.set((player.x+.5)*S,posH(player.x,player.y,player.fl),(player.y+.5)*S);   /* p92: from where the model is, so a tick a few ms early does not jump */
+    player.faceT=null;player.to=[];for(let i=0;i<steps&&player.path.length;i++){const [nx,ny,nf]=player.path.shift();player.to.push([nx,ny,nf||0]);player.x=nx;player.y=ny;player.fl=nf||0;}
     player.moving=true;player.t0=performance.now();doing=null;skWalk();play(steps===2?'Jog':'Walk');
   }else{
     if(player.moving){player.moving=false;placePlayer();}
@@ -1845,8 +1846,10 @@ function gameTick(){if(CH.on)return;
       if(OBJ.ut===t){OBJ.ut=null;skPost({marlowe3dUseAt:{k:t.npc?'n':t.act==='fish'?'fs':'x',t:t.t||'',x:t.x1,y:t.y1}});}else if(skArrive(t)){}else if(t.building&&t.building.bank&&INIT.ui){try{parent.postMessage({marlowe3dBank:1},'*');}catch(e){}}else if(t.npc&&INIT.ui){try{parent.postMessage(k3wOut({marlowe3dNpc:{t:t.t,x:t.x1,y:t.y1,say:t.say}}),'*');}catch(e){}}else chat(t.say||t.ex,t.say?'':'ex');}
   }
   updateInside();ftTick();
+  if(player.moving&&!player.path.length&&player.target&&player.target.npc&&!player.target.act&&!player.target.building&&INIT.ui&&OBJ.ut!==player.target){   /* p92: OSRS: a person answers on the tick you arrive (things wait a tick) */
+    const t=player.target;player.target=null;player.faceT=Math.atan2((t.x1+t.x2+1)/2-(player.x+.5),(t.y1+t.y2+1)/2-(player.y+.5));try{parent.postMessage(k3wOut({marlowe3dNpc:{t:t.t,x:t.x1,y:t.y1,say:t.say}}),'*');}catch(e){}}
 }
-setInterval(gameTick,TICK);
+let GTK=-1e9;setInterval(()=>{if(!INIT.ui||performance.now()-GTK>1500)gameTick();},TICK);   /* p92: in the game, its tick drives this one (marlowe3dTick); alone, or if the game goes quiet, this timer does */
 
 /* ------------------------------------------------------------------ click to move */
 const ray=new THREE.Raycaster();const mouse=new THREE.Vector2();
@@ -1906,7 +1909,7 @@ function walkTo(tx,ty,tf=0){xcShow(0);
   const p=findPath(player.x,player.y,(x,y,f)=>x===tx&&y===ty&&f===tf,player.fl);
   if(p){player.path=p;marker.visible=true;marker.position.set((tx+.5)*S,posH(tx,ty,tf)+.03,(ty+.5)*S);return true;}
   const seen=[];findPath(player.x,player.y,(x,y,f)=>{seen.push([x,y,f]);return false;},player.fl);
-  let best=null,bd=1e9;for(const [x,y,f] of seen){const d=(x-tx)**2+(y-ty)**2+(f===tf?0:50);if(d<bd){bd=d;best=[x,y,f];}}
+  let best=null,bd=1e9;for(const [x,y,f] of seen){if(Math.max(Math.abs(x-tx),Math.abs(y-ty))>10)continue;   /* p92: the 21x21 round the click */const d=(x-tx)**2+(y-ty)**2+(f===tf?0:50);if(d<bd){bd=d;best=[x,y,f];}}
   if(best){player.path=findPath(player.x,player.y,(x,y,f)=>x===best[0]&&y===best[1]&&f===best[2],player.fl);marker.visible=true;marker.position.set((best[0]+.5)*S,posH(best[0],best[1],best[2])+.03,(best[1]+.5)*S);}
   return !!best;
 }
@@ -1914,14 +1917,14 @@ function walkToObj(o,use){OBJ.ut=use?o:null;hlGlow(o);   /* p63 */   /* p46: use
   if(o.act==='foe'){ftAttack(o);return;}if(o.act==='take'){ftTake(o);return;}
   if(o.act==='obj'&&SK.st){objClick(objKey(o),-1);return;}if(o.building&&objBld(o.building)){objClick('b,'+o.building.name,-1);return;}
   const of=o.fl||0;
-  const near=(r)=>(x,y,f)=>{if(f!==of)return false;for(let yy=o.ay1??o.y1;yy<=(o.ay2??o.y2);yy++)for(let xx=o.ax1??o.x1;xx<=(o.ax2??o.x2);xx++){   /* ax..: a real-size car's footprint */if(Math.max(Math.abs(x-xx),Math.abs(y-yy))<=r&&!(x===xx&&y===yy)){
+  const near=(r,dg)=>(x,y,f)=>{if(f!==of)return false;for(let yy=o.ay1??o.y1;yy<=(o.ay2??o.y2);yy++)for(let xx=o.ax1??o.x1;xx<=(o.ax2??o.x2);xx++){   /* ax..: a real-size car's footprint */if(Math.max(Math.abs(x-xx),Math.abs(y-yy))<=r&&!(x===xx&&y===yy)){
       if(r>1)return true;const dx=xx-x,dy=yy-y;const W_=(a,b,c,d)=>WALLS[f].has(`${a},${b},${c},${d}`);
       if(!(dx&&dy)){if(!W_(x,y,dx,dy))return true;}
-      else if(o.act!=='lsp'&&!W_(x,y,dx,0)&&!W_(x+dx,y,0,dy)&&!W_(x,y,0,dy)&&!W_(x,y+dy,dx,0))return true;}}return false;};
+      else if(dg&&o.act!=='lsp'&&!W_(x,y,dx,0)&&!W_(x+dx,y,0,dy)&&!W_(x,y,0,dy)&&!W_(x,y+dy,dx,0))return true;}}return false;};
   if(o.building){const b=o.building;const dt=b.doorTile;if(dt){walkTo(dt[0],dt[1]);player.target=o;return;}}
-  let p=findPath(player.x,player.y,near(1),player.fl);
+  let p=findPath(player.x,player.y,near(1),player.fl);if(!p)p=findPath(player.x,player.y,near(1,1),player.fl);   /* p92: a side tile, as in OSRS; a corner only if no side can be reached */
   if(!p&&o.npc){const home=walkinAt(o.x1,o.y1);const n2=near(2);p=findPath(player.x,player.y,(x,y,f)=>walkinAt(x,y)===home&&n2(x,y,f),player.fl);}   // talk over a counter, from inside the same building
-  if(p){player.path=p;player.target=o;marker.visible=false;if(!p.length)gameTick();}else chat("You can't reach that.");
+  if(p){player.path=p;player.target=o;marker.visible=false;}else chat("You can't reach that.");   /* p94: already next to it: handled on the next tick, like any click */
 }
 /* p90: OSRS click crosses (B): yellow = walk, red = do something; shown once per click, at the click */
 const XC={pt:null,t:0,done:1};function xcSet(cx,cy){XC.pt=[cx,cy];XC.t=performance.now();XC.done=0;}
@@ -2389,7 +2392,7 @@ function ftGround(list,icons){for(const [id,u] of Object.entries(icons||{})){if(
 /* clicks: Attack an enemy (the game walks you to it), Take loot */
 function ftAttack(q){if(FT.dead)return;const f=q.foe;if(!f||f.dead)return;hlGlow(q);   /* p63 */player.path=[];player.target=null;marker.visible=false;FT.fpath=null;FT.cancelT=-1e9;
   skPost({marlowe3dDo:{k:'fight',i:f.i,pos:[player.x,player.y]}});}
-function ftTake(q){if(FT.dead)return;xcShow(1);if(walkTo(q.x1,q.y1)){player.target=q;marker.visible=false;if(!player.path.length)gameTick();}}
+function ftTake(q){if(FT.dead)return;xcShow(1);if(walkTo(q.x1,q.y1)){player.target=q;marker.visible=false;}}
 function ftWalk(){if(FT.fight>=0&&!(FT.fpath&&player.path===FT.fpath)){FT.cancelT=performance.now();FT.fight=-1;skPost({marlowe3dStop:1});}}
 /* your tile to the game, so an enemy that is after you follows you in 3D */
 function ftTick(){if(!SK.st||FT.dead)return;const mv=player.path.length>0,j=player.x+','+player.y+','+(mv?1:0);if(j===FT.posJ)return;FT.posJ=j;skPost({marlowe3dPos:{pos:[player.x,player.y],mv}});}
@@ -2404,16 +2407,16 @@ function ftState(st){if(!st.foes)return;ftFoes(st.foes);ftGround(st.gnd,st.icons
       if(walkTo(me[0],me[1])){FT.fpath=player.path;FT.fgoal=goal;marker.visible=false;}}}
   else FT.fgoal='';
   if(st.seq&&st.seq>FT.seq){FT.seq=st.seq;ftEvents(st.ev||[]);}}
-function ftFaceFoe(f){if(f)player.face=Math.atan2((f.x+.5)-(player.x+.5),(f.y+.5)-(player.y+.5));}
+function ftFaceFoe(f){if(!f)return;if(f.g&&model){const dx=f.g.position.x-model.position.x,dz=f.g.position.z-model.position.z;if(dx*dx+dz*dz>.01)player.face=Math.atan2(dx,dz);return;}player.face=Math.atan2((f.x+.5)-(player.x+.5),(f.y+.5)-(player.y+.5));}
 function ftEvents(ev){const now=performance.now();FT.log.push(...ev.map(e=>[Math.round(now)].concat(e)));if(FT.log.length>60)FT.log.splice(0,FT.log.length-60);
   for(const e of ev){
     if(e[0]==='pa'){const f=FT.foes.get(e[1]);ftFaceFoe(f);const k=e[4]==='kick'||e[4]==='sling'||e[4]==='bow'?e[4]:e[2]?'throw':e[4]!=='block'&&HELD_MELEE.has(EQ.weapon)&&ACT.Swing?'swing':'punch';   /* bat, pipe, rebar swing (12 Dec); Block stays on the Punch */FT.lastPa.set(e[1],{r:!!e[2],k,t:now});
       /* the item leaves the hand at the release frame: throw 460 ms, slingshot frame 27 of 46 (1080 ms) */
       const pj=e[2]&&f?{k:'proj',f,col:e[3]||'#888',t:now+(k==='sling'||k==='bow'?1080:460),d:Math.max(k==='bow'?140:k==='sling'?220:300,(e[5]||0)*600-(k==='sling'||k==='bow'?1080:460)),   /* p88: flies until the game lands it */sl:k==='sling'||k==='bow',bow:k==='bow'}:null;
-      if(!player.moving&&!player.path.length){doAct(k);if(pj)FT.fx.push(pj);}else FT.pend={k,t:now,pj};}   /* still stepping in: swing on arrival */
+      if(!player.moving&&!player.path.length){doAct(k);if(pj)FT.fx.push(pj);}else FT.pend={k,t:now,pj,i:e[1]};}   /* still stepping in: swing on arrival */
     else if(e[0]==='na'){const f=FT.foes.get(e[1]),ib=UG.d&&UG.d.boss;if(f&&!f.dead&&!(f.type==='innocent'&&(f.rack||ib&&(ib[1]||ib[0]===2)))){   /* p78: his ranged and cybernetics come from the racks: no swing */f.face=Math.atan2((player.x+.5)-(f.x+.5),(player.y+.5)-(f.y+.5));ftPlay(f,'Attack',true);}}
     else if(e[0]==='h'){let d=e[3]||0;if(e[1]==='p'){d=Math.max(d,250);FT.pbarT=now+d;}
-      else{const pa=FT.lastPa.get(e[1]);d=pa&&now-pa.t<1800?Math.max(d,pa.k==='sling'?1300:pa.k==='bow'?1230:pa.r?760:pa.k==='kick'?560:pa.k==='swing'?625:250):d;   /* splat at contact: punch, kick (frame 14), throw, slingshot */const f=FT.foes.get(e[1]);if(f){f.barT=now+d;FT.fx.push({k:'hit',f,t:now+d});}}
+      else{const pa=FT.lastPa.get(e[1]);d=pa&&now-pa.t<3600?Math.max(d,(pa.k==='sling'?1300:pa.k==='bow'?1230:pa.r?760:pa.k==='kick'?560:pa.k==='swing'?625:250)-(FT.pend&&FT.pend.i===e[1]?0:now-pa.t)):d;   /* p92: counted from the swing, not from the hit landing */   /* splat at contact: punch, kick (frame 14), throw, slingshot */const f=FT.foes.get(e[1]);if(f){f.barT=now+d;FT.fx.push({k:'hit',f,t:now+d});}}
       FT.fx.push({k:'splat',who:e[1],dmg:e[2],t:now+d});}}}
 const FT_V=new THREE.Vector3();
 function ftHead(who){if(who==='p')return model.position.clone().setY(model.position.y+1.95);const f=FT.foes.get(who);if(!f||!f.g)return null;return f.g.position.clone().setY(f.g.position.y+f.h+.12);}
@@ -2421,16 +2424,16 @@ function ftFrame(dt,now){
   if(FT.foes.size)for(const e of ENEMIES)if(e&&e.o.visible){e.o.visible=false;const k=PICK.indexOf(e.pick);if(k>=0)PICK.splice(k,1);}
 
   for(const f of FT.foes.values()){if(!f.g)continue;if(f.pre)f.pre();f.mx.update(dt);
-    if(f.moveT0&&!f.dead){const k=Math.min(1,(now-f.moveT0)/TICK),to=ftPos(f.x,f.y);f.g.position.lerpVectors(f.from||to,to,k);if(to.distanceTo(f.from||to)>.01&&!f.busy)f.face=Math.atan2(to.x-f.from.x,to.z-f.from.z);if(k>=1){f.moveT0=0;ftLoop(f);}}
-    if(f.tgt&&!f.dead&&!f.moveT0&&!f.rack)f.face=Math.atan2((player.x+.5)-(f.x+.5),(player.y+.5)-(f.y+.5));
-    let dr=f.face-f.g.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));f.g.rotation.y+=dr*Math.min(1,dt*10);
+    if(f.moveT0&&!f.dead){const k=Math.min(1,(now-f.moveT0)/TICK),to=ftPos(f.x,f.y);f.g.position.lerpVectors(f.from||to,to,k);if(to.distanceTo(f.from||to)>.01&&!f.busy&&!f.tgt)f.face=Math.atan2(to.x-f.from.x,to.z-f.from.z);if(k>=1){f.moveT0=0;ftLoop(f);}}
+    if(f.tgt&&!f.dead&&!f.rack&&model){const dx=model.position.x-f.g.position.x,dz=model.position.z-f.g.position.z;if(dx*dx+dz*dz>.01)f.face=Math.atan2(dx,dz);}   /* p92: locked on you, also while it walks */
+    let dr=f.face-f.g.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));f.g.rotation.y+=Math.sign(dr)*Math.min(Math.abs(dr),dt*TURN);
     if(f.dead&&f.g.visible&&now-f.deadT>((f.acts.Die?f.acts.Die.getClip().duration:0)*1000+1200))f.g.visible=false;
     const p=f.g.position,r=f.h>1?.35:.32;f.q.box.min.set(p.x-r,p.y,p.z-r);f.q.box.max.set(p.x+r,p.y+f.h+.05,p.z+r);if(f.dead)f.q.box.makeEmpty();
     f.q.x1=f.q.x2=f.x;f.q.y1=f.q.y2=f.y;
     f.bar.s.visible=!f.dead&&f.g.visible&&(f.tgt||now>=f.barT&&now-f.barT<6000);if(f.bar.s.visible)f.bar.s.position.set(p.x,p.y+f.h+.42,p.z);}
   if(FT.pbar){const show=!FT.dead&&(FT.fight>=0||now>=FT.pbarT&&now-FT.pbarT<6000);FT.pbar.s.visible=show&&!!model;if(show&&model)FT.pbar.s.position.set(model.position.x,model.position.y+2.28,model.position.z);}
-  if(FT.fight>=0&&!player.moving&&!player.path.length)ftFaceFoe(FT.foes.get(FT.fight));
-  if(FT.pend&&!player.moving&&!player.path.length){const P=FT.pend;FT.pend=null;if(now-P.t<1500&&!FT.dead){doAct(P.k);if(P.pj){P.pj.t=now+(P.k==='sling'||P.k==='bow'?1080:460);FT.fx.push(P.pj);}}}
+  if(FT.fight>=0)ftFaceFoe(FT.foes.get(FT.fight));
+  if(FT.pend&&!player.moving&&!player.path.length){const P=FT.pend;FT.pend=null;if(now-P.t<1500&&!FT.dead){const L=FT.lastPa.get(P.i);if(L)L.t=now;doAct(P.k);if(P.pj){P.pj.t=now+(P.k==='sling'||P.k==='bow'?1080:460);FT.fx.push(P.pj);}}}
   for(let i=FT.fx.length-1;i>=0;i--){const x=FT.fx[i],age=now-x.t;
     if(x.k==='hit'){if(age<0)continue;FT.fx.splice(i,1);const f=x.f;if(f.g&&!f.dead&&!f.busy)ftPlay(f,'Hit',true);continue;}
     if(x.k==='splat'){if(age<0)continue;if(!x.s){x.s=ftSprite(ftSplatTex(x.dmg),.42,.42);FT.n.splat++;}const h=ftHead(x.who);if(age>1000||!h){scene.remove(x.s);FT.fx.splice(i,1);continue;}
@@ -2555,7 +2558,7 @@ if(INIT.ui){runB.remove();if(typeof INIT.run==='boolean')setRun(INIT.run,true);}
 document.addEventListener('contextmenu',e=>e.preventDefault());
 if(INIT.embedded){}   /* p29: 3D only, no 2D view button */   /* p28: Esc no longer leaves the 3D view (it is the game now) */
 /* messages from the game: equipment changed, roof setting changed */
-addEventListener('message',e=>{const d=e.data||{};if(d.marlowe3dState)skState(d.marlowe3dState);if(d.marlowe3dEnemy)enemyAct(d.marlowe3dEnemy.i,d.marlowe3dEnemy.a);if(typeof d.marlowe3dAct==='string'){if(d.marlowe3dAct==='stop')stopAct();else doAct(d.marlowe3dAct);}if(d.marlowe3dLook)LOOK=d.marlowe3dLook;if(typeof d.marlowe3dRun==='boolean')setRun(d.marlowe3dRun,true);if(d.marlowe3dWalk&&!SK.kind&&!CH.on){const w=d.marlowe3dWalk;if(model&&!FT.dead){player.target=null;walkTo(w.x|0,(w.y|0)+(UG.on?UGY:0));}}if(d.marlowe3dKey){const m={arrowleft:'rl',arrowright:'rr',arrowup:'tu',arrowdown:'td'}[String(d.marlowe3dKey.k).toLowerCase()];if(m)hold[m]=d.marlowe3dKey.d?1:0;}if(d.marlowe3dEquip){EQ=eqIn(d.marlowe3dEquip);WELDH=false;if(model){applyEquip(model,EQ);applyLook(model,LOOK,EQ);}}
+addEventListener('message',e=>{const d=e.data||{};if(d.marlowe3dState)skState(d.marlowe3dState);if(d.marlowe3dRetal&&!FT.dead){player.path=[];player.target=null;marker.visible=false;FT.fpath=null;FT.cancelT=-1e9;}   /* p94: auto-retaliate: the walk ends, the game leads you to the enemy */if(typeof d.marlowe3dTick==='number'){GTK=performance.now();gameTick();}if(d.marlowe3dEnemy)enemyAct(d.marlowe3dEnemy.i,d.marlowe3dEnemy.a);if(typeof d.marlowe3dAct==='string'){if(d.marlowe3dAct==='stop')stopAct();else doAct(d.marlowe3dAct);}if(d.marlowe3dLook)LOOK=d.marlowe3dLook;if(typeof d.marlowe3dRun==='boolean')setRun(d.marlowe3dRun,true);if(d.marlowe3dWalk&&!SK.kind&&!CH.on){const w=d.marlowe3dWalk;if(model&&!FT.dead){player.target=null;walkTo(w.x|0,(w.y|0)+(UG.on?UGY:0));}}if(d.marlowe3dKey){const m={arrowleft:'rl',arrowright:'rr',arrowup:'tu',arrowdown:'td'}[String(d.marlowe3dKey.k).toLowerCase()];if(m)hold[m]=d.marlowe3dKey.d?1:0;}if(d.marlowe3dEquip){EQ=eqIn(d.marlowe3dEquip);WELDH=false;if(model){applyEquip(model,EQ);applyLook(model,LOOK,EQ);}}
   if('marlowe3dNoRoofs' in d){NOROOFS=!!d.marlowe3dNoRoofs;insideB=undefined;updateInside();}
   if('marlowe3dLights' in d&&!!d.marlowe3dLights!==lightsOn)setLights(!!d.marlowe3dLights);});
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')hold.rl=1;if(k==='arrowright'||k==='d')hold.rr=1;if(k==='arrowup'||k==='w')hold.tu=1;if(k==='arrowdown'||k==='s')hold.td=1;if(k==='r')setRun(!player.run);});
@@ -2615,6 +2618,7 @@ function setLights(on){lightsOn=on;if(lightsB)lightsB.classList.toggle('on',on);
   try{localStorage.setItem('marlowe3d-lights',on?'on':'off');}catch(e){}}
 if(INIT.ui)lightsB.remove();else lightsB.onclick=()=>{setLights(!lightsOn);chat(lightsOn?'Lighting on.':'Lighting and reflections off.');};
 setLights(lightsOn);
+const TURN=Math.PI/.64;   /* p92: OSRS client: 32 of 2048 units per 20 ms = 180 degrees in 0.64 s */
 function frame(){
   const dt=Math.min(clock.getDelta(),.1),now=performance.now();
   if(model){
@@ -2622,10 +2626,10 @@ function frame(){
       const k=Math.min(1,(now-player.t0)/TICK);const n=player.to.length;const seg=Math.min(n-1,Math.floor(k*n)),f=k*n-seg;
       const a=seg===0?player.from:new THREE.Vector3((player.to[seg-1][0]+.5)*S,posH(...player.to[seg-1]),(player.to[seg-1][1]+.5)*S);
       const [bx,by,bf]=player.to[seg];const b=new THREE.Vector3((bx+.5)*S,posH(bx,by,bf),(by+.5)*S);
-      model.position.lerpVectors(a,b,f);if(b.distanceTo(a)>.01)player.face=Math.atan2(b.x-a.x,b.z-a.z);
-      if(k>=1&&!player.path.length)player.moving=false;
+      model.position.lerpVectors(a,b,f);if(b.distanceTo(a)>.01&&!(FT.fight>=0&&FT.foes.get(FT.fight)))player.face=Math.atan2(b.x-a.x,b.z-a.z);   /* p92: in a fight you keep facing the enemy */
+      if(k>=1&&!player.path.length){player.moving=false;if(player.faceT!=null){player.face=player.faceT;player.faceT=null;}}
     }
-    if(!CH.on){let dr=player.face-model.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));model.rotation.y+=dr*Math.min(1,dt*14);}   /* p75: story rooms turn the model themselves (two turners fought) */
+    if(!CH.on){let dr=player.face-model.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));model.rotation.y+=Math.sign(dr)*Math.min(Math.abs(dr),dt*TURN);}   /* p92: the OSRS client's turn rate */   /* p75: story rooms turn the model themselves (two turners fought) */
     armPre(model);for(const m of NPCMIX)armPre(m.getRoot());
     mixer.update(dt);for(const m of NPCMIX)m.update(dt);armPost(model);pitPost(model);for(const m of NPCMIX)armPost(m.getRoot());enemiesFrame(dt,now);cruiserFrame(now);pigeonsFrame(dt,now);petFrame(dt,now);skFrame(dt,now);heldFrame();digFrame();ftFrame(dt,now);ovhFrame();
     cam.yaw+=((hold.rr?1:0)-(hold.rl?1:0))*dt*1.9;cam.pitch=THREE.MathUtils.clamp(cam.pitch+((hold.tu?1:0)-(hold.td?1:0))*dt*1.1,.3,1.35);
@@ -2649,7 +2653,7 @@ function frame(){
 }
 frame();
 function tp(x,y,f=0){player.x=x;player.y=y;player.fl=f;player.path=[];player.moving=false;placePlayer();cam.ty.copy(model.position);updateInside();}
-window.__dbg={hlGlow,hovTile,marker,FT,ftAttack,ftTake,ftOnce:()=>ENEMIES.filter(e=>e&&(e.o.visible||PICK.includes(e.pick))).length,SK,skState,skArrive,skOpts,skVerb,openMenu,menuEl,player,cam,PICK,walkTo,walkToObj,onTap,findPath,GROUPS,renderer,lines,WI,tp,PROPS,LOOKS,MAP,posH,F2OBJ,WALKM,scene,camera,pickAt,get f2On(){return f2On}};
+window.__dbg={K3T,hlGlow,hovTile,marker,FT,ftAttack,ftTake,ftOnce:()=>ENEMIES.filter(e=>e&&(e.o.visible||PICK.includes(e.pick))).length,SK,skState,skArrive,skOpts,skVerb,openMenu,menuEl,player,cam,PICK,walkTo,walkToObj,onTap,findPath,GROUPS,renderer,lines,WI,tp,PROPS,LOOKS,MAP,posH,F2OBJ,WALKM,scene,camera,pickAt,get f2On(){return f2On}};
 </script>
 </body>
 </html>

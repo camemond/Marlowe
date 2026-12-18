@@ -35,7 +35,7 @@ with sync_playwright() as pw:
     rs = g.q("JSON.stringify(RECIPES.fab.filter(r=>r[0]==='cbow'||r[0]==='garrows'))")
     check('recipes', '["garrows",40,45,{"feather":5,"steel":1},10]' in rs and '["cbow",42,170,{"steel":3,"coil":1,"rubber":1}]' in rs, rs)
     st = g.q("JSON.stringify([ITEMS.cbow.eq,ITEMS.garrows.eq])")
-    check('stats', st == '[{"slot":"weapon","sling":1,"bow":1,"rng":47,"speed":4,"range":8,"req":{"marks":40}},{"slot":"ammo","rstr":49,"need":"cbow","req":{"marks":40}}]', st)
+    check('stats', st == '[{"slot":"weapon","sling":1,"bow":1,"rng":47,"speed":4,"range":7,"req":{"marks":40}},{"slot":"ammo","rstr":49,"need":"cbow","req":{"marks":40}}]', st)
     check('geese drop feathers', 'feather' in g.q("JSON.stringify(NPCDEF.goose.drops)"))
     g.q("inv.fill(null);addItem('hammer',1);addItem('feather',5);addItem('steel',4);addItem('coil',1);addItem('rubber',1);xp.fab=XPT[42];")
     bench = g.q("(()=>{setScene('world');const o=SC.world.objs.find(o=>o.make==='fab');if(!o)return null;benchObj=o;for(let dy=-2;dy<=3;dy++)for(let dx=-2;dx<=3;dx++){const x=o.x1+dx,y=o.y1+dy;if(nearRectAt(o,x,y)){player.tx=x;player.ty=y;player.x=x;player.y=y;player.path=[];return [x,y];}}return null;})()")
