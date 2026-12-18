@@ -79,6 +79,10 @@ with sync_playwright() as pw:
     g.q(RESET % (-2, 0)); g.q("window.TQ.target=true;window.TQ.cd=0;")
     r = json.loads(g.q("(()=>{const h0=hits.length;hp=99;gameTick();return JSON.stringify([window.TQ.tx-player.tx,hits.slice(h0).filter(q=>q.e===player).length])})()"))
     check('the dog steps next to you and bites in the same tick', r == [1, 1], r)
+    # 8. (p89) you on its tile: it steps off and bites on the same tick
+    g.q(RESET % (0, 0)); g.q("window.TQ.target=true;window.TQ.cd=0;window.TQ.ar={x1:0,x2:40,y1:50,y2:75};")
+    r = json.loads(g.q("(()=>{const h0=hits.length;hp=99;gameTick();return JSON.stringify([Math.abs(window.TQ.tx-player.tx)+Math.abs(window.TQ.ty-player.ty),hits.slice(h0).filter(q=>q.e===player).length])})()"))
+    check('on its tile: it steps off beside you and bites', r == [1, 1], r)
     check('no script errors', not g.errors, g.errors[:3])
     g.close()
 print(f'{ok} passed, {bad} failed')
