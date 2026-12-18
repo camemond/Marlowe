@@ -59,26 +59,34 @@ def tint_image():
 TINT = None
 
 def spots_image():
-    """Cam's pick (17 Dec 2026): light blue all over (the armor's lighter blue) with a few heat-treat spots: soft patches that
-    run light blue -> deep blue -> purple -> gold at their hearts, and the bare sharpened edge"""
+    """Cam's pick (17 Dec 2026), second go (Cam: "it looks too much like paint and not an actual heat treat. make the blue more
+    see through"): brushed bare titanium underneath, a thin see-through light-blue oxide over it, and a few soft heat-treat
+    spots where the oxide runs blue -> purple -> gold. The brushing shows through every colour; the sharpened edge is bare."""
     W, H = 64, 256; rng = np.random.default_rng(11)
-    def noise(gw, gh):
-        g = rng.random((gh + 1, gw + 1)); y = np.linspace(0, gh, H); x = np.linspace(0, gw, W)
+    def noise(gw, gh, seed):
+        r = np.random.default_rng(seed); g = r.random((gh + 1, gw + 1)); y = np.linspace(0, gh, H); x = np.linspace(0, gw, W)
         y0 = np.floor(y).astype(int).clip(0, gh - 1); x0 = np.floor(x).astype(int).clip(0, gw - 1); fy = (y - y0)[:, None]; fx = (x - x0)[None, :]
         fy = fy * fy * (3 - 2 * fy); fx = fx * fx * (3 - 2 * fx)
         a = g[y0][:, x0]; b2 = g[y0][:, x0 + 1]; c = g[y0 + 1][:, x0]; d = g[y0 + 1][:, x0 + 1]
         return (a * (1 - fx) + b2 * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
-    n = noise(3, 10) * .8 + noise(9, 30) * .2
     hx = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], float) / 255
-    base = hx('#86aed0'); img = np.ones((H, W, 3)) * base
-    s = np.clip((n - .56) / .26, 0, 1)                       # spot strength: only the noise peaks
-    ramp = [(0, '#86aed0'), (.35, '#6a90bc'), (.6, '#4a5aa8'), (.8, '#7e6a88'), (1, '#a8966a')]
+    # brushed titanium: grey with fine streaks along the blade (rows of v share a value, a little noise across)
+    row = (rng.random(W) - .5) * .10; fine = (rng.random((H, W)) - .5) * .035
+    metal = np.ones((H, W, 3)) * hx('#9aa2aa'); metal *= (1 + row[None, :, None] + fine[..., None])
+    # oxide colour: light blue everywhere, spots running deeper blue, purple, gold toward their hearts (soft, no hard rings)
+    n = noise(3, 9, 8) * .75 + noise(6, 18, 4) * .25
+    s = np.clip((n - .44) / .36, 0, 1); s = s * s * (3 - 2 * s)
+    ramp = [(0, '#8ab4dc'), (.35, '#5a7ec8'), (.62, '#6a5aa0'), (.82, '#9a7a70'), (1, '#c8a860')]
+    col = np.zeros((H, W, 3))
     for (a, ca), (b2, cb) in zip(ramp, ramp[1:]):
-        m = (s >= a) & (s <= b2); f = ((s - a) / (b2 - a))[m][:, None]; img[m] = hx(ca) * (1 - f) + hx(cb) * f
+        m = (s >= a) & (s <= b2); f = ((s - a) / (b2 - a))[m][:, None]; col[m] = hx(ca) * (1 - f) + hx(cb) * f
+    # see-through: the oxide only tints the metal (about 45%, a bit more in the spots); brightness keeps the brushing
+    a = (.42 + .2 * s + .05 * noise(4, 14, 5))[..., None]
+    lum = metal.mean(-1, keepdims=True) / hx('#9aa2aa').mean()
+    img = metal * (1 - a) + col * lum * a
     u = np.arange(W) / (W - 1); e = np.clip((u - .80) / .12, 0, 1); e = (e * e * (3 - 2 * e))[None, :, None]
-    img = img * (1 - e) + hx('#c4c9ce') * e
-    streak = (rng.random(H) - .5) * .06; img = np.clip(img * (1 + streak[:, None, None]), 0, 1)
-    px = np.ones((H, W, 4)); px[..., :3] = img   # a byte image keeps sRGB values as given (no ** 2.2, which made it dark)
+    img = img * (1 - e) + hx('#c4c9ce') * lum * e
+    px = np.ones((H, W, 4)); px[..., :3] = np.clip(img, 0, 1)   # a byte image keeps sRGB values as given
     im = bpy.data.images.new('machete_spots', W, H); im.pixels = px.ravel(); im.pack(); return im
 
 def finish(b, uvs, name, spots=False):
