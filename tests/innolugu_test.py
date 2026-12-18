@@ -50,9 +50,10 @@ with sync_playwright() as pw:
     g.q("T(14,1)")
     check('he reaches his spot', g.q("[IN.tx,IN.ty].join()") == '27,13', g.q("[IN.tx,IN.ty].join()"))
     ks = json.loads(g.q("(()=>{const ks=[];for(let i=0;i<16;i++){hp=99;nv=99;gameTick();if(INNO.wind&&(!ks.length||ks[ks.length-1]!==INNO.wind.k))ks.push(INNO.wind.k);}return JSON.stringify(ks)})()"))
+    check('no rocks while he alternates', g.q("(()=>{const s=INNO.seq;for(let i=0;i<30;i++){hp=99;nv=99;gameTick();}return INNO.seq===s&&!INNO.rock.length})()") is True)
     check('alternates cybernetics and ranged', len(ks) >= 3 and all(ks[i] != ks[i + 1] for i in range(len(ks) - 1)), ks)
-    g.q("perkOn.clear();togglePerk('scyb');")
-    blk = json.loads(g.q("(()=>{const o=[];for(let i=0;i<24;i++){const k=INNO.wind&&INNO.wind.t===1?INNO.wind.k:null;hp=99;nv=99;const h0=hits.length;gameTick();if(k)o.push([k,hits.slice(h0).filter(h=>h.e===player).reduce((a,h)=>a+h.dmg,0)]);}return JSON.stringify(o)})()"))
+    g.q("perkOn.clear();togglePerk('scyb');INNO.ct=1e9;for(const q of npcs)if(q.innoClone)q.dead=1e9;")
+    blk = json.loads(g.q("(()=>{const o=[];for(let i=0;i<200;i++){const k=INNO.wind&&INNO.wind.t===1?INNO.wind.k:null;hp=99;nv=99;const h0=hits.length;gameTick();if(k)o.push([k,hits.slice(h0).filter(h=>h.e===player).reduce((a,h)=>a+h.dmg,0)]);}return JSON.stringify(o)})()"))
     check('Shield Cybernetics blocks his cybernetics', all(v == 0 for k, v in blk if k == 'c') and any(k == 'c' for k, v in blk), blk)
     check('ranged still lands sometimes', any(k == 'r' and v > 0 for k, v in blk), blk)
     # 30%: glasses off, walks to the middle, melee again

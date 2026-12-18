@@ -2432,7 +2432,7 @@ function innoTick(){const n=innoN();if(!n)return;
  if(player.dieT)return;
  INNO.rock=INNO.rock.filter(r=>{if(--r.t>0)return true;if(r.tiles.some(q=>q[0]===player.tx&&q[1]===player.ty))innoDmg(8+Math.floor(Math.random()*15));return false;});
  if(!n.target)return;
- if(--INNO.rt<=0){innoRocks();INNO.rt=INNO.ph===1?16:INNO.ph===2?12:8;}
+ if(INNO.ph!==2&&--INNO.rt<=0){innoRocks();INNO.rt=INNO.ph===1?16:8;}   /* p69b: no rocks while he alternates at his rack */
  if(--INNO.ct<=0){INNO.ct=50;if(!npcs.some(q=>q.innoClone&&!q.dead))innoClones(n);}
  const now=performance.now(),adj=orthoAdj(n.tx,n.ty,player.tx,player.ty);
  if(INNO.ph===1&&n.hp<=n.hpMax*.8){INNO.ph=2;INNO.mv=INNO_RIG;INNO.wind=null;INNO.stuck=0;n.ownAtk=1;n.cd=2;chat('Innolugu backs away across the cave.','w');}

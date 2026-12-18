@@ -11,13 +11,14 @@ Cam's design: Innocent Lugumamu is renamed **Innolugu** and becomes a copy of OS
 - **Minions (Cam picked C):** six flickering copies of himself made by his eyes; die in one hit, max hit 4 (Scurrius's giant rats).
 - **No healing.** In place of Scurrius going to eat from the food pile, he moves to a spot in the cave by some equipment, which marks the alternating phase: he alternates cybernetics and ranged.
 - **Under 30%:** all three styles, melee by default. Melee has no warning (keep Shield Melee on); ranged and cybernetics have a wind-up long enough to switch. Phase change A: he takes off the glasses, his eyes light up, the torches gutter, he walks to the middle. Falling rocks all through this phase.
-- **Falling rocks** (whole fight): one on the player's tile plus more at random; move off.
+- **Falling rocks** (Cam, 18 Dec): from 100% to 80% and again under 30%; none in the alternating phase. One on the player's tile plus more at random; move off.
 - **Drops:** pocket square and tie removed; cash and energy drinks kept. New: **Innolugu's wig** (rare cosmetic, hat slot, copies his hair) and a **Scurrius' spine equivalent** that raises your damage against him only (design to be shown).
 - **Hair:** an exact copy of Cam's reference photo (tall fan of stiff grey hair, dark roots, light tips).
 
 ## Still to settle
-- What the equipment at his spot is (rules use tile 27,13 in the north-east). Phase points 80% and 30% from the OSRS wiki strategy page.
-- The spine-equivalent item (Scurrius' spine drops 1/33).
+- **Equipment: Cam picked A, old server racks** (previews `blender/innolugu/build_rack.py`, viewer `blender/innolugu/viewer`; version to pick). His spot is tile 27,13 in the north-east.
+- **Glasses:** reuse the existing sunglasses (Cam); they come off at 30%. Phase points 80% and 30% from the OSRS wiki strategy page.
+- **Spine equivalent (Cam):** a computer-related drop (1/33, like Scurrius' spine) combined with a tier-40 weapon (titanium machete, compound bow) to make an improved version that only works better on him. Scurrius' rat bone weapons: +10 max hit against rats and Scurrius, no attack delay on his summoned rats, can't be used on other monsters; made at level 35 (Smithing / Fletching). Here: Fabrication 35.
 - His suit (grey suit, cream and gold striped tie, pocket square, tinted glasses).
 
 ## Steps
