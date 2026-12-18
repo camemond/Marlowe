@@ -26,7 +26,7 @@ with sync_playwright() as pw:
         for _ in range(n): pg.evaluate(PUMP); fr.evaluate(PUMP); time.sleep(.03)
     # 4. order
     ids = g.q("JSON.stringify([...document.querySelectorAll('#tabs .btn')].map(b=>b.id))")
-    check('tabs in the OSRS order: Combat, Skills, Story, Bag, Gear, Nerve', json.loads(ids) == ['cbb', 'skb', 'stb', 'bag', 'gearb', 'nvb'], ids)
+    check('tabs in the OSRS order: Combat, Skills, Story, Bag, Gear, Nerve, then the chip tab (p97)', json.loads(ids) == ['cbb', 'skb', 'stb', 'bag', 'gearb', 'nvb', 'chipb'], ids)
     # bank: fill some items
     g.q("inv.fill(null);addItem('bpins',20);addItem('c_catfish',1);addItem('c_catfish',1);addItem('c_catfish',1);addItem('c_catfish',1);addItem('c_catfish',1);addItem('c_catfish',1);bank.length=0;bankAdd('c_catfish',30);renderInv();openBank('test');")
     pump()
@@ -68,6 +68,12 @@ with sync_playwright() as pw:
     fr.locator('body').press('F1'); pump(6); b = g.q("tab")
     pg.keyboard.press('F6'); pump(); c = g.q("tab")
     check('default hotkeys: F2 Skills, F1 Combat (from the 3D view), F6 Nerve', [a, b, c] == ['skills', 'combat', 'perks'], [a, b, c])
+    pg.keyboard.press('F6'); pump()
+    pg.keyboard.press('F7'); pump()
+    check('F7 opens the chip tab: a blank panel (p97)', g.q("tab") == 'chip' and g.q("document.getElementById('chipt').classList.contains('open')") and g.q("document.getElementById('chipt').children.length") == 0)
+    pg.screenshot(path=os.path.join(OUT, 'ui_chip_tab.png'))
+    pg.locator('#chipb').click(); pump()
+    check('clicking the chip tab again closes it', g.q("tab") is None and not g.q("document.getElementById('chipt').classList.contains('open')"))
     pg.keyboard.press('F6'); pump()
     check('a hotkey opens its tab and does not close it', g.q("tab") == 'perks')
     g.q("document.getElementById('setb').click()"); pump()
