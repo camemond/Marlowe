@@ -1306,6 +1306,7 @@ function caveFrame(dt,now){const d=CH.d,f=d.foe;
 function caveEnd(){if(CV.inno)CV.inno.visible=false;if(CV.bar)CV.bar.s.visible=false;for(const s of CV.fx)if(s.s)scene.remove(s.s);CV.fx=[];}
 new GLTFLoader().parse(b64buf(GLB_B64),'',gltf=>{
   model=gltf.scene;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
+  model.traverse(o=>{const d=o.isMesh&&o.morphTargetDictionary;if(d&&d.Blink!==undefined)o.morphTargetInfluences[d.Blink]=0;});   /* p68: eyes open (Blink was exported at 1; the portrait sets its own) */
   applyEquip(model,EQ);applyLook(model,LOOK,EQ);
   scene.add(model);mixer=new THREE.AnimationMixer(model);for(const c of gltf.animations)ACT[c.name]=mixer.clipAction(c);mixer.addEventListener('finished',e=>{if(doing&&e.action===cur)nextAct();});play(idleClip());
   const relaxed=gltf.animations.find(c=>c.name==='Relaxed');

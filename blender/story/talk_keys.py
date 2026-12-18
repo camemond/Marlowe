@@ -15,7 +15,8 @@ def _tk_verts(o, mat):
 
 def _tk_key(o, name):
     if not o.data.shape_keys: o.shape_key_add(name="Basis")
-    return o.data.shape_keys.key_blocks[0], o.shape_key_add(name=name, from_mix=False)
+    kb = o.shape_key_add(name=name, from_mix=False); kb.value = 0.0   # p68: exported at 0 (it came out at 1: eyes shut in the world)
+    return o.data.shape_keys.key_blocks[0], kb
 
 def _tk_mouth(o, mat):
     vs = _tk_verts(o, mat)
