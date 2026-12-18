@@ -14,13 +14,8 @@ exec(r1[r1.index('def stations('):r1.index('def machete_a(')])
 tb = open(os.path.join(D, '..', 'titanium', 'ti_build.py'), encoding='utf-8').read()
 exec(tb[tb.index('def box_uv('):tb.index('def tris(')])
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
-# Cam then: "more cyan colored": the carrier's own texture code (ti_build.tex, finish B), with the base and the heat ramp turned
-# toward cyan and the heat patches a little stronger, so the cyan shows on a 4 cm blade. The armor keeps its own material.
-TB = {'bpy': bpy, 'np': np}   # its own namespace: ti_build's mat() would replace the mesh builder's
-exec(tb[tb.index('def lin('):tb.index('FIN = {')]
-     .replace("('#7d8894', '#a8966a', '#7e6a88', '#6a90bc', '#86aed0')", "('#7a9aa2', '#a8966a', '#6e7c98', '#4aa8c0', '#6cd0dc')")
-     .replace("m = np.clip(t * 3, 0, 1)[..., None] * .85", "m = np.clip(t * 3 + .35, 0, 1)[..., None] * .85"), TB)
-TIM = TB['mat']('tiM_cyan', '#6e98a2', .45, TB['tex']('tiM_cyan', '#6e98a2', heat=True))
+with bpy.data.libraries.load(TI, link=False) as (s, d): d.materials = ['tiB_base']
+TIM = d.materials[0]
 for hi in (False, True):
     b = B(); uvs = {}
     L = Z0 + .40
