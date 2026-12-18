@@ -93,6 +93,7 @@ const GLB_B64 = "__GLB__";
 const SETS_DATA = __SETS_DATA__;
 /* __SETS_JS__ */
 const CRAG_GLB = "__CRAG_GLB__";
+const INNO_GLB = '__INNO_GLB__';   /* p74: Innolugu's hair C, tie, pocket square, floor glasses */
 const RACK_GLB = '__RACK_GLB__';   /* p73: Innolugu's server racks (rack B) */
 const WIRED_GLB = '__WIRED_GLB__';   /* p72: eye chip A + wire bands for the wired machete and bow */
 const WIRED={wmachete:'machete',wcbow:'cbow'};const eqIn=e=>{e=e||{};const b=WIRED[e.weapon];return b?Object.assign({},e,{weapon:b,wired:e.weapon}):e;};
@@ -803,7 +804,7 @@ const LOOKS={
   dale:{top:'#2a7a7a',top2:'#e8e4dc',leg:'#3a3226',skin:'#e0b48e',shoe:'#e8e4dc',face:'N',hat:'snap',hatC:'#2a7a7a',look:{top:'tee',topC:'#2a7a7a',top2:'#e8e4dc',legs:'chinos',legC:'#3a3226',hair:'buzz',hairC:'#4a2e1a',beard:'stubble',beardC:'#4a2e1a',hat:'visor',hatC:'#2a7a7a',skin:'#e0b48e',shoeC:'#e8e4dc'}},/* 15 Dec 2026, Cam: Dale on the new clothes (graphic tee, chinos, buzz, stubble) with the Kwik Stop visor (160 tris) */
   gus:{top:'#5a6a3a',top2:'#4a5a2e',leg:'#4a4236',skin:'#d8a882',shoe:'#3a2a1e',face:'N',hat:'snap',hatC:'#c8b878',look:{top:'puffer',topC:'#5a6a3a',top2:'#4a5a2e',legs:'cargo',legC:'#4a4236',hair:'buzz',hairC:'#9a9a94',beard:'stubble',beardC:'#9a9a94',hat:'snap',hatC:'#c8b878',skin:'#d8a882',shoes:'boots',shoeC:'#3a2a1e'}},/* 15 Dec 2026, Cam: Gus on the new clothes (= GUS_LOOK) with the work boots */
   lenny:{top:'#4a4a3a',top2:'#3a3a2e',leg:'#3a3226',skin:'#c99a76',shoe:'#5a5248',face:'E',sit:{f:.95,y:-.03,crate:.55,c:'#2f4a6a'},hat:'beanie',hatC:'#5a2a24',look:{top:'puffer',topC:'#4a4a3a',top2:'#3a3a2e',legs:'cargo',legC:'#3a3226',hair:'long',hairC:'#6a6a64',beard:'longb',beardC:'#7a7670',skin:'#c99a76',shoeC:'#5a5248',hat:'beanie',hatC:'#5a2a24'}},
-  innocent:{top:'#9a9ca6',top2:'#8e909a',leg:'#8e909a',skin:'#4a2e1e',shoe:'#1a1614',face:'N',look:{top:'collared',topC:'#9a9ca6',legs:'chinos',legC:'#8e909a',hair:'afro',hairC:'#8e8e92',beard:'',skin:'#4a2e1e',shoeC:'#1a1614'}},/* cave boss (p20): existing pieces until his own suit is designed */
+  innocent:{top:'#8c8e96',top2:'#ecebe6',leg:'#8c8e96',skin:'#4a2e1e',shoe:'#1a1614',face:'N',look:{top:'blazer',topC:'#8c8e96',top2:'#ecebe6',legs:'chinos',legC:'#8c8e96',hair:'',beard:'',skin:'#4a2e1e',shoeC:'#1a1614',shades:1}},/* Innolugu (p74, Cam approved 18 Dec): grey suit; hair C, tie and square added in caveDress */
   ruth:{fem:1,top:'#5a5a60',top2:'#e8e4dc',leg:'#3a3a40',skin:'#d8b8a0',shoe:'#1a1a1a',face:'E',hat:'beanie',hatC:'#3a3a40',look:{top:'blazer',topC:'#5a5a60',top2:'#e8e4dc',legs:'chinos',legC:'#3a3a40',hair:'long',hairC:'#3a3a40',beard:'',skin:'#d8b8a0',shoes:'boots',shoeC:'#1a1a1a',hat:'beanie',hatC:'#3a3a40',fem:1}},/* 16 Dec 2026: Ruth in the blazer (793 tris) */
   june:{fem:1,top:'#3a4a5a',top2:'#6a9ab0',leg:'#5a8aa0',skin:'#e0bc9a',shoe:'#e8e4dc',face:'W',look:{top:'puffer',topC:'#3a4a5a',top2:'#6a9ab0',legs:'trackp',legC:'#5a8aa0',hair:'longB',hairC:'#6a4a2a',beard:'',skin:'#e0bc9a',shoeC:'#e8e4dc',fem:1}},/* 16 Dec 2026: June (puffer, track pants, long hair with the side-swept fringe) */
   dee:{fem:1,top:'#4a6a92',top2:'#e8e4dc',leg:'#1e1e22',skin:'#8a5a3a',shoe:'#a8282a',face:'N',hair:'Hair_sidepart',hairC:'#141210',look:{top:'denim',topC:'#4a6a92',top2:'#e8e4dc',under:'#e8e4dc',legs:'jeans',legC:'#1e1e22',hair:'long',hairC:'#141210',beard:'',skin:'#8a5a3a',shoes:'hightops',shoeC:'#a8282a',fem:1}},
@@ -1292,6 +1293,29 @@ addEventListener('message',e=>{const d=e.data||{};if('marlowe3dTryOn' in d)lkMsg
 const CV={inno:null,mx:null,acts:{},cur:null,atk:0,punch:0,bar:null,fx:[],dead:0,mk:[-1,-1],rack:null,leds:[]};
 /* p73: rack B stands behind his 80% spot (27,13): front 0.95 tiles out from it, away from the middle (21,16), facing the middle */
 const RACK_AT=(()=>{const dx=27-21,dy=13-16,l=Math.hypot(dx,dy),ax=dx/l,ay=dy/l;return {x:27.5+ax*.95,y:13.5+ay*.95,ry:Math.atan2(-ax,-ay)};})();
+/* p74: Innolugu's own pieces and the glasses-off look */
+const IV={g:null,eyes:[],shades:[],floor:null,glass:0};
+function caveDress(I){if(!INNO_GLB||INNO_GLB[0]==='_')return;
+  new GLTFLoader().parse(b64buf(INNO_GLB),'',g=>{IV.g=g;const sk=[];I.traverse(o=>{if(o.isSkinnedMesh)sk.push(o);});const S0=sk[0];
+    const bone=n=>{let b=null;I.traverse(o=>{if(o.isBone&&o.name===n)b=o;});return b;};
+    const hang=(src,bn)=>{const b=bone(bn);if(!b||!S0)return null;const k=S0.skeleton.bones.indexOf(b);if(k<0)return null;
+      const m=src.clone();m.traverse(q=>{if(q.isMesh){q.castShadow=true;q.frustumCulled=false;const ms=Array.isArray(q.material)?q.material:[q.material];for(const x of ms){x.roughness=1;x.metalness=0;if(x.map){x.map.colorSpace=THREE.SRGBColorSpace;x.map.magFilter=THREE.NearestFilter;}}}});
+      m.matrixAutoUpdate=false;m.matrix.copy(S0.skeleton.boneInverses[k]).multiply(S0.bindMatrix);b.add(m);return m;};
+    const N=n=>g.scene.getObjectByName(n);hang(N('Inno_hair'),'head');hang(N('Inno_tie'),'chest');hang(N('Inno_square'),'chest');
+    const f=N('Inno_floor_shades').clone();f.traverse(q=>{if(q.isMesh){q.castShadow=true;q.material=q.material.clone();q.material.roughness=q.material.name==='shades_lens'?.35:1;q.material.metalness=0;}});f.visible=false;scene.add(f);IV.floor=f;window.__k3dinno=IV;});
+  /* the eyes: Face's eye_black split into his right (-x, cyan) and left (+x, purple), each its own glowing material */
+  I.traverse(o=>{if(!o.isSkinnedMesh)return;if(o.name==='Shades'||(o.parent&&o.parent.name==='Shades'))IV.shades.push(o);
+    if(o.material&&o.material.name==='eye_black'&&!IV.eyes.length){const G=o.geometry,ix=G.index.array,P=G.attributes.position,R=[],L=[];
+      for(let t=0;t<ix.length;t+=3){const x=P.getX(ix[t])+P.getX(ix[t+1])+P.getX(ix[t+2]);(x<0?R:L).push(ix[t],ix[t+1],ix[t+2]);}
+      const gR=G.clone();gR.setIndex(R);const gL=G.clone();gL.setIndex(L);o.geometry=gR;const mL=o.material.clone();
+      const oL=new THREE.SkinnedMesh(gL,mL);oL.name='Inno_eye_L';oL.frustumCulled=false;oL.bind(o.skeleton,o.bindMatrix);o.parent.add(oL);
+      if(o.morphTargetInfluences){oL.morphTargetDictionary=o.morphTargetDictionary;oL.morphTargetInfluences=o.morphTargetInfluences;}
+      o.material.emissive.set('#38e8ff');mL.emissive.set('#b24bff');o.material.emissiveIntensity=mL.emissiveIntensity=0;IV.eyes=[o.material,mL];}});}
+function caveGlass(I,b,now){const on=!!(b&&b[3]);for(const s of IV.shades)s.visible=!on;
+  if(on&&!IV.glass&&IV.floor){const a=I.rotation.y;IV.floor.position.set(I.position.x+Math.sin(a)*.45+Math.cos(a)*.2,0,I.position.z+Math.cos(a)*.45-Math.sin(a)*.2);IV.floor.rotation.y=a+.6;IV.floor.visible=true;}
+  if(!on&&IV.floor)IV.floor.visible=false;IV.glass=on?1:0;
+  if(IV.eyes.length){IV.eyes[0].emissiveIntensity=on?Math.max(0,1.6+.9*Math.sin(now*.009)*Math.sin(now*.0031)+(Math.random()<.03?-1.5:0)):0;
+    IV.eyes[1].emissiveIntensity=on?Math.max(0,1.6+.9*Math.sin(now*.0077+1)*Math.sin(now*.0027)+(Math.random()<.03?-1.5:0)):0;}}
 function caveRack(){if(CV.rack||!RACK_GLB||RACK_GLB[0]==='_')return;CV.rack=1;
   new GLTFLoader().parse(b64buf(RACK_GLB),'',g=>{const o=g.scene;o.position.set(RACK_AT.x*S,0,RACK_AT.y*S).add(CHOFF);o.rotation.y=RACK_AT.ry;
     o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;const ms=Array.isArray(m.material)?m.material:[m.material];for(const q of ms){q.roughness=1;q.metalness=0;if(q.map)q.map.colorSpace=THREE.SRGBColorSpace;
@@ -1313,7 +1337,7 @@ function caveHover(cx,cy){const el=document.getElementById('hover');mouse.set(cx
 function cvPlay(n,once){const a=CV.acts[n];if(!a||(a===CV.cur&&!once))return;a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,once?1:Infinity);a.clampWhenFinished=!!once;a.reset().play();if(CV.cur&&CV.cur!==a)a.crossFadeFrom(CV.cur,.15,false);CV.cur=a;}
 function cvSplat(pos,dmg,delay){CV.fx.push({pos,dmg,t:performance.now()+delay,s:null});}
 function caveFrame(dt,now){const d=CH.d,f=d.foe;caveRack();if(CV.rack&&CV.rack!==1){CV.rack.visible=true;for(const q of CV.leds)q.emissiveIntensity=.55+.45*Math.sin(now*.011+q.id)*Math.sin(now*.0037);}
-  if(f&&!CV.inno&&GLTF0){const c0=SkeletonUtils.clone(GLTF0.scene);delete c0.userData.armB;CV.inno=npcDress(c0,LOOKS.innocent);CV.inno.scale.setScalar(1.15);scene.add(CV.inno);
+  if(f&&!CV.inno&&GLTF0){const c0=SkeletonUtils.clone(GLTF0.scene);delete c0.userData.armB;CV.inno=npcDress(c0,LOOKS.innocent);CV.inno.scale.setScalar(1.15);scene.add(CV.inno);caveDress(CV.inno);
     CV.mx=new THREE.AnimationMixer(CV.inno);for(const c of GLTF0.animations)CV.acts[c.name]=CV.mx.clipAction(c);CV.mx.addEventListener('finished',e=>{if(e.action===CV.acts.Punch)CV.cur=null;});
     CV.bar=ftBar();CV.inno.position.set((f[0]+.5)*S,0,(f[1]+.5)*S).add(CHOFF);CV.atk=f[5];CV.punch=d.me?d.me[2]:0;}
   const I=CV.inno;if(I){I.visible=!!f&&!(f[4]&&f[7]>2500);
@@ -1323,13 +1347,13 @@ function caveFrame(dt,now){const d=CH.d,f=d.foe;caveRack();if(CV.rack&&CV.rack!=
         const busy=CV.cur===CV.acts.Punch&&CV.cur.isRunning();
         if(L>.03){I.position.add(v.multiplyScalar(Math.min(1,dt*8)));if(!busy)cvPlay('Walk');I.rotation.y=Math.atan2(g.x-I.position.x,g.z-I.position.z)||I.rotation.y;}
         else{if(!busy)cvPlay('Relaxed');const m=model.position;if(m.distanceTo(I.position)<2.2)I.rotation.y=Math.atan2(m.x-I.position.x,m.z-I.position.z);}}
-      CV.mx.update(dt);ftBarSet(CV.bar,f[2],f[3]);CV.bar.s.visible=I.visible&&!f[4]&&f[2]<f[3];CV.bar.s.position.copy(I.position).y+=2.35;}}
+      CV.mx.update(dt);caveGlass(I,d.boss,now);ftBarSet(CV.bar,f[2],f[3]);CV.bar.s.visible=I.visible&&!f[4]&&f[2]<f[3];CV.bar.s.position.copy(I.position).y+=2.35;}}
   if(d.me&&d.me[2]!==CV.punch){CV.punch=d.me[2];if(!doing&&!d.me[3]){doAct('punch');if(I&&!CV.dead)model.rotation.y=Math.atan2(I.position.x-model.position.x,I.position.z-model.position.z);}}
   if(d.me&&d.me[3]&&!CV.pd){CV.pd=1;doAct('die');}else if(d.me&&!d.me[3])CV.pd=0;
   for(const h of d.hits||[]){const who=h[0]==='p'?model:I;if(who)cvSplat(who,h[1],h[2]);}d.hits=[];
   for(const s of CV.fx){if(!s.s&&now>=s.t){s.s=ftSprite(ftSplatTex(s.dmg),.42,.42);s.t=now;}if(s.s){s.s.position.copy(s.pos.position).y+=1.25;s.s.material.opacity=Math.max(0,1-(now-s.t-700)/300);}}
   CV.fx=CV.fx.filter(s=>{if(s.s&&now-s.t>1000){scene.remove(s.s);return false;}return true;});}
-function caveEnd(){if(CV.inno)CV.inno.visible=false;if(CV.rack&&CV.rack!==1)CV.rack.visible=false;if(CV.bar)CV.bar.s.visible=false;for(const s of CV.fx)if(s.s)scene.remove(s.s);CV.fx=[];}
+function caveEnd(){if(CV.inno)CV.inno.visible=false;if(IV.floor)IV.floor.visible=false;IV.glass=0;if(CV.rack&&CV.rack!==1)CV.rack.visible=false;if(CV.bar)CV.bar.s.visible=false;for(const s of CV.fx)if(s.s)scene.remove(s.s);CV.fx=[];}
 new GLTFLoader().parse(b64buf(GLB_B64),'',gltf=>{
   model=gltf.scene;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
   model.traverse(o=>{const d=o.isMesh&&o.morphTargetDictionary;if(d&&d.Blink!==undefined)o.morphTargetInfluences[d.Blink]=0;});   /* p68: eyes open (Blink was exported at 1; the portrait sets its own) */
