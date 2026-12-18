@@ -51,6 +51,11 @@ fl = copy('Shades_floor', None); fold(fl)
 xf(fl, Mx.Translation((-.32, -.38, .012 - 1.645 + .03)) @ Mx.Translation(c) @ Mx.Rotation(math.radians(-90), 4, 'X') @ Mx.Rotation(math.radians(25), 4, 'Z') @ Mx.Translation(-c))
 mn = min(v.co.z for v in fl.data.vertices)
 for v in fl.data.vertices: v.co.z -= mn - .001
+# Cam (18 Dec): one cyan eye, one purple eye. His left eye (+x) gets its own pupil material eye_black_L
+fc = bpy.data.objects['Face']; eb = fc.data.materials.find('eye_black')
+ml = bpy.data.materials['eye_black'].copy(); ml.name = 'eye_black_L'; fc.data.materials.append(ml); il = len(fc.data.materials) - 1
+for pl in fc.data.polygons:
+    if pl.material_index == eb and pl.center.x > 0: pl.material_index = il
 # relaxed pose from the game's clip
 with bpy.data.libraries.load(os.path.join(M, 'Marlowe player animations.blend')) as (a, b): b.actions = ['Relaxed']
 rig.animation_data_create(); rig.animation_data.action = b.actions[0]
@@ -59,7 +64,7 @@ try:
     if len(sl): rig.animation_data.action_slot = sl[0]
 except Exception: pass
 COL = {'skin': '#4a2e1e', 'shirt': '#9a9ca6', 'shirt_button': '#e0e0e0', 'jeans': '#8e909a', 'jeans_seam': '#7e808a', 'eye': '#f0f0f0',
-       'brow': '#1a1210', 'lip': '#3a2018', 'eye_black': '#101010'}
+       'brow': '#1a1210', 'lip': '#3a2018', 'eye_black': '#101010', 'eye_black_L': '#101010'}
 h2 = lambda h: tuple((int(h[i:i + 2], 16) / 255) ** 2.2 for i in (1, 3, 5))
 for m in bpy.data.materials:
     if m.name in COL:
