@@ -24,7 +24,7 @@ patch(T, [
   "  if(d.sc==='cave'&&!st.cb){st.cb=1;for(const L of st.lights)if(L.isHemisphereLight)L.intensity*=CAVE_B.amb;}\n"
   "  if(d.walk){cam.yaw=CHYAW;cam.pitch=.7;cam.dist=CHD;}hovTile.visible=false;"),
  ("const CH=window.__ch={on:false,",
-  "const CAVE_B=window.__caveB={sun:8,amb:6,torch:2};   /* Cam picks: A 4,3,1.5  B 8,6,2  C 12,9,2.5 */   /* p71: cave light, times the 15 Dec values */\nconst CH=window.__ch={on:false,"),
+  "const CAVE_B=window.__caveB={sun:12,amb:9,torch:2.5};   /* Cam picked C (18 Dec) */   /* p71: cave light, times the 15 Dec values */\nconst CH=window.__ch={on:false,"),
  # camera: player-controlled in the cave
  ("  const c=d.cam||{f:1,p:.7,z:1.15},tgt=c.f||!c.pt?",
   "  if(d.walk&&!d.cam){const tg=model.position.clone().add(new THREE.Vector3(0,1,0));CH.ty.lerp(tg,Math.min(1,dt*6));CH.pitch=cam.pitch;CH.dist=cam.dist;   /* p71: turn, tilt, zoom as outside */\n"

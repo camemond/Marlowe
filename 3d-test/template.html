@@ -1187,7 +1187,7 @@ function npcDress(n,L){if(L.look){n.traverse(o=>{if(ITEM_MESH.has(o.name)||o.nam
   if(L.fem||(L.look&&L.look.fem)){n.traverse(o=>{const d=o.morphTargetDictionary;if(d&&o.morphTargetInfluences&&d.Female!==undefined){o.morphTargetInfluences=o.morphTargetInfluences.slice();o.morphTargetInfluences[d.Female]=1;}});n.scale.setScalar(.94);}
   return n;}
 const CHOFF=new THREE.Vector3(0,0,420),CHYAW=Math.PI/4,CHD=11;
-const CAVE_B=window.__caveB={sun:8,amb:6,torch:2};   /* Cam picks: A 4,3,1.5  B 8,6,2  C 12,9,2.5 */   /* p71: cave light, times the 15 Dec values */
+const CAVE_B=window.__caveB={sun:12,amb:9,torch:2.5};   /* Cam picked C (18 Dec) */   /* p71: cave light, times the 15 Dec values */
 const CH=window.__ch={on:false,d:null,sets:{},sc:null,ty:new THREE.Vector3(),pitch:.7,dist:CHD,sit:0,ruth:null,rmix:null,bg:null,fog:null};
 const chFadeEl=document.createElement('div');chFadeEl.style.cssText='position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:4';document.body.appendChild(chFadeEl);
 function chRoot(d){const tx=Math.floor(d.x),ty=Math.floor(d.y),pew=CH.sc&&SETS_DATA[CH.sc].objs.some(o=>o.type==='pew'&&o.y1===ty&&tx>=o.x1&&tx<=o.x2);   /* in a pew row he stands at the seat's front, as SitStart begins */
