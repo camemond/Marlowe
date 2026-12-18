@@ -93,6 +93,7 @@ const GLB_B64 = "__GLB__";
 const SETS_DATA = __SETS_DATA__;
 /* __SETS_JS__ */
 const CRAG_GLB = "__CRAG_GLB__";
+const RACK_GLB = '__RACK_GLB__';   /* p73: Innolugu's server racks (rack B) */
 const WIRED_GLB = '__WIRED_GLB__';   /* p72: eye chip A + wire bands for the wired machete and bow */
 const WIRED={wmachete:'machete',wcbow:'cbow'};const eqIn=e=>{e=e||{};const b=WIRED[e.weapon];return b?Object.assign({},e,{weapon:b,wired:e.weapon}):e;};
 const TIWRECK_GLBS = __TIWRECK_GLBS__;   /* p59: the two wrecked pickups hauling titanium (upright, on its side) */
@@ -1288,7 +1289,14 @@ function lkFrame(dt){const d=LK.d,P=d.p||{},b=d.kind==='barber',g=lkSpot(b,P),v=
   let dy=yaw-cam.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));cam.yaw+=dy*k;cam.pitch+=((P.pitch??(b?.2:.42))-cam.pitch)*k;cam.dist+=((P.dist??(b?2.5:3.6))-cam.dist)*k;cam.ty.lerp(tgt,k);
   if(LK.near==null)LK.near=camera.near;camera.near=Math.max(LK.near,cam.dist-1.05);camera.updateProjectionMatrix();}   /* cut away the wall, mirror counter or rack between the camera and you */
 addEventListener('message',e=>{const d=e.data||{};if('marlowe3dTryOn' in d)lkMsg(d.marlowe3dTryOn);});   /* marlowe3dLook is the game's look itself */
-const CV={inno:null,mx:null,acts:{},cur:null,atk:0,punch:0,bar:null,fx:[],dead:0,mk:[-1,-1]};
+const CV={inno:null,mx:null,acts:{},cur:null,atk:0,punch:0,bar:null,fx:[],dead:0,mk:[-1,-1],rack:null,leds:[]};
+/* p73: rack B stands behind his 80% spot (27,13): front 0.95 tiles out from it, away from the middle (21,16), facing the middle */
+const RACK_AT=(()=>{const dx=27-21,dy=13-16,l=Math.hypot(dx,dy),ax=dx/l,ay=dy/l;return {x:27.5+ax*.95,y:13.5+ay*.95,ry:Math.atan2(-ax,-ay)};})();
+function caveRack(){if(CV.rack||!RACK_GLB||RACK_GLB[0]==='_')return;CV.rack=1;
+  new GLTFLoader().parse(b64buf(RACK_GLB),'',g=>{const o=g.scene;o.position.set(RACK_AT.x*S,0,RACK_AT.y*S).add(CHOFF);o.rotation.y=RACK_AT.ry;
+    o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;const ms=Array.isArray(m.material)?m.material:[m.material];for(const q of ms){q.roughness=1;q.metalness=0;if(q.map)q.map.colorSpace=THREE.SRGBColorSpace;
+      if(q.emissiveMap){q.emissiveMap.colorSpace=THREE.SRGBColorSpace;q.emissive.set('#ffffff');CV.leds.push(q);}}}});
+    o.visible=!!(CH.on&&CH.d&&CH.d.walk);scene.add(o);CV.rack=o;window.__k3drack={o,leds:CV.leds,at:RACK_AT};},e=>{console.warn('rack',e);});}
 const caveSend=m=>{try{parent.postMessage({marlowe3dCave:m},'*');}catch(e){}};
 function chTap(cx,cy){if(!CH.d||!CH.d.walk)return;mouse.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(mouse,camera);
   if(CV.inno&&CV.inno.visible&&!CV.dead&&ray.intersectObject(CV.inno,true).length){marker.visible=false;caveSend({a:'atk'});return;}
@@ -1304,7 +1312,7 @@ function caveHover(cx,cy){const el=document.getElementById('hover');mouse.set(cx
   if(t===HOV.k)return;HOV.k=t;el.textContent='';const [v,n]=t.split('|');if(!n){el.textContent=v;return;}const sp=document.createElement('span');sp.className=v==='Attack'?'ye':'cy';sp.textContent=n;el.append(v+' ',sp);}
 function cvPlay(n,once){const a=CV.acts[n];if(!a||(a===CV.cur&&!once))return;a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,once?1:Infinity);a.clampWhenFinished=!!once;a.reset().play();if(CV.cur&&CV.cur!==a)a.crossFadeFrom(CV.cur,.15,false);CV.cur=a;}
 function cvSplat(pos,dmg,delay){CV.fx.push({pos,dmg,t:performance.now()+delay,s:null});}
-function caveFrame(dt,now){const d=CH.d,f=d.foe;
+function caveFrame(dt,now){const d=CH.d,f=d.foe;caveRack();if(CV.rack&&CV.rack!==1){CV.rack.visible=true;for(const q of CV.leds)q.emissiveIntensity=.55+.45*Math.sin(now*.011+q.id)*Math.sin(now*.0037);}
   if(f&&!CV.inno&&GLTF0){const c0=SkeletonUtils.clone(GLTF0.scene);delete c0.userData.armB;CV.inno=npcDress(c0,LOOKS.innocent);CV.inno.scale.setScalar(1.15);scene.add(CV.inno);
     CV.mx=new THREE.AnimationMixer(CV.inno);for(const c of GLTF0.animations)CV.acts[c.name]=CV.mx.clipAction(c);CV.mx.addEventListener('finished',e=>{if(e.action===CV.acts.Punch)CV.cur=null;});
     CV.bar=ftBar();CV.inno.position.set((f[0]+.5)*S,0,(f[1]+.5)*S).add(CHOFF);CV.atk=f[5];CV.punch=d.me?d.me[2]:0;}
@@ -1321,7 +1329,7 @@ function caveFrame(dt,now){const d=CH.d,f=d.foe;
   for(const h of d.hits||[]){const who=h[0]==='p'?model:I;if(who)cvSplat(who,h[1],h[2]);}d.hits=[];
   for(const s of CV.fx){if(!s.s&&now>=s.t){s.s=ftSprite(ftSplatTex(s.dmg),.42,.42);s.t=now;}if(s.s){s.s.position.copy(s.pos.position).y+=1.25;s.s.material.opacity=Math.max(0,1-(now-s.t-700)/300);}}
   CV.fx=CV.fx.filter(s=>{if(s.s&&now-s.t>1000){scene.remove(s.s);return false;}return true;});}
-function caveEnd(){if(CV.inno)CV.inno.visible=false;if(CV.bar)CV.bar.s.visible=false;for(const s of CV.fx)if(s.s)scene.remove(s.s);CV.fx=[];}
+function caveEnd(){if(CV.inno)CV.inno.visible=false;if(CV.rack&&CV.rack!==1)CV.rack.visible=false;if(CV.bar)CV.bar.s.visible=false;for(const s of CV.fx)if(s.s)scene.remove(s.s);CV.fx=[];}
 new GLTFLoader().parse(b64buf(GLB_B64),'',gltf=>{
   model=gltf.scene;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
   model.traverse(o=>{const d=o.isMesh&&o.morphTargetDictionary;if(d&&d.Blink!==undefined)o.morphTargetInfluences[d.Blink]=0;});   /* p68: eyes open (Blink was exported at 1; the portrait sets its own) */
