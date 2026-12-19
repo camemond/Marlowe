@@ -41,6 +41,7 @@ with sync_playwright() as pw:
     wait(3)
     g.q("perkOn.clear();for(const k of ['iron','bad','scyb'])if(!perk(k))togglePerk(k);cstM=1;")
     F = "[...__k3dug.t.FT.foes.values()].find(q=>q.type==='innocent')"
+    BODY = f"(()=>{{const f={F};let h=null,c=null;f.g.traverse(o=>{{if(o.isBone&&o.name==='hips')h=o;if(o.isBone&&o.name==='chest')c=o;}});const r=[];for(const b of [h,c]){{if(!b){{r.push(null);continue;}}b.updateWorldMatrix(true,false);const e=b.matrixWorld.elements;const fx=e[8],fz=e[10];let d=Math.atan2(fx,fz)-f.g.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));r.push(Math.round(d*57.3));}}return r}})()"
     ST = f"(()=>{{const f={F};const m=__k3d.model.position;const w=Math.atan2(m.x-f.g.position.x,m.z-f.g.position.z);let d=w-f.g.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));return [+f.face.toFixed(2),+f.g.rotation.y.toFixed(2),+w.toFixed(2),Math.round(Math.abs(d)*57.3),f.tgt,f.busy,f.rack?1:0,f.cur&&f.cur.getClip().name,!!f.moveT0]}})()"
     GS = "JSON.stringify([innoN().tx,innoN().ty,player.tx,player.ty,innoN().target,INNO.ph,action&&action.type,cstM,innoN().face])"
     for trial in range(4):
@@ -62,7 +63,7 @@ with sync_playwright() as pw:
         for k in range(30):
             wait(.3); s = fr.evaluate(ST)
             if k >= 12: worst = max(worst, s[3])
-            if k % 2 == 0: print('  [face,rotY,want,off deg,tgt,busy,rack,clip,moving]', s, ' game', g.q(GS))
+            if k % 2 == 0 or (s[7] or '').startswith('Inno'): print('  [face,rotY,want,off deg,tgt,busy,rack,clip,moving]', s, ' body turn [hips,chest] deg', fr.evaluate(BODY))
         if os.environ.get('SHOTS'): g.page.screenshot(path=os.path.join(os.environ['SHOTS'], f'first_{trial}.png'))
         res.append(worst); print('  worst angle off you after 3.6 s:', worst)
     print('\nRESULT worst per trial', res, 'errors', errs[:3])

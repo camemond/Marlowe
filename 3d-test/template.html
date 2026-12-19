@@ -1225,10 +1225,10 @@ function chStart(d){if(!model)return;if(CH.on)chEnd();CH.on=true;CH.sc=d.sc;
   player.path=[];player.moving=false;player.target=null;marker.visible=false;doing=null;CH.sit=0;
   model.position.copy(chRoot(d));model.rotation.y=Math.PI;CH.ty.copy(model.position).y+=1;CH.pitch=d.cam?d.cam.p:.7;CH.dist=CHD/((d.cam&&d.cam.z)||1.15);play('Relaxed');
   if(CH.ruth)CH.ruth.visible=false;for(const n of Object.values(CH.npc||{}))n.visible=false;
-  if(GLTF0)for(const [k,x,y,f] of d.npcs||[]){if(!LOOKS[k])continue;CH.npc=CH.npc||{};let n=CH.npc[k];if(!n){const c0=SkeletonUtils.clone(GLTF0.scene);delete c0.userData.armB;n=CH.npc[k]=npcDress(c0,LOOKS[k]);scene.add(n);
+  if(GLTF0)for(const [k,x,y,f] of d.npcs||[]){if(!LOOKS[k])continue;CH.npc=CH.npc||{};let n=CH.npc[k];if(!n){const c0=npcBase();delete c0.userData.armB;n=CH.npc[k]=npcDress(c0,LOOKS[k]);scene.add(n);
       const mx=new THREE.AnimationMixer(n),c=GLTF0.animations.find(c=>c.name==='Relaxed');if(c)mx.clipAction(c).play();NPCMIX.push(mx);}
     n.position.set((x+.5)*S,0,(y+.5)*S).add(CHOFF);n.rotation.y={N:Math.PI,S:0,E:Math.PI/2,W:-Math.PI/2}[f]||0;n.visible=true;}
-  if(d.ruth&&GLTF0){if(!CH.ruth){const n=npcDress(SkeletonUtils.clone(GLTF0.scene),LOOKS.ruth);scene.add(n);CH.ruth=n;CH.rmix=new THREE.AnimationMixer(n);
+  if(d.ruth&&GLTF0){if(!CH.ruth){const n=npcDress(npcBase(),LOOKS.ruth);scene.add(n);CH.ruth=n;CH.rmix=new THREE.AnimationMixer(n);
       const c=GLTF0.animations.find(c=>c.name==='SitLoop')||GLTF0.animations.find(c=>c.name==='Relaxed');const a=CH.rmix.clipAction(c);a.time=1.7;a.play();}
     CH.ruth.position.copy(chSeat({x:16.55,y:15.5}));CH.ruth.rotation.y=Math.PI;CH.ruth.visible=true;}}
 function chEnd(){if(!CH.on)return;CH.on=false;caveEnd();marker.visible=false;hovTile.visible=false;HOV.k='';for(const k in CH.sets)CH.sets[k].group.visible=false;if(CH.ruth)CH.ruth.visible=false;for(const n of Object.values(CH.npc||{}))n.visible=false;
@@ -1278,7 +1278,7 @@ function styMsg(d){STY.d=d;styHide();
     T.mat.visible=!op&&!!m;T.mat.position.z=m===2?S*.55:0;}}}
 function styFrame(dt){const d=STY.d;if(!d||!GLTF0)return;const on=new Set();
   for(const [k,x,y,mv,al] of d.act||[]){on.add(k);let A=STY.act[k];
-    if(!A){const c0=SkeletonUtils.clone(GLTF0.scene);delete c0.userData.armB;const n=npcDress(c0,LOOKS[k]);scene.add(n);const mx=new THREE.AnimationMixer(n),acts={};
+    if(!A){const c0=npcBase();delete c0.userData.armB;const n=npcDress(c0,LOOKS[k]);scene.add(n);const mx=new THREE.AnimationMixer(n),acts={};
       for(const c of GLTF0.animations)acts[c.name]=mx.clipAction(c);A=STY.act[k]={n,mx,acts,cur:null};n.position.set(x*S,tileH(Math.floor(x),Math.floor(y)),y*S);}
     const g=new THREE.Vector3(x*S,tileH(Math.floor(x),Math.floor(y)),y*S),v=g.clone().sub(A.n.position);v.y=0;
     if(v.length()>.02){A.n.position.add(v.multiplyScalar(Math.min(1,dt*10)));const want=Math.atan2(g.x-A.n.position.x,g.z-A.n.position.z);let r=want-A.n.rotation.y;r=Math.atan2(Math.sin(r),Math.cos(r));A.n.rotation.y+=r*Math.min(1,dt*8);}
@@ -1371,7 +1371,7 @@ function ugMenu(cx,cy){if(!model||FT.dead)return;closeMenu();const t=ugTile(cx,c
 /* p76: Innolugu is a normal 3D foe (ftFoes/ftFrame draw his walk, Attack, Die, bar and splats). His model is the player model
    in his look, built once and reused (his hair, tie, square and eyes hang on it); Idle/Walk/Attack/Die are Relaxed/Walk/Punch/Die. */
 function innoBuild(f){if(!GLTF0)return;let g=CV.inno;
-  if(!g){const c0=SkeletonUtils.clone(GLTF0.scene);delete c0.userData.armB;g=CV.inno=npcDress(c0,LOOKS.innocent);g.scale.setScalar(1.15);caveDress(g);}
+  if(!g){const c0=npcBase();delete c0.userData.armB;g=CV.inno=npcDress(c0,LOOKS.innocent);g.scale.setScalar(1.15);caveDress(g);}
   g.visible=true;scene.add(g);f.g=g;f.h=2.07;f.mx=new THREE.AnimationMixer(g);f.acts={};
   for(const [k,n] of [['Idle','Relaxed'],['Walk','Walk'],['Attack','Punch'],['Die','Die']]){const c=GLTF0.animations.find(c=>c.name===n);if(c)f.acts[k]=f.mx.clipAction(c);}
   f.mx.addEventListener('finished',e=>{if(e.action===f.cur&&f.cur!==f.acts.Die){f.busy=0;ftLoop(f);}});f.cur=null;ftPlay(f,'Idle');ftPlace(f);innoAnims(f);}
@@ -1581,13 +1581,17 @@ function ugFrame(dt,now){const st=UG.st;if(st){st.tick(now/1000,camera,cam.ty);f
 addEventListener('message',e=>{const d=e.data||{};if(!('marlowe3dUG' in d))return;const u=d.marlowe3dUG;UG.d=u||null;if(!CH.on)chFadeEl.style.opacity=u?Math.max(0,Math.min(1,+u.fade||0)):0;});
 UG.t={ugWalk:(x,y)=>ugWalk(x,y),ugTap:(x,y)=>ugTap(x,y),ugHover:(x,y)=>ugHover(x,y),caveSend:m=>caveSend(m),ftTake:q=>ftTake(q),get FT(){return FT;},get CV(){return CV;}};   /* test hook (tests/k3d_ug_test.py) */
 function caveEnd(){if(IV.floor)IV.floor.visible=false;IV.glass=0;if(CV.rack&&CV.rack!==1)CV.rack.visible=false;}   /* p76: he leaves with the foes list */
+/* p103: people are copied from NPCB, a copy of the player model taken at load and never shown or moved, so they never take
+   your position or turn (a copied north-facing turn came back as x = z = -pi and Innolugu was drawn mirrored, facing away) */
+let NPCB=null;const npcBase=()=>{const c=SkeletonUtils.clone(NPCB);delete c.userData.armB;delete c.userData.pitB;return c;};
 new GLTFLoader().parse(b64buf(GLB_B64),'',gltf=>{
   model=gltf.scene;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
   model.traverse(o=>{const d=o.isMesh&&o.morphTargetDictionary;if(d&&d.Blink!==undefined)o.morphTargetInfluences[d.Blink]=0;});   /* p68: eyes open (Blink was exported at 1; the portrait sets its own) */
   applyEquip(model,EQ);applyLook(model,LOOK,EQ);
   scene.add(model);mixer=new THREE.AnimationMixer(model);for(const c of gltf.animations)ACT[c.name]=mixer.clipAction(c);mixer.addEventListener('finished',e=>{if(doing&&e.action===cur)nextAct();});play(idleClip());
   const relaxed=gltf.animations.find(c=>c.name==='Relaxed');
-  GLTF0=gltf;for(const p of NPCS){const L=LOOKS[p.t];const n=npcDress(SkeletonUtils.clone(gltf.scene),L);NPCMAP[p.t+','+p.x1+','+p.y1]=n;if(STY.d)styHide();
+  GLTF0=gltf;NPCB=SkeletonUtils.clone(gltf.scene);NPCB.position.set(0,0,0);NPCB.rotation.set(0,0,0);NPCB.scale.set(1,1,1);NPCB.updateMatrixWorld(true);   /* p103: the clean base every person is copied from */
+  for(const p of NPCS){const L=LOOKS[p.t];const n=npcDress(npcBase(),L);NPCMAP[p.t+','+p.x1+','+p.y1]=n;if(STY.d)styHide();
     n.position.set((p.x1+.5)*S,p.fl?F2:base(p),(p.y1+.5)*S);if(p.fl)F2OBJ.push(n);n.rotation.y={N:Math.PI,S:0,E:Math.PI/2,W:-Math.PI/2}[L.face];scene.add(n);
     const mx=new THREE.AnimationMixer(n);const sc=L.sit&&gltf.animations.find(c=>c.name==='SitLoop');
     if(sc){const fx=Math.sin(n.rotation.y),fz=Math.cos(n.rotation.y),b=n.position.clone();   /* p51: sits on his crate (Cam, 17 Dec) */
@@ -2050,7 +2054,7 @@ function ptModel(w){if(!GLTF0)return null;
   else{if(PT.m[w])return PT.m[w];}
   const L=w==='you'?{look:LOOK}:LOOKS[w==='lin'?'kcook':w];if(!L)return null;
   if(PT.m[w])PT.sc.remove(PT.m[w].n);
-  const c0=SkeletonUtils.clone(GLTF0.scene);delete c0.userData.armB;n=npcDress(c0,L);
+  const c0=npcBase();delete c0.userData.armB;n=npcDress(c0,L);
   if(w==='you'){applyEquip(n,EQ);applyLook(n,LOOK,EQ);}
   n.traverse(o=>{if(o.name.startsWith('Held_'))o.visible=false;});
   const mx=new THREE.AnimationMixer(n),c=GLTF0.animations.find(c=>c.name==='Relaxed');if(c){const a=mx.clipAction(c);a.play();a.paused=true;}
@@ -2142,7 +2146,7 @@ function wkMake(){
 
   let ARM_LIFT=.16,ARM_AMP=.5,ARM_OUT=.3;   /* Cam: "clipping at his armpit": upper arms turned out from the chest so the sleeves clear the torso */
   const P={};
-  function person(look){const c=SkeletonUtils.clone(GLTF0.scene);delete c.userData.armB;delete c.userData.pitB;c.position.set(0,0,0);c.rotation.set(0,0,0);const n=npcDress(c,look);n.traverse(o=>{if(o.name.startsWith('Held_'))o.visible=false;if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(n);
+  function person(look){const c=npcBase();delete c.userData.armB;delete c.userData.pitB;c.position.set(0,0,0);c.rotation.set(0,0,0);const n=npcDress(c,look);n.traverse(o=>{if(o.name.startsWith('Held_'))o.visible=false;if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(n);
     const mx=new THREE.AnimationMixer(n);return {n,mx,clip:k=>GLTF0.animations.find(c=>c.name===k)};}
   const V1=new THREE.Vector3(),V2=new THREE.Vector3(),Q1=new THREE.Quaternion(),E1=new THREE.Euler();
   const bone=(p,k)=>p.n.getObjectByName(k);
