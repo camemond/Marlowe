@@ -31,19 +31,17 @@ with sync_playwright() as pw:
     starts = [i for i, t in enumerate(r) if t[1]]
     gaps = [b - a for a, b in zip(starts, starts[1:])]
     check('at the rack: in phase 2', g.q("INNO.ph") == 2)
-    check('at the rack: shots start 4 ticks apart', len(gaps) >= 3 and all(x == 4 for x in gaps), gaps)
+    check('at the rack: shots start on the 4-tick beat (a stomp or copies can take a turn, p99)', len(gaps) >= 3 and all(x % 4 == 0 for x in gaps), gaps)
     perkoff = g.q("perkOn.size")
     hitt = [i for i, t in enumerate(r) if t[3]]
     check('at the rack: each shot lands 4 ticks after it starts', all((s + 4) in hitt for s in starts if s + 4 < len(r)), [starts, hitt])
-    # 3. phase 1, out of reach: the shot lands 4 ticks after it starts, then a swing the same tick if you're beside him
-    g.q("innoReset();IN.hp=IN.hpMax;IN.tx=IN.px=22;IN.ty=IN.py=16;IN.target=true;INNO.ct=1e9;INNO.rt=1e9;IN.cd=0;INNO.far=4;player.tx=player.px=16;player.ty=player.py=16;")
-    r = json.loads(g.q(LOG % 1)); s0 = r[0][1]
-    check('out of reach: he starts a shot', s0 > 0, r)
-    g.q("player.tx=player.px=IN.tx-1;player.ty=player.py=IN.ty;")   # step in beside him while it flies
-    r = json.loads(g.q(LOG % 4))
-    check('the shot and his swing both land on the 4th tick', [t[3] for t in r] == [0, 0, 0, 2], [t[3] for t in r])
-    r = json.loads(g.q(LOG % 5))
-    check('his next swing is 4 ticks later', [t[3] for t in r][:4] == [0, 0, 0, 1], [t[3] for t in r])
+    # 3. phase 1 (p99, Scurrius): out of reach he walks in and stomps, never a shot; beside you his attacks are 4 ticks apart
+    g.q("innoReset();IN.hp=IN.hpMax;IN.tx=IN.px=22;IN.ty=IN.py=16;IN.target=true;IN.cd=0;INNO.rock=[];player.tx=player.px=16;player.ty=player.py=16;")
+    r = json.loads(g.q(LOG % 8))
+    check('phase 1 out of reach: no shot', all(t[1] == 0 for t in r), r)
+    g.q("innoReset();IN.hp=IN.hpMax;IN.tx=IN.px=22;IN.ty=IN.py=16;IN.target=true;IN.cd=0;INNO.rock=[];player.tx=player.px=21;player.ty=player.py=16;")
+    at = json.loads(g.q("(()=>{const o=[];for(let i=0;i<40;i++){hp=99;IN.atk=0;const q=INNO.seq;gameTick();if(IN.atk||INNO.seq!==q)o.push(ticks);}return JSON.stringify(o)})()"))
+    check('phase 1 beside: an attack every 4 ticks', len(at) >= 9 and all(b - a == 4 for a, b in zip(at, at[1:])), at)
     check('no script errors', not g.errors, g.errors[:3])
     g.close()
 print(f'{ok} passed, {bad} failed')

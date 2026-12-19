@@ -38,7 +38,7 @@ with sync_playwright() as pw:
     check('rack picks ranged/cybernetics at random', len(seq) >= 30 and not alt and 'r' in seq and 'c' in seq, seq)
     # ---- rules: the melee shield blocks his melee (phase 1 and 3) and the copies' hits
     r = g.q("""(()=>{const n=innoN();innoReset();n.hp=n.hpMax;n.dead=0;n.target=true;n.ownAtk=0;INNO.rt=1e9;INNO.ct=1e9;n.tx=21;n.ty=19;player.tx=21;player.ty=20;
-      perkOn.clear();perkOn.add('smel');nv=70;let lost=0,sw=0;for(let i=0;i<300;i++){const h0=hp,a0=n.atk;npcTick();innoTick();if(n.atk!==a0)sw++;lost+=Math.max(0,h0-hp);hp=70;nv=70;if(!perk('smel'))perkOn.add('smel');}
+      perkOn.clear();perkOn.add('smel');nv=70;let lost=0,sw=0;for(let i=0;i<300;i++){const h0=hp,a0=n.atk;npcTick();innoTick();INNO.rock=[];if(n.atk!==a0)sw++;lost+=Math.max(0,h0-hp);hp=70;nv=70;if(!perk('smel'))perkOn.add('smel');}
       return [lost,sw];})()""")
     check('melee shield: no damage from his melee (phase 1)', r[0] == 0 and r[1] > 5, r)
     r = g.q("""(()=>{const n=innoN();innoClones(n);const c=npcs.filter(q=>q.innoClone);for(const q of c){q.tx=player.tx+1;q.ty=player.ty;q.target=true;}let lost=0,sw=0;

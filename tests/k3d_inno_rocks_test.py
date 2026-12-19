@@ -44,7 +44,7 @@ with sync_playwright() as pw:
     wait(3); check('in the cave through the test portal', g.q("TESTM") is True and g.q("scene") == 'cave')
     g.q("attackNpc(innoN())"); wait(2)
     # watch a volley: first sight, the fall, the landing, the clean-up
-    g.q("INNO.ct=1e9;INNO.rt=1;"); seen = None; fell = False; shots = 0; landed = False; tiles_ok = False
+    g.q("innoRocks();"); seen = None; fell = False; shots = 0; landed = False; tiles_ok = False
     for i in range(140):
         wait(.05); g.q("hp=70")
         r = fr.evaluate("(()=>{const R=__k3drk;let vis=0,sh=0,n=0;for(const r of R.live.values())for(const d of r.d){n++;if(d.b.visible)vis++;if(d.sh.material.opacity>.2)sh++;}return [R.live.size,n,vis,sh,R.fx.length]})()")
@@ -60,19 +60,20 @@ with sync_playwright() as pw:
         if landed and fell: break
     check('the boulder drops out of the roof before it lands', fell)
     check('breaks up on landing', landed)
-    g.q("INNO.rt=1e9")
+    g.q("action=null;innoN().target=false;INNO.wind=null")   # p99: rocks come from his stomps; stop the fight so they stop
     t = time.time()
-    while time.time() - t < 8 and g.q("INNO.rock.length"): wait(.2); g.q("hp=70")
-    wait(3)
+    OFF = "hp=70;action=null;innoN().target=false;INNO.wind=null"   # p99: keep the fight off (he stomps while it's on)
+    while time.time() - t < 8 and g.q("INNO.rock.length"): wait(.2); g.q(OFF)
+    for _ in range(15): wait(.2); g.q(OFF)
     t = time.time()
     while time.time() - t < 8 and fr.evaluate("__k3drk.fx.length"): wait(.2)
-    check('pieces and dust cleared afterwards', fr.evaluate("__k3drk.fx.length") == 0 and fr.evaluate("__k3drk.live.size") == 0, fr.evaluate("[__k3drk.fx.length,__k3drk.live.size]"))
+    check('pieces and dust cleared afterwards', fr.evaluate("__k3drk.fx.length") == 0 and fr.evaluate("__k3drk.live.size") == 0, [fr.evaluate("[__k3drk.fx.length,__k3drk.live.size,[...__k3drk.live.keys()].join()]"), g.q("JSON.stringify([INNO.rock.map(r=>[r.id,r.t]),innoN().target,action&&action.type,player.retal?1:0,INNO.ph,scene])")])
     check('80 triangles per boulder, smooth', fr.evaluate("(__k3drk.geo.index?__k3drk.geo.index.count:__k3drk.geo.attributes.position.count)/3") == 80 and fr.evaluate("!!__k3drk.geo.index"))
     # phase 2: none
-    g.q("innoN().hp=Math.floor(innoN().hpMax*.7)"); wait(8)
-    check('no boulders in phase 2', g.q("INNO.ph") == 2 and g.q("INNO.rock.length") == 0 and fr.evaluate("__k3drk.live.size") == 0)
+    g.q("innoN().target=true;innoN().hp=Math.floor(innoN().hpMax*.7)"); wait(8)
+    check('phase 2 (p99: he can stomp here too)', g.q("INNO.ph") == 2)
     # leaving clears everything
-    g.q("innoN().hp=Math.floor(innoN().hpMax*.2)"); wait(6); g.q("INNO.rt=1"); wait(1.2)
+    g.q("innoN().hp=Math.floor(innoN().hpMax*.2)"); wait(6); g.q("innoRocks()"); wait(1.2)
     n3 = fr.evaluate("__k3drk.live.size"); check('boulders in phase 3', g.q("INNO.ph") == 3 and n3 >= 1, [g.q("INNO.ph"), n3])
     g.page.screenshot(path=os.path.join(OUT, 'rocks_phase3.png'))
     check('no page errors', not [e for e in errs if 'font' not in e.lower()], errs)

@@ -73,10 +73,10 @@ with sync_playwright() as pw:
     t = time.time()
     while time.time() - t < 24 and not ('r' in seen and 'c' in seen):
         wait(.1); st = fr.evaluate(f"[{A}.RF.t,{A}.RF.k,{A}.RF.st,{A}.RF.glow&&{A}.RF.glow.material.opacity]")
-        if st[0] >= 0 and st[1] and st[1] not in seen:
+        if 0 <= st[0] < .4 and st[1] and st[1] not in seen:   # p99: only a wind-up seen from its start
             seen[st[1]] = st[2]
             t2 = time.time(); gl = 0; vis = False
-            while time.time() - t2 < 5 and fr.evaluate(f"{A}.RF.t>=0&&{A}.RF.t<{A}.RF.dur+.1"):
+            while time.time() - t2 < 5 and fr.evaluate(f"{A}.RF.t>=0&&{A}.RF.t<{A}.RF.dur+.1&&{A}.RF.k==='{st[1]}'"):
                 wait(.03); gl = max(gl, fr.evaluate(f"{A}.RF.glow.material.opacity")); vis = vis or fr.evaluate(f"{A}.RF.grp.children.some(o=>o.visible)")
             seen[st[1] + '_glow'] = gl
             shots('fly_' + st[1], yaws=(float(os.environ.get('YAW', '2.4')),), pitch=.3, dist=float(os.environ.get('DIST', '6')))

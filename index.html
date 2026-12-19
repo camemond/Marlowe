@@ -2543,46 +2543,54 @@ function campStart(){const F=story.fence;CAMP.ph=1;player.path=[];action=null;co
 /* p69: Innolugu, the endgame boss (OSRS Scurrius solo, Cam's changes; innolugu_plan.md). Phase 1 melee (shots only if you keep away),
    80%: walks to his spot and alternates cybernetics and ranged, 30%: glasses off, to the middle, melee with warned shots.
    Rocks fall all fight; he calls six copies of himself. All in the cave scene; leaving or dying resets him. */
-const INNO={ph:1,mv:null,wind:null,alt:0,rock:[],rt:12,ct:20,far:0,ev:0,seq:0,stuck:0,pre:0,cid:0},INNO_RIG=[27,13],INNO_MID=[21,16];
+const INNO={ph:1,mv:null,wind:null,rock:[],ev:0,seq:0,stuck:0,cid:0,waves:0,lastRat:-1e9,rc:0},INNO_RIG=[27,13],INNO_MID=[21,16];
 function innoN(){return npcs.find(q=>q.type==='innocent');}
 function innoClear(){for(let k=npcs.length-1;k>=0;k--)if(npcs[k].innoClone){if(action&&action.npc===npcs[k])action=null;npcs.splice(k,1);}}
-function innoReset(){Object.assign(INNO,{ph:1,mv:null,wind:null,alt:0,rock:[],rt:12,ct:20,far:0,ev:0,stuck:0,pre:0});const n=innoN();if(n){n.ownAtk=0;n.glass=0;}innoClear();}
-function innoDmg(dmg){hp=Math.max(0,hp-dmg);const now=performance.now();hits.push({e:player,dmg,t:now});player.hbar=now;renderSkills();if(hp<=0)playerDie();}
+function innoReset(){Object.assign(INNO,{ph:1,mv:null,wind:null,rock:[],ev:0,stuck:0,waves:0,lastRat:-1e9,rc:0});const n=innoN();if(n){n.ownAtk=scene==='cave'?1:0;n.glass=0;}innoClear();}   /* p99: in the cave he always runs his own attacks */
+function innoDmg(dmg,n){hp=Math.max(0,hp-dmg);const now=performance.now();hits.push({e:player,dmg,t:now});player.hbar=now;renderSkills();if(hp<=0){playerDie();return;}
+ if(n&&SETS.ar!==false&&!(action&&action.type==='fight')&&!player.retal&&retalOK()){player.retal={n,t:ticks+1};atkNext=ticks+Math.ceil(wSpeed()/2);}}   /* p99: his attacks set off auto-retaliate like any enemy's (npcTick no longer swings for him) */
 /* p87: his swing, for the tick a rack shot lands (npcTick has already passed him by then) */
-function innoSwing(n){const pm=perk('iron')?.85:perk('thick')?.92:1;n.cd=n.speed;n.atk=performance.now();innoDmg(perk('smel')?0:Math.random()<npcHitChance(n)*pm?Math.floor(Math.random()*(n.max+1)):0);}
+function innoSwing(n){const pm=perk('iron')?.85:perk('thick')?.92:1;n.cd=n.speed;n.atk=performance.now();innoDmg(perk('smel')?0:Math.random()<npcHitChance(n)*pm?Math.floor(Math.random()*(n.max+1)):0,n);}
 const innoCast=(n,now)=>{INNO.wind={k:Math.random()<.5?'r':'c',t:4,L:4,id:++INNO.cid};n.atk=now;n.face=player.tx<n.tx?-1:1;};   /* p87: lands 4 ticks after he starts, like Scurrius's ranged and magic */
-function innoShot(n,k){const pm=perk('iron')?.85:perk('thick')?.92:1;let d=Math.random()<hitChance(n.aroll[k],plyDefRoll())*pm?Math.floor(Math.random()*(n.maxk[k]+1)):0;if(perk(k==='r'?'srng':'scyb'))d=0;innoDmg(d);}
-function innoFree(x,y,n){return x>=8&&x<=34&&y>=4&&y<=30&&!block[y*N+XO+x]&&!(x===player.tx&&y===player.ty)&&!npcs.some(o=>o!==n&&!o.dead&&(o.sc||'world')==='cave'&&o.tx===x&&o.ty===y);}
+function innoShot(n,k){const pm=perk('iron')?.85:perk('thick')?.92:1;let d=Math.random()<hitChance(n.aroll[k],plyDefRoll())*pm?Math.floor(Math.random()*(n.maxk[k]+1)):0;if(perk(k==='r'?'srng':'scyb'))d=0;innoDmg(d,n);}
+function innoFree(x,y,n,walk){return x>=8&&x<=34&&y>=4&&y<=30&&!block[y*N+XO+x]&&!(x===player.tx&&y===player.ty)&&!npcs.some(o=>o!==n&&!o.dead&&!(walk&&o.innoClone)&&(o.sc||'world')==='cave'&&o.tx===x&&o.ty===y);}   /* p99: his own copies don't stop his walk to the rack or the middle */
 function innoStep(n,g){const dx=Math.sign(g[0]-n.tx),dy=Math.sign(g[1]-n.ty);if(!dx&&!dy)return true;
- for(const[a,b]of[[dx,dy],[dx,0],[0,dy]])if((a||b)&&innoFree(n.tx+a,n.ty+b,n)){n.tx+=a;n.ty+=b;if(a)n.face=a;return n.tx===g[0]&&n.ty===g[1];}
+ for(const[a,b]of[[dx,dy],[dx,0],[0,dy]])if((a||b)&&innoFree(n.tx+a,n.ty+b,n,1)){n.tx+=a;n.ty+=b;if(a)n.face=a;return n.tx===g[0]&&n.ty===g[1];}
  if(++INNO.stuck>6){INNO.stuck=0;return true;}return false;}
 function innoClones(n){let c=0;for(let r=1;r<=3&&c<6;r++)for(let dy=-r;dy<=r&&c<6;dy++)for(let dx=-r;dx<=r&&c<6;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const x=n.tx+dx,y=n.ty+dy;if(!innoFree(x,y,null)||Math.random()<.35)continue;
   const d=NPCDEF.innoclone;npcs.push(Object.assign({},d,{kind:'npc',type:'innoclone',innoClone:1,oneHit:1,sc:'cave',hpMax:1,hp:1,ar:AREAS.boss,sx:x,sy:y,tx:x,ty:y,px:x,py:y,x:x+.5,y:y+.5,cd:2,target:true,dead:0,dying:0,face:1,h:50,hbar:-1e9,atk:-1e9,walk:0}));c++;}
- if(c)chat('Innolugu touches his glasses. Copies of him step out of the dark.','w');}
+ if(c)chat('Copies of him step out of the dark.','w');}
 function innoRocks(){const k=INNO.ph===1?3:INNO.ph===2?5:7,t=[[player.tx,player.ty]];for(let i=0;i<40&&t.length<=k;i++){const x=player.tx+Math.floor(Math.random()*7)-3,y=player.ty+Math.floor(Math.random()*7)-3;if(!block[y*N+XO+x]&&!t.some(q=>q[0]===x&&q[1]===y))t.push([x,y]);}
- INNO.rock.push({id:++INNO.seq,t:7,tiles:t});}   /* p87: Scurrius's rubble lands 7 ticks after its shadows */
+ INNO.rock.push({id:++INNO.seq,t:7,tiles:t});}
+/* p99: Scurrius's attack picks (OSRS Wiki + tsps live captures). A stomp drops the rubble; the copies are one of his attacks below 80%,
+   never while any live, 41+ ticks apart, 12 waves at most, and step out 2 ticks after the call */
+const INNO_ATK={2:[['r',4],['c',4],['s',2],['k',1]],3:[['r',2],['c',2],['s',3],['k',1]]};
+const innoRatOK=()=>INNO.waves<12&&ticks-INNO.lastRat>=41&&!INNO.rc&&!npcs.some(q=>q.innoClone&&!q.dead);
+function innoStomp(n){innoRocks();n.cd=n.speed;}
+function innoPick(n,now){const L=INNO_ATK[INNO.ph].filter(([k])=>k!=='k'||innoRatOK());let r=Math.random()*L.reduce((a,b)=>a+b[1],0),k=L[0][0];for(const [q,w] of L){if((r-=w)<0){k=q;break;}}
+ if(k==='r'||k==='c'){innoCast(n,now);INNO.wind.k=k;return;}if(k==='s'){innoStomp(n);return;}
+ INNO.waves++;INNO.lastRat=ticks;INNO.rc=2;n.cd=n.speed;chat('Innolugu touches his glasses.','w');}   /* p87: Scurrius's rubble lands 7 ticks after its shadows */
 function innoTick(){const n=innoN();if(!n)return;
- if(scene!=='cave'){if(INNO.ph!==1||INNO.rock.length||npcs.some(q=>q.innoClone)||(!n.dead&&n.hp<n.hpMax)){innoReset();if(!n.dead)n.hp=n.hpMax;n.target=false;n.tx=n.sx;n.ty=n.sy;}return;}
+ if(scene!=='cave'){if(INNO.ph!==1||INNO.rock.length||npcs.some(q=>q.innoClone)||(!n.dead&&n.hp<n.hpMax)){innoReset();if(!n.dead)n.hp=n.hpMax;n.target=false;n.tx=n.sx;n.ty=n.sy;}n.ownAtk=0;return;}
  for(let k=npcs.length-1;k>=0;k--){const q=npcs[k];if(q.innoClone&&q.dead&&performance.now()-q.dying>1600)npcs.splice(k,1);}
  if(n.dead){if(INNO.ph!==1||INNO.rock.length||npcs.some(q=>q.innoClone&&!q.dead)){innoReset();for(const q of npcs)if(q.innoClone&&!q.dead){q.dead=1e9;q.hp=0;q.dying=performance.now();}}return;}
  if(player.dieT)return;
- INNO.rock=INNO.rock.filter(r=>{if(--r.t>0)return true;if(r.tiles.some(q=>q[0]===player.tx&&q[1]===player.ty))innoDmg(8+Math.floor(Math.random()*15));return false;});
+ INNO.rock=INNO.rock.filter(r=>{if(--r.t>0)return true;if(r.tiles.some(q=>q[0]===player.tx&&q[1]===player.ty))innoDmg(15+Math.floor(Math.random()*8));return false;});   /* p99: 15-22 in solo (Wiki) */
+ n.ownAtk=1;   /* p99: he runs all his own moves and attacks (npcTick skips him) */
+ if(INNO.rc&&--INNO.rc===0)innoClones(n);
  if(!n.target)return;
- if(INNO.ph!==2&&--INNO.rt<=0){innoRocks();INNO.rt=INNO.ph===1?16:8;}   /* p69b: no rocks while he alternates at his rack */
- if(--INNO.ct<=0){INNO.ct=50;if(!npcs.some(q=>q.innoClone&&!q.dead))innoClones(n);}
- const now=performance.now(),adj=orthoAdj(n.tx,n.ty,player.tx,player.ty);
- if(INNO.ph===1&&n.hp<=n.hpMax*.8){INNO.ph=2;INNO.mv=INNO_RIG;INNO.wind=null;INNO.stuck=0;n.ownAtk=1;n.cd=2;chat('Innolugu backs away across the cave.','w');}
- else if(INNO.ph===2&&n.hp<=n.hpMax*.3){INNO.ph=3;INNO.wind=null;INNO.mv=null;INNO.ev=4;n.ownAtk=1;n.glass=1;chat('Innolugu pulls off his glasses and drops them. His eyes are lit from inside.','w');}
+ const now=performance.now();
+ if(INNO.ph===1&&n.hp<=n.hpMax*.8){INNO.ph=2;INNO.mv=INNO_RIG;INNO.wind=null;INNO.stuck=0;n.cd=2;chat('Innolugu backs away across the cave.','w');}
+ else if(INNO.ph===2&&n.hp<=n.hpMax*.3){INNO.ph=3;INNO.wind=null;INNO.mv=null;INNO.ev=4;n.glass=1;chat('Innolugu pulls off his glasses and drops them. His eyes are lit from inside.','w');}
  if(INNO.ev>0){if(--INNO.ev===0){INNO.mv=INNO_MID;INNO.stuck=0;}return;}
- if(INNO.mv){if(innoStep(n,INNO.mv)){INNO.mv=null;if(INNO.ph===3)n.ownAtk=0;n.cd=2;}return;}
+ if(INNO.mv){if(innoStep(n,INNO.mv)){INNO.mv=null;n.cd=2;}return;}
  /* p87: a shot lands 4 ticks after it starts and his next attack comes on that same tick (Scurrius: 4-tick attacks) */
- if(INNO.wind){if(--INNO.wind.t>0)return;innoShot(n,INNO.wind.k);INNO.wind=null;n.cd=0;
-  if(INNO.ph===2){innoCast(n,now);return;}   /* p83: a random pick, not alternating (Cam) */
-  n.ownAtk=0;if(adj){innoSwing(n);return;}}
- if(INNO.ph===2){if(n.cd>0)n.cd--;if(n.cd<=0)innoCast(n,now);return;}
- INNO.far=adj?0:INNO.far+1;
- if(INNO.pre||(INNO.far>=4&&n.cd<=0)){INNO.pre=0;n.ownAtk=1;innoCast(n,now);INNO.far=0;}
- else if(INNO.ph===3&&n.cd===1&&Math.random()<1/3){INNO.pre=1;n.ownAtk=1;}}   /* p87: the shot replaces next tick's swing */
+ if(INNO.wind){if(--INNO.wind.t>0)return;innoShot(n,INNO.wind.k);INNO.wind=null;n.cd=0;}
+ else if(n.cd>0)n.cd--;
+ if(INNO.ph===1){let adj=meleeAdj(n.tx,n.ty,player.tx,player.ty);if(!adj){npcChase(n);adj=meleeAdj(n.tx,n.ty,player.tx,player.ty);}   /* p99: walks in, like npcTick */
+  if(n.cd>0)return;if(adj){if(Math.random()<.3)innoStomp(n);else innoSwing(n);}
+  else if(Math.random()<.8)innoStomp(n);return;}   /* out of reach: a stomp from range 8 in 10 ticks it is due, else he keeps walking in */
+ if(n.cd<=0)innoPick(n,now);}
 function campAlive(){return npcs.filter(n=>n.camp&&!n.brute&&!n.dead&&!n.passive);}
 function campTick(){if(CAMP.ph!==2)return;const F=story.fence;CAMP.t++;
  if(scene!=='world'){campReset();return;}
