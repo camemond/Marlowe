@@ -6,6 +6,7 @@ blender -b --factory-startup --python blender/run_bpy.py -- blender/hair_lod/sli
 import bpy, sys, os, math, mathutils
 a = sys.argv[1:] if '--' not in sys.argv else sys.argv[sys.argv.index('--') + 1:]
 SRC, OUT = a[0], a[1]; GLB = os.environ.get('HAIR_GLB')
+CUT = a[2] if len(a) > 2 else 'slick'   # spiked and sidepart too (Cam, 18 Dec)
 TARGETS = [1000, 600]; VOX = float(os.environ.get('VOX', '.003')); THK = float(os.environ.get('THK', '.006')); PUSH = float(os.environ.get('PUSH', '.0015')); SNAP = float(os.environ.get('SNAP', '.004'))
 bpy.ops.wm.open_mainfile(filepath=SRC); sc = bpy.context.scene
 for o in list(sc.objects):
@@ -31,7 +32,7 @@ sc.render.resolution_x = sc.render.resolution_y = 320
 bpy.context.view_layer.update()
 hb = [head.matrix_world @ mathutils.Vector(v.co) for v in head.data.vertices]; top = max(v.z for v in hb)
 up = [v for v in hb if v.z > top - .25]; HC = mathutils.Vector((sum(v.x for v in up) / len(up), sum(v.y for v in up) / len(up), top - .11))
-src = bpy.data.objects['Hair_slick']
+src = bpy.data.objects['Hair_' + CUT]
 for t in TARGETS:
     h = src.copy(); h.data = src.data.copy(); sc.collection.objects.link(h); h.hide_render = False
     for m in list(h.modifiers):
@@ -67,14 +68,14 @@ for t in TARGETS:
     sb.free(); print('snapped', moved)
     dp = h.modifiers.new('dp', 'DISPLACE'); dp.strength = PUSH; dp.mid_level = 0; apply(h, dp)   # just off the scalp after the smoothing
     for m in arm: m.show_viewport = m.show_render = True
-    print('ONE', t, tris(h))
+    print('ONE', CUT, t, tris(h))
     for name, yaw in (('front', 30), ('back', 200)):
         tt = math.radians(yaw); cam.location = HC + mathutils.Vector((-1.15 * math.sin(tt), -1.15 * math.cos(tt), .12))
         cam.rotation_euler = (HC - cam.location).to_track_quat('-Z', 'Y').to_euler()
-        sc.render.filepath = os.path.join(OUT, 'tiles', f'slick_one{t}_{name}.png'); bpy.ops.render.render(write_still=True)
+        sc.render.filepath = os.path.join(OUT, 'tiles', f'{CUT}_one{t}_{name}.png'); bpy.ops.render.render(write_still=True)
     if GLB:
         for s in bpy.context.selected_objects: s.select_set(False)
         for o in (head, face, h): o.select_set(True)
-        bpy.ops.export_scene.gltf(filepath=os.path.join(GLB, f'hair_slick_one{t}.glb'), export_format='GLB', use_selection=True, export_apply=True,
+        bpy.ops.export_scene.gltf(filepath=os.path.join(GLB, f'hair_{CUT}_one{t}.glb'), export_format='GLB', use_selection=True, export_apply=True,
                                   export_skins=False, export_animations=False, export_morph=False, export_yup=True)
     bpy.data.objects.remove(h)

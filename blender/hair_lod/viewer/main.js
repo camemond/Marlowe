@@ -5,7 +5,7 @@ import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 const CUTS=['buzz','crop','fade','slick','spiked','afro','sidepart'];
 const NOW={buzz:8726,crop:8726,fade:8726,slick:24008,spiked:26808,afro:21206,sidepart:42568};
 const LEV=[2000,1000,500];
-const LEVX={slick:['one1000','one600']};   // one-piece slick (Cam, 18 Dec)
+const LEVX={slick:['one1000','one600'],spiked:['one1000','one600'],sidepart:['one1000','one600']};   // one-piece slick (Cam, 18 Dec)
 const LNAME=l=>String(l).startsWith('one')?'One piece '+String(l).slice(3):l+' triangles';
 const r=new THREE.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.outputColorSpace=THREE.SRGBColorSpace;
 r.toneMapping=THREE.ACESFilmicToneMapping;r.localClippingEnabled=true;document.getElementById('v').appendChild(r.domElement);
