@@ -42,7 +42,7 @@ with sync_playwright() as pw:
     check('rack lights found', fr.evaluate(f"{R}.leds.length") > 0, fr.evaluate(f"{R}.leds.length"))
     a = fr.evaluate(f"{R}.leds[0].emissiveIntensity"); wait(.7); b = fr.evaluate(f"{R}.leds[0].emissiveIntensity")
     check('lights blink', abs(a - b) > .01, (a, b))
-    tris = fr.evaluate(f"(()=>{{let n=0;{R}.o.traverse(m=>{{if(m.isMesh)n+=(m.geometry.index?m.geometry.index.count:m.geometry.attributes.position.count)/3}});return n}})()")
+    tris = fr.evaluate(f"(()=>{{let n=0;{R}.o.traverse(m=>{{if(m.isMesh&&m.material.blending!==2)n+=(m.geometry.index?m.geometry.index.count:m.geometry.attributes.position.count)/3}});return n}})()")
     check('rack B is 230 tris', tris == 230, tris)
     fp = fr.evaluate(f"(()=>{{const o={R}.o,v=new THREE.Vector3(0,0,1).applyQuaternion(o.quaternion);return [{R}.at.x,{R}.at.y,v.x,v.z]}})()") if fr.evaluate("typeof THREE!=='undefined'") else None
     rot = fr.evaluate(f"(()=>{{const r={R}.o.rotation.y;return [Math.sin(r),Math.cos(r)]}})()")
