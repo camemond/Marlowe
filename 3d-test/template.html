@@ -1792,7 +1792,7 @@ function pitPost(root){if(!root)return;for(const b of pitBones(root)){b.c.update
     let f=(ang-PIT.a0)/(PIT.a1-PIT.a0);f=f<=0?0:f>=1?1:f*f*(3-2*f);b.ang=ang;b.f=f;   /* f: only used by the viewer's checks (which arms count as raised) */
     let fb=(ang-PIT.b0)/(PIT.b1-PIT.b0);fb=fb<=0?0:fb>=1?1:fb*fb*(3-2*fb);
     for(const [o,i] of b.mk)o.morphTargetInfluences[i]=fb;}}
-function enemiesFrame(dt,now){for(const e of ENEMIES){if(!e)continue;e.mx.update(dt);
+function enemiesFrame(dt,now){for(const e of ENEMIES){if(!e)continue;aniStep(e.mx,e.o,dt);   /* p107 */
   if(!e.dead){const busy=e.cur===e.A.Attack||e.cur===e.A.Hit;
     if(e.to){const k=Math.min(1,(now-e.t0)/e.dur),b=ePos(e.to[0],e.to[1]);e.o.position.lerpVectors(e.from,b,k);if(k>=1){e.x=e.to[0];e.y=e.to[1];e.to=null;}}
     if(!e.to&&!busy){
@@ -2561,7 +2561,7 @@ function ftHead(who){if(who==='p')return model.position.clone().setY(model.posit
 function ftFrame(dt,now){
   if(FT.foes.size)for(const e of ENEMIES)if(e&&e.o.visible){e.o.visible=false;const k=PICK.indexOf(e.pick);if(k>=0)PICK.splice(k,1);}
 
-  for(const f of FT.foes.values()){if(!f.g)continue;if(f.pre)f.pre();f.mx.update(dt);
+  for(const f of FT.foes.values()){if(!f.g)continue;if(f.pre)f.pre();if(f.pre)f.mx.update(dt);else aniStep(f.mx,f.g,dt);   /* p107: not Innolugu */
     if(f.moveT0&&!f.dead){const k=Math.min(1,(now-f.moveT0)/TICK),to=ftPos(f.x,f.y);f.g.position.lerpVectors(f.from||to,to,k);if(to.distanceTo(f.from||to)>.01&&!f.busy&&!f.tgt)f.face=Math.atan2(to.x-f.from.x,to.z-f.from.z);if(k>=1){f.moveT0=0;ftLoop(f);}}
     if(f.tgt&&!f.dead&&!f.rack&&model){const dx=model.position.x-f.g.position.x,dz=model.position.z-f.g.position.z;if(dx*dx+dz*dz>.01)f.face=Math.atan2(dx,dz);}   /* p92: locked on you, also while it walks */
     let dr=f.face-f.g.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));f.g.rotation.y+=Math.sign(dr)*Math.min(Math.abs(dr),dt*TURN);
@@ -2762,7 +2762,7 @@ setLights(lightsOn);
 const CULL={R:1.8,PAD:.6,N:24,i:0,fit:0};
 const _cuV=new THREE.Vector3(),_cuM=new THREE.Matrix4();
 function cullFitMesh(o){
-  o.updateMatrixWorld(true);const sc=o.matrixWorld.getMaxScaleOnAxis()||1;
+  o.updateWorldMatrix(true,false);   /* p107 */const sc=o.matrixWorld.getMaxScaleOnAxis()||1;
   if(o.isSkinnedMesh&&o.skeleton&&o.skeleton.bones.length){
     o.skeleton.bones[0].getWorldPosition(_cuV);_cuV.applyMatrix4(_cuM.copy(o.matrixWorld).invert());
     o.boundingSphere=new THREE.Sphere(_cuV.clone(),CULL.R/sc);}
@@ -2782,6 +2782,16 @@ function shdStep(){const ch=scene.children;
     if(c.userData.shFar===far)continue;c.userData.shFar=far;
     c.traverse(o=>{if(!o.isMesh)return;if(o.userData.cs0===undefined)o.userData.cs0=o.castShadow;o.castShadow=far?false:o.userData.cs0;});}}
 window.__k3dshd=SHD;
+/* p107: people hidden, or off screen and too far to cast a shadow, don't animate until they are drawn again */
+const ANI={on:true,run:0,skip:0,M:3},_anF=new THREE.Frustum(),_anM=new THREE.Matrix4(),_anS=new THREE.Sphere();
+function aniFrame(){camera.updateMatrixWorld();_anM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);_anF.setFromProjectionMatrix(_anM);ANI.run=ANI.skip=0;}
+function aniOn(root){if(!ANI.on||root.parent!==scene)return true;for(let o=root;o;o=o.parent)if(!o.visible)return false;
+  const p=root.position,t=sun.target.position,dx=p.x-t.x,dz=p.z-t.z,R=SHD.R+2;if(dx*dx+dz*dz<R*R)return true;
+  _anS.center.set(p.x,p.y+1,p.z);_anS.radius=ANI.M*Math.max(1,root.scale.x);return _anF.intersectsSphere(_anS);}
+const aniNo=function(){};   /* three walks every child each frame even with matrixWorldAutoUpdate off, so a skipped person's own update is switched off */
+function aniStep(m,root,dt){if(aniOn(root)){if(root.updateMatrixWorld===aniNo)delete root.updateMatrixWorld;const a=m.userData_acc||0;m.userData_acc=0;m.update(dt+a);ANI.run++;return true;}
+  root.updateMatrixWorld=aniNo;m.userData_acc=(m.userData_acc||0)+dt;ANI.skip++;return false;}
+ANI.npc=()=>NPCMIX;ANI.skipped=r=>r.updateMatrixWorld===aniNo;window.__k3dani=ANI;
 const TURN=Math.PI/.64;   /* p92: OSRS client: 32 of 2048 units per 20 ms = 180 degrees in 0.64 s */
 function frame(){
   const dt=Math.min(clock.getDelta(),.1),now=performance.now();
@@ -2796,8 +2806,8 @@ function frame(){
       if(k>=1&&!player.path.length){player.moving=false;if(player.faceT!=null){player.face=player.faceT;player.faceT=null;}}
     }
     if(!CH.on){let dr=player.face-model.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));model.rotation.y+=Math.sign(dr)*Math.min(Math.abs(dr),dt*TURN);}   /* p92: the OSRS client's turn rate */   /* p75: story rooms turn the model themselves (two turners fought) */
-    armPre(model);for(const m of NPCMIX)armPre(m.getRoot());
-    mixer.update(dt);for(const m of NPCMIX)m.update(dt);armPost(model);pitPost(model);for(const m of NPCMIX)armPost(m.getRoot());enemiesFrame(dt,now);cruiserFrame(now);pigeonsFrame(dt,now);petFrame(dt,now);skFrame(dt,now);heldFrame();digFrame();ftFrame(dt,now);ovhFrame();
+    aniFrame();armPre(model);for(const m of NPCMIX)if(aniOn(m.getRoot()))armPre(m.getRoot());
+    mixer.update(dt);for(const m of NPCMIX)m.__an=aniStep(m,m.getRoot(),dt);armPost(model);pitPost(model);for(const m of NPCMIX)if(m.__an)armPost(m.getRoot());   /* p107 */enemiesFrame(dt,now);cruiserFrame(now);pigeonsFrame(dt,now);petFrame(dt,now);skFrame(dt,now);heldFrame();digFrame();ftFrame(dt,now);ovhFrame();
     cam.yaw+=((hold.rr?1:0)-(hold.rl?1:0))*dt*1.9;cam.pitch=THREE.MathUtils.clamp(cam.pitch+((hold.tu?1:0)-(hold.td?1:0))*dt*1.1,.3,1.35);
     cam.dist=THREE.MathUtils.clamp(cam.dist*(1+((hold.zo?1:0)-(hold.zi?1:0))*dt*1.2),5,30);
     if(LK.on&&model)lkFrame(dt);else if(CN.on)cnCam(dt);else cam.ty.lerp(model.position.clone().add(new THREE.Vector3(0,1.0,0)),Math.min(1,dt*8));
