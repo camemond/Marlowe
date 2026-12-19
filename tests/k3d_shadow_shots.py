@@ -37,6 +37,7 @@ with sync_playwright() as pw:
         n = fr.evaluate("""(()=>{const sc=__dbg.scene,m=__k3d.model.position,c=__dbg.camera;let n=0;for(const o of sc.children){if(o===__k3d.model)continue;let sk=0;o.traverse(q=>{if(q.isSkinnedMesh)sk=1;});
           if(!sk)continue;const d=o.position.distanceTo(m);if(d<=12||d>30)continue;const v=o.position.clone().project(c);if(Math.abs(v.x)<.75&&Math.abs(v.y)<.75&&v.z<1)n++;}return n})()""")
         if n > best[0]: best = (n, k * 0.3927)
+    if os.environ.get('YAW'): best = (best[0], float(os.environ['YAW']))
     print('far people in view', best); fr.evaluate(f"__dbg.cam.yaw={best[1]}"); pump(40)
     fr.evaluate("__dbg.renderer.render(__dbg.scene,__dbg.camera)"); shot('far_before')
     fr.evaluate("""(()=>{const sc=__dbg.scene,m=__k3d.model.position;let n=0;for(const c of sc.children){if(c===__k3d.model)continue;let sk=0;c.traverse(o=>{if(o.isSkinnedMesh)sk=1;});

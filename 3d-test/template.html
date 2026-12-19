@@ -2685,10 +2685,20 @@ function cullStep(){const ch=scene.children,n=ch.length;if(!n)return;
   for(let k=0;k<Math.min(CULL.N,n);k++){CULL.i=(CULL.i+1)%n;const c=ch[CULL.i];if(c===model)continue;
     c.traverse(o=>{if(o.isMesh&&o.frustumCulled===false&&!o.userData.cull&&!o.userData.noCull)cullFitMesh(o);});}}
 window.__k3dcull=CULL;
+const SHD={R:12,roots:[],len:-1,t:0};   /* p104: people far from you cast no shadow */
+function shdStep(){const ch=scene.children;
+  if(ch.length!==SHD.len||++SHD.t>120){SHD.t=0;SHD.len=ch.length;SHD.roots=[];
+    for(const c of ch){if(c===model||c.position.lengthSq()<.01)continue;let sk=false;c.traverse(o=>{if(o.isSkinnedMesh)sk=true;});if(sk){c.userData.shFar=undefined;SHD.roots.push(c);}}}
+  const p=sun.target.position,R2=SHD.R*SHD.R;
+  for(const c of SHD.roots){const dx=c.position.x-p.x,dz=c.position.z-p.z,far=dx*dx+dz*dz>R2;
+    if(c.userData.shFar===far)continue;c.userData.shFar=far;
+    c.traverse(o=>{if(!o.isMesh)return;if(o.userData.cs0===undefined)o.userData.cs0=o.castShadow;o.castShadow=far?false:o.userData.cs0;});}}
+window.__k3dshd=SHD;
 const TURN=Math.PI/.64;   /* p92: OSRS client: 32 of 2048 units per 20 ms = 180 degrees in 0.64 s */
 function frame(){
   const dt=Math.min(clock.getDelta(),.1),now=performance.now();
   cullStep();   /* p102 */
+  shdStep();   /* p104 */
   if(model){
     if(player.moving&&player.to.length){
       const k=Math.min(1,(now-player.t0)/TICK);const n=player.to.length;const seg=Math.min(n-1,Math.floor(k*n)),f=k*n-seg;
