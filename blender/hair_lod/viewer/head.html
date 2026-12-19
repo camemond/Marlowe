@@ -1,0 +1,24 @@
+<meta charset="utf-8">
+<title>Marlowe lighter haircuts</title>
+<meta name="claude:search" content="A 3D viewer for Marlowe: the seven short haircuts as they are now next to lighter versions (2000, 1000 and 500 triangles), close up and at the game's camera distance, to pick how far the hair can be simplified to raise frame rate.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* layout: one full-screen 3D view, labels top left, controls in a band along the bottom */
+:root{--bg:#262a30;--panel:rgba(38,41,47,.92);--line:#555b64;--fg:#e9e5dc;--dim:#b4b0a6;--accent:#c9a23a;--on-accent:#1a1a1a;--font:system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:dark}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font:14px/1.25 var(--font);touch-action:none}
+#v{position:fixed;inset:0}
+#bar{position:fixed;left:0;right:0;bottom:0;padding-block:8px calc(8px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:6px;background:linear-gradient(transparent,rgba(0,0,0,.55) 30%)}
+.row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;align-items:center}
+button{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 11px;min-height:40px}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
+#load{position:fixed;top:44%;left:0;right:0;text-align:center;color:var(--dim)}
+#info{color:#2b2e33!important;position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));font-size:13px;color:var(--dim);white-space:pre-line;pointer-events:none;font-variant-numeric:tabular-nums}
+#tags{position:fixed;left:0;right:0;top:calc(62px + env(safe-area-inset-top,0px));display:flex;justify-content:space-around;pointer-events:none;font-weight:600;color:#1f2226}
+</style>
+<div id="v"></div><div id="load">Loading...</div><div id="info"></div><div id="tags"><span id="tagL">Now</span><span id="tagR"></span></div>
+<div id="bar">
+ <div class="row" id="cuts"></div>
+ <div class="row" id="levels"></div>
+ <div class="row"><button data-view="close" id="v_close">Close up</button><button data-view="game" id="v_game">Game distance</button><button id="spin">Turn</button></div>
+</div>
