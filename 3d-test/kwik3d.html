@@ -2982,9 +2982,26 @@ function setLights(on){lightsOn=on;if(lightsB)lightsB.classList.toggle('on',on);
   try{localStorage.setItem('marlowe3d-lights',on?'on':'off');}catch(e){}}
 if(INIT.ui)lightsB.remove();else lightsB.onclick=()=>{setLights(!lightsOn);chat(lightsOn?'Lighting on.':'Lighting and reflections off.');};
 setLights(lightsOn);
+/* p102: people off screen aren't drawn. Their pieces were never skipped (an animated mesh's bounds stay in the bind pose);
+   each now gets a fixed sphere round its person that moves with them. Shadows have their own pass and still see people just off screen. */
+const CULL={R:1.8,PAD:.6,N:24,i:0,fit:0};
+const _cuV=new THREE.Vector3(),_cuM=new THREE.Matrix4();
+function cullFitMesh(o){
+  o.updateMatrixWorld(true);const sc=o.matrixWorld.getMaxScaleOnAxis()||1;
+  if(o.isSkinnedMesh&&o.skeleton&&o.skeleton.bones.length){
+    o.skeleton.bones[0].getWorldPosition(_cuV);_cuV.applyMatrix4(_cuM.copy(o.matrixWorld).invert());
+    o.boundingSphere=new THREE.Sphere(_cuV.clone(),CULL.R/sc);}
+  else{const g=o.geometry;if(!g)return;if(!g.boundingSphere)g.computeBoundingSphere();
+    o.boundingSphere=g.boundingSphere.clone();o.boundingSphere.radius+=CULL.PAD/sc;}
+  o.frustumCulled=true;o.userData.cull=1;CULL.fit++;}
+function cullStep(){const ch=scene.children,n=ch.length;if(!n)return;
+  for(let k=0;k<Math.min(CULL.N,n);k++){CULL.i=(CULL.i+1)%n;const c=ch[CULL.i];if(c===model)continue;
+    c.traverse(o=>{if(o.isMesh&&o.frustumCulled===false&&!o.userData.cull&&!o.userData.noCull)cullFitMesh(o);});}}
+window.__k3dcull=CULL;
 const TURN=Math.PI/.64;   /* p92: OSRS client: 32 of 2048 units per 20 ms = 180 degrees in 0.64 s */
 function frame(){
   const dt=Math.min(clock.getDelta(),.1),now=performance.now();
+  cullStep();   /* p102 */
   if(model){
     if(player.moving&&player.to.length){
       const k=Math.min(1,(now-player.t0)/TICK);const n=player.to.length;const seg=Math.min(n-1,Math.floor(k*n)),f=k*n-seg;
