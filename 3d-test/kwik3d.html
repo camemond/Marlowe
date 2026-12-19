@@ -1517,6 +1517,8 @@ function applyEquip(root,eq){const show=new Set(),hide=new Set();for(const id of
    The game runs the visit and posts marlowe3dChap every 50 ms; this shows the room (sets.js, built CHOFF away from the
    town), the player walking up the aisle and sitting, and puts the camera where the 2D one is (no POV anywhere). */
 let GLTF0=null;
+const PRUNE={n:0,cmp:k=>{const v=n=>{const r=[];n.traverseVisible(o=>{if(o.isMesh)r.push(o.name+'|'+(o.parent&&o.parent.name));});return r.sort().join(',');};const a=v(npcDress(npcBase(),LOOKS[k])),m=PRUNE.n,b=npcPrune(npcDress(npcBase(),LOOKS[k]));PRUNE.n=m;let c=0;b.traverse(()=>c++);return {same:a===v(b),shown:a.split(',').length,left:c};}};window.__k3dprune=PRUNE;   /* p105: hidden spare parts out of people who are never re-dressed */
+function npcPrune(n){const walk=o=>{for(const c of [...o.children]){if(!c.visible){let b=false;c.traverse(q=>{if(q.isBone)b=true;});if(!b){o.remove(c);PRUNE.n++;continue;}}walk(c);}};walk(n);return n;}
 function npcDress(n,L){if(L.look){n.traverse(o=>{if(ITEM_MESH.has(o.name)||o.name.startsWith('Held_'))o.visible=false;if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();if(o.morphTargetInfluences)o.morphTargetInfluences=o.morphTargetInfluences.slice();}});applyLook(n,L.look,{});}
     else{n.traverse(o=>{if(o.name.startsWith('Hat_')||o.name.startsWith('Scalp_')||o.name.startsWith('Chain_')||o.name.startsWith('Shades')||o.name.startsWith('Boots_'))o.visible=false;else if(o.name==='Top_hoodie'||o.name.startsWith('Bottom_ripped')||o.name.startsWith('Bottom_cargo')||o.name.startsWith('Bottom_track')||o.name.startsWith('Bottom_chinos')||o.name.startsWith('Bottom_shorts')){o.visible=false;return;}if(o.name==='Top_longsleeve'){o.visible=true;}else if(EXTRA_TOP.has(o.name)||o.name.startsWith('Skin_')||o.name.startsWith('Held_')){o.visible=false;return;}if((o.name==='Head'||(o.parent&&o.parent.name==='Head'))&&o.morphTargetDictionary&&o.morphTargetInfluences){o.morphTargetInfluences.fill(0);const i=o.morphTargetDictionary.Fit_longsleeve;if(i!==undefined)o.morphTargetInfluences[i]=1;}if(ITEM_MESH.has(o.name)||o.name.startsWith('Hair_')||o.name.startsWith('Beard_'))o.visible=!!(L.hair&&(o.name===L.hair||o.name.startsWith(L.hair+'_'))||L.beard&&(o.name===L.beard||o.name.startsWith(L.beard+'_')));if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material=o.material.clone();const m=o.material.name;
       if(m==='hoodie'||m==='tee')o.material.color.set(L.top);if(m==='hoodie_rib')o.material.color.set(L.top2);if(m==='jeans')o.material.color.set(L.leg);if(m==='jeans_seam')o.material.color.set(shade(L.leg,.8));
@@ -1542,10 +1544,10 @@ function chStart(d){if(!model)return;if(CH.on)chEnd();CH.on=true;CH.sc=d.sc;
   player.path=[];player.moving=false;player.target=null;marker.visible=false;doing=null;CH.sit=0;
   model.position.copy(chRoot(d));model.rotation.y=Math.PI;CH.ty.copy(model.position).y+=1;CH.pitch=d.cam?d.cam.p:.7;CH.dist=CHD/((d.cam&&d.cam.z)||1.15);play('Relaxed');
   if(CH.ruth)CH.ruth.visible=false;for(const n of Object.values(CH.npc||{}))n.visible=false;
-  if(GLTF0)for(const [k,x,y,f] of d.npcs||[]){if(!LOOKS[k])continue;CH.npc=CH.npc||{};let n=CH.npc[k];if(!n){const c0=npcBase();delete c0.userData.armB;n=CH.npc[k]=npcDress(c0,LOOKS[k]);scene.add(n);
+  if(GLTF0)for(const [k,x,y,f] of d.npcs||[]){if(!LOOKS[k])continue;CH.npc=CH.npc||{};let n=CH.npc[k];if(!n){const c0=npcBase();delete c0.userData.armB;n=CH.npc[k]=npcPrune(npcDress(c0,LOOKS[k]));scene.add(n);
       const mx=new THREE.AnimationMixer(n),c=GLTF0.animations.find(c=>c.name==='Relaxed');if(c)mx.clipAction(c).play();NPCMIX.push(mx);}
     n.position.set((x+.5)*S,0,(y+.5)*S).add(CHOFF);n.rotation.y={N:Math.PI,S:0,E:Math.PI/2,W:-Math.PI/2}[f]||0;n.visible=true;}
-  if(d.ruth&&GLTF0){if(!CH.ruth){const n=npcDress(npcBase(),LOOKS.ruth);scene.add(n);CH.ruth=n;CH.rmix=new THREE.AnimationMixer(n);
+  if(d.ruth&&GLTF0){if(!CH.ruth){const n=npcPrune(npcDress(npcBase(),LOOKS.ruth));scene.add(n);CH.ruth=n;CH.rmix=new THREE.AnimationMixer(n);
       const c=GLTF0.animations.find(c=>c.name==='SitLoop')||GLTF0.animations.find(c=>c.name==='Relaxed');const a=CH.rmix.clipAction(c);a.time=1.7;a.play();}
     CH.ruth.position.copy(chSeat({x:16.55,y:15.5}));CH.ruth.rotation.y=Math.PI;CH.ruth.visible=true;}}
 function chEnd(){if(!CH.on)return;CH.on=false;caveEnd();marker.visible=false;hovTile.visible=false;HOV.k='';for(const k in CH.sets)CH.sets[k].group.visible=false;if(CH.ruth)CH.ruth.visible=false;for(const n of Object.values(CH.npc||{}))n.visible=false;
@@ -1595,7 +1597,7 @@ function styMsg(d){STY.d=d;styHide();
     T.mat.visible=!op&&!!m;T.mat.position.z=m===2?S*.55:0;}}}
 function styFrame(dt){const d=STY.d;if(!d||!GLTF0)return;const on=new Set();
   for(const [k,x,y,mv,al] of d.act||[]){on.add(k);let A=STY.act[k];
-    if(!A){const c0=npcBase();delete c0.userData.armB;const n=npcDress(c0,LOOKS[k]);scene.add(n);const mx=new THREE.AnimationMixer(n),acts={};
+    if(!A){const c0=npcBase();delete c0.userData.armB;const n=npcPrune(npcDress(c0,LOOKS[k]));scene.add(n);const mx=new THREE.AnimationMixer(n),acts={};
       for(const c of GLTF0.animations)acts[c.name]=mx.clipAction(c);A=STY.act[k]={n,mx,acts,cur:null};n.position.set(x*S,tileH(Math.floor(x),Math.floor(y)),y*S);}
     const g=new THREE.Vector3(x*S,tileH(Math.floor(x),Math.floor(y)),y*S),v=g.clone().sub(A.n.position);v.y=0;
     if(v.length()>.02){A.n.position.add(v.multiplyScalar(Math.min(1,dt*10)));const want=Math.atan2(g.x-A.n.position.x,g.z-A.n.position.z);let r=want-A.n.rotation.y;r=Math.atan2(Math.sin(r),Math.cos(r));A.n.rotation.y+=r*Math.min(1,dt*8);}
@@ -1908,7 +1910,7 @@ new GLTFLoader().parse(b64buf(GLB_B64),'',gltf=>{
   scene.add(model);mixer=new THREE.AnimationMixer(model);for(const c of gltf.animations)ACT[c.name]=mixer.clipAction(c);mixer.addEventListener('finished',e=>{if(doing&&e.action===cur)nextAct();});play(idleClip());
   const relaxed=gltf.animations.find(c=>c.name==='Relaxed');
   GLTF0=gltf;NPCB=SkeletonUtils.clone(gltf.scene);NPCB.position.set(0,0,0);NPCB.rotation.set(0,0,0);NPCB.scale.set(1,1,1);NPCB.updateMatrixWorld(true);   /* p103: the clean base every person is copied from */
-  for(const p of NPCS){const L=LOOKS[p.t];const n=npcDress(npcBase(),L);NPCMAP[p.t+','+p.x1+','+p.y1]=n;if(STY.d)styHide();
+  for(const p of NPCS){const L=LOOKS[p.t];const n=npcPrune(npcDress(npcBase(),L));NPCMAP[p.t+','+p.x1+','+p.y1]=n;if(STY.d)styHide();
     n.position.set((p.x1+.5)*S,p.fl?F2:base(p),(p.y1+.5)*S);if(p.fl)F2OBJ.push(n);n.rotation.y={N:Math.PI,S:0,E:Math.PI/2,W:-Math.PI/2}[L.face];scene.add(n);
     const mx=new THREE.AnimationMixer(n);const sc=L.sit&&gltf.animations.find(c=>c.name==='SitLoop');
     if(sc){const fx=Math.sin(n.rotation.y),fz=Math.cos(n.rotation.y),b=n.position.clone();   /* p51: sits on his crate (Cam, 17 Dec) */

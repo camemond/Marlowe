@@ -92,7 +92,26 @@ with sync_playwright() as pw:
       if(nc)out.push({name:c.name||c.type,meshes:m,tris:Math.round(t),pos:[+c.position.x.toFixed(1),+c.position.z.toFixed(1)]});}
      out.sort((a,b)=>b.tris-a.tris);return {people:out.length,meshes:out.reduce((a,b)=>a+b.meshes,0),tris:out.reduce((a,b)=>a+b.tris,0),top:out.slice(0,12)};})()""" % SC
     print('never-culled groups:', json.dumps(fr.evaluate(BR)))
+    if os.environ.get('PERF_CPU'):   # slow the processor down, roughly a phone's (Chrome's own CPU throttling)
+        g.page.context.new_cdp_session(g.page).send('Emulation.setCPUThrottlingRate', {'rate': float(os.environ['PERF_CPU'])}); print('cpu slowed x', os.environ['PERF_CPU'])
     seg('baseline (start spot)')
+    if os.environ.get('PERF_HIDDEN'):   # what the hidden pieces inside every person cost (FPS fix 4)
+        fr.evaluate("(()=>{const sc=" + SC + ";const f=sc.updateMatrixWorld;window.__umw=0;window.__umwn=0;sc.updateMatrixWorld=function(x){const t=performance.now();f.call(this,x);window.__umw+=performance.now()-t;window.__umwn++;};})()")
+        seg('world update timed')
+        print('   world update per frame ms', fr.evaluate("(window.__umw/Math.max(1,window.__umwn)).toFixed(2)"))
+        BD = """(()=>{const sc=%s;const rows=[];let tot=0;for(const c of sc.children){let n=0,b=0,m=0;c.traverse(o=>{n++;if(o.isBone)b++;if(o.isMesh)m++;});
+          const t=performance.now();for(let i=0;i<20;i++)c.updateMatrixWorld(true);const ms=(performance.now()-t)/20;tot+=ms;rows.push([c.name||c.type,n,b,m,+ms.toFixed(3),c===__k3d.model?'PLAYER':'']);}
+          rows.sort((a,b)=>b[4]-a[4]);const kinds={};for(const r of rows){const k=r[0];kinds[k]=kinds[k]||[0,0,0];kinds[k][0]++;kinds[k][1]+=r[1];kinds[k][2]+=r[4];}
+          let all=0;sc.traverse(()=>all++);return {objects:all,children:sc.children.length,forced_total_ms:+tot.toFixed(2),top:rows.slice(0,12),kinds:Object.entries(kinds).sort((a,b)=>b[1][2]-a[1][2]).slice(0,10)}})()""" % SC
+        print('   breakdown', json.dumps(fr.evaluate(BD)))
+        HID = "(()=>{const sc=%s;const L=[];const pl=new Set();__k3d.model.traverse(o=>pl.add(o));const walk=o=>{for(const c of [...o.children]){if(pl.has(c))continue;if(!c.visible&&c.parent!==sc){let b=false;c.traverse(q=>{if(q.isBone)b=true;});if(!b){L.push(c);continue;}}walk(c);}};walk(sc);let n=0;for(const o of L)o.traverse(()=>n++);window.__hidn=n;window.__hid=L;return L.length})()" % SC
+        print('   hidden parts taken out', fr.evaluate(HID), 'objects in them', fr.evaluate('window.__hidn'))
+        fr.evaluate('window.__umw=0;window.__umwn=0')
+        seg('hidden pieces taken out', setup="for(const o of window.__hid){o.__p=o.parent;o.parent.remove(o);}", undo="for(const o of window.__hid)o.__p.add(o);")
+        print('   world update per frame ms', fr.evaluate("(window.__umw/Math.max(1,window.__umwn)).toFixed(2)"))
+        fr.evaluate("window.__umw=0;window.__umwn=0"); seg('baseline again (hidden back)')
+        print('   world update per frame ms', fr.evaluate("(window.__umw/Math.max(1,window.__umwn)).toFixed(2)"))
+        print('page errors:', errs[:5]); raise SystemExit
     if os.environ.get('PERF_SHADOW'):   # cheaper shadow options (FPS fix 3)
         RE = SC + ".traverse(o=>{if(o.isLight&&o.shadow&&o.shadow.map){o.shadow.map.dispose();o.shadow.map=null;}if(o.material)for(const m of [].concat(o.material))m.needsUpdate=true;})"
         for nm, ty in () and (('shadow edges PCF (one blur)', 'PCFShadowMap'), ('shadow edges basic (hard)', 'BasicShadowMap'), ('shadow edges VSM (smooth)', 'VSMShadowMap')):
