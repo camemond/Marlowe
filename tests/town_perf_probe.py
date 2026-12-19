@@ -102,6 +102,17 @@ with sync_playwright() as pw:
             seg(f'shadow redrawn every {n} frames', setup=f"(()=>{{const r=__dbg.renderer;__dbg.__fc=0;r.shadowMap.autoUpdate=false;r.__or=r.render;r.render=function(s,c){{if(__dbg.__fc++%{n}==0)r.shadowMap.needsUpdate=true;return r.__or.call(this,s,c);}};}})()",
                 undo="(()=>{const r=__dbg.renderer;r.render=r.__or;r.shadowMap.autoUpdate=true;})()")
         SMALL = "/^(Hair_|Beard_|Face|Hands|Scalp_|Hat_|Shades|Chain_|Gloves|Sneakers|Boots_|Shoes|Slides|HighTops|Held_|Eye)/"
+        if os.environ.get('PERF_COMBO'):   # A far people, B small pieces, D every 2nd frame; each combo between two baselines
+            SMALL_ = "/^(Hair_|Beard_|Face|Hands|Scalp_|Hat_|Shades|Chain_|Gloves|Sneakers|Boots_|Shoes|Slides|HighTops|Held_|Eye)/"
+            FA = "(()=>{const sc=%s,m=__k3d.model.position;for(const c of sc.children){if(c===__k3d.model)continue;let sk=0;c.traverse(o=>{if(o.isSkinnedMesh)sk=1;});if(!sk||c.position.lengthSq()<.01)continue;const far=c.position.distanceTo(m)>12;c.traverse(o=>{if(o.isMesh){if(o.__cf===undefined)o.__cf=o.castShadow;o.castShadow=far?false:o.__cf;}});}})();" % SC
+            FB = SC + ".traverse(o=>{if(o.isSkinnedMesh&&o.castShadow&&%s.test((o.parent&&o.parent.isGroup&&o.parent.name)||o.name)){o.__cs=1;o.castShadow=false;}});" % SMALL_
+            FD = "(()=>{const r=__dbg.renderer;__dbg.__fc=0;r.shadowMap.autoUpdate=false;r.__or=r.render;r.render=function(s,c){if(__dbg.__fc++%2==0)r.shadowMap.needsUpdate=true;return r.__or.call(this,s,c);};})();"
+            UN = SC + ".traverse(o=>{if(o.__cf!==undefined){o.castShadow=o.__cf;delete o.__cf;}if(o.__cs){o.castShadow=true;delete o.__cs;}});(()=>{const r=__dbg.renderer;if(r.__or){r.render=r.__or;delete r.__or;}r.shadowMap.autoUpdate=true;})()"
+            for rnd in range(2):
+                for nm, st in (('A', FA), ('A+B', FA + FB), ('A+D', FA + FD), ('A+B+D', FA + FB + FD)):
+                    seg(f'{nm} (round {rnd + 1})', setup=st, undo=UN)
+                seg(f'baseline (round {rnd + 1})')
+            print('page errors:', errs[:5]); raise SystemExit
         seg('people: only body/top/pants cast', setup=SC + ".traverse(o=>{if(o.isSkinnedMesh&&o.castShadow&&%s.test((o.parent&&o.parent.isGroup&&o.parent.name)||o.name)){o.__cs=1;o.castShadow=false;}})" % SMALL,
             undo=SC + ".traverse(o=>{if(o.__cs){o.castShadow=true;delete o.__cs;}})")
         FAR = "(()=>{const sc=%s,m=__k3d.model.position;for(const c of sc.children){if(c===__k3d.model)continue;let sk=0;c.traverse(o=>{if(o.isSkinnedMesh)sk=1;});if(!sk||c.position.lengthSq()<.01)continue;const far=c.position.distanceTo(m)>%s;c.traverse(o=>{if(o.isMesh){if(o.__cf===undefined)o.__cf=o.castShadow;o.castShadow=far?false:o.__cf;}});}})()"
