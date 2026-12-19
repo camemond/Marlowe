@@ -40,10 +40,17 @@ with sync_playwright() as pw:
         check(k + ' icon above your head', st[0] == k and st[1] and st[2].startswith(k), st)
         hy = fr.evaluate(f"{O}.spr.position.y-window.__k3d.model.position.y")
         check(k + ' sits above the head', 1.9 < hy < 2.8, round(hy, 2))
+        check(k + ' sits above the health bar (p100, like OSRS)', hy - .21 > 2.28 + .06, round(hy, 2))
         if os.environ.get('SHOTS'):
             for s in 'ABC':
                 fr.evaluate(f"{O}.style='{s}'"); wait(.4); g.page.screenshot(path=os.path.join(os.environ['SHOTS'], f'ovh_{k}_{s}.png'))
             fr.evaluate(f"{O}.style='A'")
+    if os.environ.get('SHOTS'):   # p100: with your health bar showing, as in a fight
+        g.q("perkOn.clear();perkOn.add('smel');"); fr.evaluate("const T=window.__k3dug.t.FT;T.pbarT=performance.now();"); wait(.5)
+        fr.evaluate("window.__dbg.cam.dist=3.2;window.__dbg.cam.pitch=.15"); wait(.5)
+        fr.evaluate("const T=window.__k3dug.t.FT;T.pbarT=performance.now();"); wait(.3)
+        g.page.screenshot(path=os.path.join(os.environ['SHOTS'], 'ovh_above_bar.png'))
+        fr.evaluate("window.__dbg.cam.dist=5;window.__dbg.cam.pitch=.35"); g.q("perkOn.clear();perkOn.add('scyb');"); wait(.5)
     g.q("togglePerk('scyb');")   # same group: turns the cybernetics shield off
     wait(1)
     check('turned off: gone', not fr.evaluate(f"{O}.spr.visible"))

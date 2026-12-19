@@ -1800,14 +1800,14 @@ function nvDraw(x,id,S){
     const g=x.createLinearGradient(28,0,36,0);g.addColorStop(0,'#38e8ff');g.addColorStop(1,'#b24bff');x.beginPath();x.arc(32,32,4,0,7);x.fillStyle=g;x.fill();
   }
   x.restore();}
-const OVH={k:null,style:'C',spr:null,cv:null,drawn:''};window.__k3dovh=OVH;   /* test hook */
+const OVH={k:null,style:'C',spr:null,cv:null,drawn:'',Y:2.62};window.__k3dovh=OVH;   /* test hook */
 function ovhState(k){OVH.k=k==='smel'||k==='srng'||k==='scyb'?k:null;}
 function ovhFrame(){const on=!!(OVH.k&&model&&model.visible&&!CH.on);
   if(!OVH.spr){if(!on)return;OVH.cv=document.createElement('canvas');OVH.cv.width=OVH.cv.height=128;const t=new THREE.CanvasTexture(OVH.cv);t.colorSpace=THREE.SRGBColorSpace;
     OVH.spr=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false,depthWrite:false}));OVH.spr.renderOrder=999;OVH.spr.scale.set(.42,.42,1);scene.add(OVH.spr);OVH.head=model.getObjectByName('head');}
   OVH.spr.visible=on;if(!on)return;
   const key=OVH.k+OVH.style;if(key!==OVH.drawn){OVH.drawn=key;nvDraw(OVH.cv.getContext('2d'),OVH.k,128);OVH.spr.material.map.needsUpdate=true;}
-  model.updateMatrixWorld();const h=OVH.head;if(h)h.getWorldPosition(OVH.spr.position);else OVH.spr.position.copy(model.position).y+=1.75;OVH.spr.position.y+=.62;}
+  model.updateMatrixWorld();const h=OVH.head;if(h)h.getWorldPosition(OVH.spr.position);else OVH.spr.position.copy(model.position);OVH.spr.position.y=model.position.y+OVH.Y;}   /* p100: above the health bar (2.28), like OSRS */
 /* p55: the pet turtle in 3D (Cam approved the Canal Snapper, 17 Dec 2026). The game says when it is out (marlowe3dState.pet =
    [form, name, examine]); it follows your path about a metre behind and waddles while it moves; Pick-up asks the game. */
 /* p56: one model per form (PETF order), each loaded the first time it is needed and kept */

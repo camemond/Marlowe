@@ -1,0 +1,61 @@
+"""Probe (Cam, 18 Dec): portal kit, 5 energy + food, Iron Jaw, Bad Intent, Shield Cybernetics, machete on Slash.
+The first attack of the fight, clicked from behind him: does he turn round? Logs his facing each 0.3 s.
+python tests/inno_face_first_probe.py [index.html]   (DIST=tiles behind him to start from, default 3)"""
+import os, sys, time, math
+os.environ.setdefault('CHROME', '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import harness as H
+from playwright.sync_api import sync_playwright
+if len(sys.argv) > 1: H.SRC = os.path.abspath(sys.argv[1])
+THREE = os.environ.get('THREE_PKG', '/tmp/three/package')
+DIST = int(os.environ.get('DIST', '3'))
+def route(r):
+    p = r.request.url.split('three@0.170.0/', 1)[1]; r.fulfill(path=os.path.join(THREE, p), content_type='application/javascript')
+qa = H.make_qa_copy()
+PUMP = "(()=>{const q=window.__raf||[];window.__raf=[];const t=performance.now();for(const cb of q)cb(t);return q.length})()"
+res = []
+with sync_playwright() as pw:
+    g = H.Game(pw, qa); g.page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', route)
+    errs = []; g.page.on('pageerror', lambda e: errs.append(str(e)))
+    g.q("tutDone=true;save();")
+    g.page.evaluate("document.getElementById('settp').click()"); g.page.fill('#tpin', 'innocent')
+    with g.page.expect_navigation(timeout=60000):
+        g.page.evaluate("document.getElementById('tpok').click()")
+    g.page.wait_for_function('typeof window.__qa==="function"', timeout=60000); time.sleep(3.2)
+    g.q("tutActive=false;cine=null;dlgClose();")
+    fr = None
+    for _ in range(160):
+        time.sleep(.5); g.page.evaluate(PUMP); fr = next((f for f in g.page.frames if f != g.page.main_frame), None)
+        if fr and fr.evaluate("!!(window.__k3d&&window.__k3d.model)"): break
+    def wait(sec):
+        t = time.time()
+        while time.time() - t < sec:
+            g.page.evaluate(PUMP); fr.evaluate(PUMP); time.sleep(.03)
+    wait(3)
+    g.q("for(let i=0;i<28;i++)inv[i]={id:i<5?'energy':'c_catfish'};cstM=1;")
+    g.q("goTo(objs.find(q=>q.type==='crag'))")
+    t = time.time()
+    while time.time() - t < 30 and g.q("scene") != 'cave': wait(.3)
+    wait(3)
+    g.q("perkOn.clear();for(const k of ['iron','bad','scyb'])if(!perk(k))togglePerk(k);cstM=1;")
+    F = "[...__k3dug.t.FT.foes.values()].find(q=>q.type==='innocent')"
+    ST = f"(()=>{{const f={F};const m=__k3d.model.position;const w=Math.atan2(m.x-f.g.position.x,m.z-f.g.position.z);let d=w-f.g.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));return [+f.face.toFixed(2),+f.g.rotation.y.toFixed(2),+w.toFixed(2),Math.round(Math.abs(d)*57.3),f.tgt,f.busy,f.rack?1:0,f.cur&&f.cur.getClip().name,!!f.moveT0]}})()"
+    GS = "JSON.stringify([innoN().tx,innoN().ty,player.tx,player.ty,innoN().target,INNO.ph,action&&action.type,cstM,innoN().face])"
+    for trial in range(4):
+        g.q("const n=innoN();innoReset();n.hp=n.hpMax;n.target=false;n.dead=0;action=null;player.retal=0;")
+        wait(5)
+        f = fr.evaluate(f"(()=>{{const f={F};return [f.x,f.y-200,f.g.rotation.y]}})()")
+        a = f[2]; dx, dy = -round(math.sin(a)), -round(math.cos(a))
+        if dx and dy: dy = 0
+        x, y = f[0] + dx * DIST, f[1] + dy * DIST
+        fr.evaluate(f"__dbg.tp({x},{y}+200)"); g.q(f"player.tx=player.px={x};player.ty=player.py={y};player.x={x}+.5;player.y={y}+.5;player.path=[];action=null;hp=70;")
+        wait(1.5)
+        print(f"\n== trial {trial}: he at {f[:2]} facing {a:.2f}; you {DIST} behind at {x},{y}")
+        fr.evaluate(f"__dbg.ftAttack({F}.q)")
+        worst = 0
+        for k in range(30):
+            wait(.3); s = fr.evaluate(ST)
+            if k >= 12: worst = max(worst, s[3])
+            if k % 2 == 0: print('  [face,rotY,want,off deg,tgt,busy,rack,clip,moving]', s, ' game', g.q(GS))
+        res.append(worst); print('  worst angle off you after 3.6 s:', worst)
+    print('\nRESULT worst per trial', res, 'errors', errs[:3])
