@@ -1543,8 +1543,13 @@ function caveWarm(){if(CW.done||!UG.on||!ICP.g||ICP.g===1||!CV.rack||CV.rack===1
   W.add(new THREE.Mesh(new THREE.PlaneGeometry(1,1),k[4]),new THREE.Sprite(k[5]));
   const lg=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3(0,1,0)]);W.add(new THREE.Line(lg,k[6]),new THREE.Line(lg,k[7]),new THREE.Mesh(new THREE.BoxGeometry(.05,.05,.05),k[8]));
   if(RF.tex){const sp=rfSpr('#38e8ff',.2);k.push(sp.material);W.add(sp);}
-  W.position.set(0,-50,0);W.updateMatrixWorld(true);
-  renderer.compileAsync(W,camera,scene).then(()=>{CW.ok=1;},e=>console.warn('cave warm',e));}
+  W.position.set(0,-50,0);W.updateMatrixWorld(true);CW.W=W;
+  Promise.all([renderer.compileAsync(W,camera,scene),renderer.compileAsync(CV.rack,camera,scene)]).then(()=>{CW.ok=1;CW.up=0;},e=>console.warn('cave warm',e));}
+/* p109: once compiled, draw one frame with the rack, Innolugu and the warm-up group not culled, so their pieces and pictures are uploaded */
+function caveUpload(){if(!CW.ok||CW.up||!UG.on)return;CW.up=1;const W=CW.W,fc=[];scene.add(W);
+  for(const R of [W,CV.rack,CV.inno])if(R&&R!==1)R.traverse(o=>{if(o.isMesh||o.isLine||o.isPoints||o.isSprite){fc.push([o,o.frustumCulled,o.visible]);o.frustumCulled=false;if(R===W)o.visible=true;}});
+  const t=performance.now();try{renderer.render(scene,camera);}catch(e){console.warn('cave upload',e);}finally{for(const [o,f,v] of fc){o.frustumCulled=f;o.visible=v;}scene.remove(W);}
+  CW.ms=+(performance.now()-t).toFixed(1);}
 window.__k3dperf={LB,CW,ICP};   /* test hook (tests/cave_perf_probe.py) */
 /* p84: Innolugu's falling boulders (Cam picked B round boulder, 80 tris, shadow grows; designed by Claude, no reference) */
 const RK={live:new Map(),fx:[],geo:null,frag:[],mats:null,sh:null,dust:null,TICK:.6,FALL:1.8,H:6};   /* p87: seen falling for the last 3 ticks, like Scurrius's rubble */
@@ -1583,7 +1588,7 @@ function rkFrame(dt){const L=(UG.on&&UG.d&&UG.d.rocks)||[],seen=new Set();if(L.l
     if(u>1.8){scene.remove(e.sh,...e.pf);for(const f of e.fr){scene.remove(f.m);f.m.material.dispose();}for(const c of e.pf)c.material.dispose();e.sh.material.dispose();e.sh.geometry.dispose();RK.fx.splice(i,1);}}}
 function rkClear(){for(const r of RK.live.values())for(const d of r.d){scene.remove(d.sh,d.b);}RK.live.clear();for(const e of RK.fx){scene.remove(e.sh,...e.pf);for(const f of e.fr)scene.remove(f.m);}RK.fx.length=0;}
 window.__k3drk=RK;
-function caveFrame(dt,now){copyLoad();caveWarm();rkFrame(dt);for(const f of FT.foes.values())if(f.type==='innoclone'&&f.g)copyFrame(f,dt,now);copyFx(dt);caveRack();if(CV.rack&&CV.rack!==1){CV.rack.visible=true;for(const q of CV.leds)q.emissiveIntensity=.55+.45*Math.sin(now*.011+q.id)*Math.sin(now*.0037);}
+function caveFrame(dt,now){copyLoad();caveWarm();caveUpload();rkFrame(dt);for(const f of FT.foes.values())if(f.type==='innoclone'&&f.g)copyFrame(f,dt,now);copyFx(dt);caveRack();if(CV.rack&&CV.rack!==1){CV.rack.visible=true;for(const q of CV.leds)q.emissiveIntensity=.55+.45*Math.sin(now*.011+q.id)*Math.sin(now*.0037);}
   for(const L of LB.eyes)L.intensity=0;for(const f of FT.foes.values())if(f.type==='innocent'){if(!f.g)innoBuild(f);if(f.g){caveGlass(f.g,UG.d&&UG.d.boss,now);innoFrame(f,dt,now);}}rfFrame(dt,now);}
 /* p78: Innolugu's own clips (Inno_MeleeA backhand as his Attack, Inno_RackLoop typing at his racks), his scalp patch, the head
    turn toward you at the rack, and the racks' shots: over the wind-up the server lights and fronts glow in the attack's colour,
