@@ -13,7 +13,8 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import fs from 'fs';
 const INIT={};globalThis.window=globalThis;{const D=new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?()=>0:D,apply:()=>D,set:()=>true});globalThis.document=D;globalThis.addEventListener??=()=>{};globalThis.performance??={now:()=>0};}   /* the church block (p18) writes window.__ch */
-""" + mod[i:j] + """
+const UGY=200,S=1.15;let UGA=false;   /* p75 globals the copied part now uses */
+""" + mod[mod.index('const WIRED='):mod.index('\n', mod.index('const WIRED='))] + "\n" + mod[i:j] + """
 let buf=fs.readFileSync(%r);
 /* node has no image decoding: drop the textures from the glb's JSON (colours and shapes are what's checked) */
 {const jl=buf.readUInt32LE(12),J=JSON.parse(buf.slice(20,20+jl).toString());delete J.textures;delete J.images;delete J.samplers;

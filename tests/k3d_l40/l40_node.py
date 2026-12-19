@@ -13,7 +13,8 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import fs from 'fs';
 const INIT={};globalThis.window=globalThis;{const D=new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?()=>0:D,apply:()=>D,set:()=>true});globalThis.document=D;globalThis.addEventListener??=()=>{};globalThis.performance??={now:()=>0};}   /* the church block (p18) writes window.__ch */
-""" + mod[i:j] + """
+const UGY=200,S=1.15;let UGA=false;   /* p75 globals the copied part now uses */
+""" + mod[mod.index('const WIRED='):mod.index('\n', mod.index('const WIRED='))] + "\n" + mod[i:j] + """
 let buf=fs.readFileSync(%r);
 /* node has no image decoding: drop the textures from the glb's JSON (colours and shapes are what's checked) */
 {const jl=buf.readUInt32LE(12),J=JSON.parse(buf.slice(20,20+jl).toString());delete J.textures;delete J.images;delete J.samplers;
@@ -39,7 +40,7 @@ for(const t of tops){applyEquip(M,SET);applyLook(M,{...base,top:t,beard:'full'},
   for(const n of ['Top_coyote_jacket','Pants_coyote','Gloves_coyote','Cap_coyote'])check(t+': '+n+' shows',anyShown(n));
   const tv=[];M.traverse(o=>{if(o.isMesh&&/^Top_(?!coyote_jacket)/.test(o.name)&&vis(o))tv.push(o.name);});check(t+': no other top shows',tv.length===0,tv);
   check(t+': bare hands hidden',!anyShown('Hands'));check(t+': hair hidden',shown('Hair_').length===0,shown('Hair_'));check(t+': beard stays',shown('Beard_').length>0);
-  const hk=keysOf('Head');check(t+': body on Fit_track',Object.values(hk).length>0&&Object.values(hk).every(a=>a.length===1&&a[0]==='Fit_track'),hk);
+  const hk=keysOf('Head');check(t+': body on Fit_track + Coy_back (p101)',Object.values(hk).length>0&&Object.values(hk).every(a=>a.length===2&&a[0]==='Fit_track'&&a[1]==='Coy_back'),hk);
   const gk=keysOf('Gloves_coyote');check(t+': bracer on Fit_shooting_jacket',Object.values(gk).length>0&&Object.values(gk).every(a=>a.length===1&&a[0]==='Fit_shooting_jacket'),gk);}
 for(const t of tops){const E={hands:'coy_guard'};applyEquip(M,E);applyLook(M,{...base,top:t},E);
   const hk=Object.values(keysOf('Head'))[0]||[],want=hk[0]||'Fit_longsleeve',gk=keysOf('Gloves_coyote');   /* the bracer follows the body's key (a top with no piece of its own wears the long sleeve: the basis) */

@@ -1171,6 +1171,8 @@ function applyLook(root,L,eq){if(!L)return;const head=eq&&eq.head;
   /* the worn leather vest (14 Dec 2026, Cam picked B at 200 tris) has the same Fit_<top> keys */
   /* the body (in Head; three.js makes Head a group of one mesh per material) has the same Fit_<top> keys, fitted to each shirt; under a jacket that hides the top (or no top) it wears its basis */
   root.traverse(o=>{if(o.morphTargetInfluences&&o.morphTargetDictionary&&(o.name.includes('_plate_carrier')||o.name==='Head'||(o.parent&&['Head','Vest_worn','Neck_gaiter','Vest_leather','Ski_mask'].includes(o.parent.name))||['Vest_worn','Neck_gaiter','Vest_leather','Ski_mask'].includes(o.name)||o.name.startsWith('Beard_long'))){o.morphTargetInfluences.fill(0);const i=o.morphTargetDictionary[fk];if(i!==undefined)o.morphTargetInfluences[i]=1;}});
+  /* p101: the coyote jacket's own body key on top of Fit_track (the back came through it in the bow draw) */
+  {const coy=Object.values(eq||{}).includes('coy_jacket');root.traverse(o=>{if(o.morphTargetDictionary&&(o.name==='Head'||(o.parent&&o.parent.name==='Head'))){const i=o.morphTargetDictionary.Coy_back;if(i!==undefined)o.morphTargetInfluences[i]=coy?1:0;}});}
   /* coyote arm guard (p65): the bracer has Fit_<top> keys and Fit_shooting_jacket, which also fits the padded jacket (same shape) */
   {const ids=Object.values(eq||{}),gk=ids.some(id=>id==='coy_jacket'||id==='jacket')?'Fit_shooting_jacket':fk;
     root.traverse(o=>{if(o.morphTargetInfluences&&o.morphTargetDictionary&&(o.name==='Gloves_coyote'||(o.parent&&o.parent.name==='Gloves_coyote'))){o.morphTargetInfluences.fill(0);const i=o.morphTargetDictionary[gk];if(i!==undefined)o.morphTargetInfluences[i]=1;}});}

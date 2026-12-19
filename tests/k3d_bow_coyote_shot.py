@@ -29,6 +29,11 @@ with sync_playwright() as pw:
     print('equip', g.q("JSON.stringify(Object.fromEntries(Object.entries(equip).map(([k,v])=>[k,v&&v.id])))"))
     if os.environ.get('PINK'):   # paint the body's skin bright pink so any poke-through shows
         print('pink', fr.evaluate("(()=>{const out=[];__k3d.model.traverse(o=>{if(!o.isMesh)return;const p=o.parent&&o.parent.name;const nm=o.name+'|'+p;if(!/^Head/.test(o.name)&&p!=='Head')return;for(const m of [].concat(o.material)){out.push(nm+':'+m.name);if(/skin|body/i.test(m.name)){m.color.set('#ff00ff');m.map=null;m.needsUpdate=true;}}});return out.join(' ')})()"))
+    if os.environ.get('JDS'):   # draw both sides of the jacket: shows whether the strip is the jacket folding inside out
+        print('jds', fr.evaluate("(()=>{let n=0;__k3d.model.traverse(o=>{if(o.isMesh&&(o.name.startsWith('Top_coyote')||(o.parent&&o.parent.name.startsWith('Top_coyote')))){for(const m of [].concat(o.material)){m.side=2;m.needsUpdate=true;n++;}}});return n})()"))
+    if os.environ.get('NOKEY'):
+        fr.evaluate("__k3d.model.traverse(o=>{if(o.morphTargetDictionary&&o.morphTargetDictionary.Coy_back!==undefined)o.userData.nokey=1})")
+    print('coy key', fr.evaluate("(()=>{const r=[];__k3d.model.traverse(o=>{if(o.morphTargetDictionary&&o.morphTargetDictionary.Coy_back!==undefined)r.push(o.name+'|'+(o.parent&&o.parent.name)+':'+o.morphTargetInfluences[o.morphTargetDictionary.Coy_back]+' fit:'+Object.entries(o.morphTargetDictionary).filter(([k,i])=>o.morphTargetInfluences[i]>0).map(([k])=>k).join(','))});return r.join(' ; ')})()"))
     fr.evaluate("__k3d.act('bow')")
     wait(.3)
     dur = fr.evaluate("(()=>{let c=null;__k3d.model.traverse(o=>{});return __k3d.clip})()")
