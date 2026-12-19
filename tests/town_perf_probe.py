@@ -93,6 +93,24 @@ with sync_playwright() as pw:
      out.sort((a,b)=>b.tris-a.tris);return {people:out.length,meshes:out.reduce((a,b)=>a+b.meshes,0),tris:out.reduce((a,b)=>a+b.tris,0),top:out.slice(0,12)};})()""" % SC
     print('never-culled groups:', json.dumps(fr.evaluate(BR)))
     seg('baseline (start spot)')
+    if os.environ.get('PERF_SHADOW'):   # cheaper shadow options (FPS fix 3)
+        RE = SC + ".traverse(o=>{if(o.isLight&&o.shadow&&o.shadow.map){o.shadow.map.dispose();o.shadow.map=null;}if(o.material)for(const m of [].concat(o.material))m.needsUpdate=true;})"
+        for nm, ty in () and (('shadow edges PCF (one blur)', 'PCFShadowMap'), ('shadow edges basic (hard)', 'BasicShadowMap'), ('shadow edges VSM (smooth)', 'VSMShadowMap')):
+            seg(nm, setup=f"__dbg.__st=__dbg.renderer.shadowMap.type;__dbg.renderer.shadowMap.type=THREE_{ty};".replace('THREE_' + ty, {'PCFShadowMap': '1', 'BasicShadowMap': '0', 'VSMShadowMap': '3'}[ty]) + RE,
+                undo="__dbg.renderer.shadowMap.type=__dbg.__st;" + RE)
+        for n in (2, 4):
+            seg(f'shadow redrawn every {n} frames', setup=f"(()=>{{const r=__dbg.renderer;__dbg.__fc=0;r.shadowMap.autoUpdate=false;r.__or=r.render;r.render=function(s,c){{if(__dbg.__fc++%{n}==0)r.shadowMap.needsUpdate=true;return r.__or.call(this,s,c);}};}})()",
+                undo="(()=>{const r=__dbg.renderer;r.render=r.__or;r.shadowMap.autoUpdate=true;})()")
+        SMALL = "/^(Hair_|Beard_|Face|Hands|Scalp_|Hat_|Shades|Chain_|Gloves|Sneakers|Boots_|Shoes|Slides|HighTops|Held_|Eye)/"
+        seg('people: only body/top/pants cast', setup=SC + ".traverse(o=>{if(o.isSkinnedMesh&&o.castShadow&&%s.test((o.parent&&o.parent.isGroup&&o.parent.name)||o.name)){o.__cs=1;o.castShadow=false;}})" % SMALL,
+            undo=SC + ".traverse(o=>{if(o.__cs){o.castShadow=true;delete o.__cs;}})")
+        FAR = "(()=>{const sc=%s,m=__k3d.model.position;for(const c of sc.children){if(c===__k3d.model)continue;let sk=0;c.traverse(o=>{if(o.isSkinnedMesh)sk=1;});if(!sk||c.position.lengthSq()<.01)continue;const far=c.position.distanceTo(m)>%s;c.traverse(o=>{if(o.isMesh){if(o.__cf===undefined)o.__cf=o.castShadow;o.castShadow=far?false:o.__cf;}});}})()"
+        seg('people over 12 m away cast no shadow', setup=FAR % (SC, 12), undo=SC + ".traverse(o=>{if(o.__cf!==undefined){o.castShadow=o.__cf;delete o.__cf;}})")
+        seg('both of the above', setup=(FAR % (SC, 12)) + ";" + SC + ".traverse(o=>{if(o.isSkinnedMesh&&o.castShadow&&%s.test((o.parent&&o.parent.isGroup&&o.parent.name)||o.name)){o.__cs=1;o.castShadow=false;}})" % SMALL,
+            undo=SC + ".traverse(o=>{if(o.__cf!==undefined){o.castShadow=o.__cf;delete o.__cf;}if(o.__cs){o.castShadow=true;delete o.__cs;}})")
+        seg('shadow box 32 m (was 48)', setup=SC + ".traverse(o=>{if(o.isDirectionalLight&&o.castShadow){const c=o.shadow.camera;o.__sb=c.right;c.left=-16;c.right=16;c.top=16;c.bottom=-16;c.updateProjectionMatrix();}})",
+            undo=SC + ".traverse(o=>{if(o.__sb){const c=o.shadow.camera;c.left=-o.__sb;c.right=o.__sb;c.top=o.__sb;c.bottom=-o.__sb;c.updateProjectionMatrix();}})")
+        seg('baseline again'); print('page errors:', errs[:5]); raise SystemExit
     seg('camera zoomed out (dist 30)', setup="__dbg.cam.dist=30", undo="__dbg.cam.dist=12")
     seg('shadows off', setup="__dbg.renderer.shadowMap.enabled=false;" + SC + ".traverse(o=>{if(o.material)for(const m of [].concat(o.material))m.needsUpdate=true;})",
         undo="__dbg.renderer.shadowMap.enabled=true;" + SC + ".traverse(o=>{if(o.material)for(const m of [].concat(o.material))m.needsUpdate=true;})")
