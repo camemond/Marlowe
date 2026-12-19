@@ -11,6 +11,8 @@ THREE = os.environ.get('THREE_PKG', '/tmp/three/package')
 DIST = int(os.environ.get('DIST', '3'))
 def route(r):
     p = r.request.url.split('three@0.170.0/', 1)[1]; r.fulfill(path=os.path.join(THREE, p), content_type='application/javascript')
+REAL = os.environ.get('REAL') == '1'   # real requestAnimationFrame (frames run at the browser's own pace, as in play)
+if REAL: H.INIT = H.INIT.replace("window.__raf=[];window.requestAnimationFrame=cb=>{window.__raf.push(cb);return window.__raf.length;};", "window.__raf=[];")
 qa = H.make_qa_copy()
 PUMP = "(()=>{const q=window.__raf||[];window.__raf=[];const t=performance.now();for(const cb of q)cb(t);return q.length})()"
 res = []
@@ -48,6 +50,10 @@ with sync_playwright() as pw:
         a = f[2]; dx, dy = -round(math.sin(a)), -round(math.cos(a))
         if dx and dy: dy = 0
         x, y = f[0] + dx * DIST, f[1] + dy * DIST
+        if os.environ.get('DIAG'):   # behind and one to the side (Cam's screenshot)
+            sd = int(os.environ['DIAG'])
+            if dx: y += sd
+            else: x += sd
         fr.evaluate(f"__dbg.tp({x},{y}+200)"); g.q(f"player.tx=player.px={x};player.ty=player.py={y};player.x={x}+.5;player.y={y}+.5;player.path=[];action=null;hp=70;")
         wait(1.5)
         print(f"\n== trial {trial}: he at {f[:2]} facing {a:.2f}; you {DIST} behind at {x},{y}")
@@ -57,5 +63,6 @@ with sync_playwright() as pw:
             wait(.3); s = fr.evaluate(ST)
             if k >= 12: worst = max(worst, s[3])
             if k % 2 == 0: print('  [face,rotY,want,off deg,tgt,busy,rack,clip,moving]', s, ' game', g.q(GS))
+        if os.environ.get('SHOTS'): g.page.screenshot(path=os.path.join(os.environ['SHOTS'], f'first_{trial}.png'))
         res.append(worst); print('  worst angle off you after 3.6 s:', worst)
     print('\nRESULT worst per trial', res, 'errors', errs[:3])
