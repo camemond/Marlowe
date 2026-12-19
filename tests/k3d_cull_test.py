@@ -61,7 +61,7 @@ with sync_playwright() as pw:
       const b0=new Set();sc.traverse(o=>{if(o.isSkinnedMesh&&o.userData.cull&&o.skeleton)b0.add(o.skeleton.bones[0].name);});
       return {fit,left,leftEx,firstBones:[...b0].slice(0,8),CULL:__k3dcull.fit}})()""")
     print('fitted:', st)
-    check('people pieces fitted for culling', st['fit'] > 500, st['fit'])
+    check('people pieces fitted for culling', st['fit'] > 150, st['fit'])   # p106: people are ~3 pieces each now (was > 500 before the merge)
     check('nothing but the player left unskippable', st['left'] == 0, st)
     # sweep: spots (page tiles), yaw full turn, pitch low/high, near/far
     spots = [None, (60, 30), (24, 88), (130, 92)]

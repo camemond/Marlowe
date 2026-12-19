@@ -1519,6 +1519,92 @@ function applyEquip(root,eq){const show=new Set(),hide=new Set();for(const id of
 let GLTF0=null;
 const PRUNE={n:0,cmp:k=>{const v=n=>{const r=[];n.traverseVisible(o=>{if(o.isMesh)r.push(o.name+'|'+(o.parent&&o.parent.name));});return r.sort().join(',');};const a=v(npcDress(npcBase(),LOOKS[k])),m=PRUNE.n,b=npcPrune(npcDress(npcBase(),LOOKS[k]));PRUNE.n=m;let c=0;b.traverse(()=>c++);return {same:a===v(b),shown:a.split(',').length,left:c};}};window.__k3dprune=PRUNE;   /* p105: hidden spare parts out of people who are never re-dressed */
 function npcPrune(n){const walk=o=>{for(const c of [...o.children]){if(!c.visible){let b=false;c.traverse(q=>{if(q.isBone)b=true;});if(!b){o.remove(c);PRUNE.n++;continue;}}walk(c);}};walk(n);return n;}
+/* p106: each person drawn as few pieces as possible (FPS fix 5). A person was ~15-24 skinned pieces, each its own draw call
+   (and its own skeleton). After dressing, every shown skinned piece that uses the same bones is baked into one piece per kind
+   of material: plain-colour pieces become one piece with the colours stored per vertex (like the p98 copies), pieces with a
+   picture are merged with the pieces sharing that same picture and colour. Shape keys in use (Fit_<top>, Female, Heavy, Hat_)
+   are baked in, so a merged person can't be re-dressed: only for people who are never re-dressed (the same ones as p105).
+   Returns how many pieces it took out (0 = left as it was). */
+const PM={n:0,made:0,skip:{},on:true,mats:{}};
+/* the plain pieces' own roughness and metalness ride along per vertex (aRM), so pieces that differ only in shine share one
+   material; all merged plain pieces of the same kind share it across people (one shader) */
+function pmMat(src){const k=[src.side,src.transparent?1:0,src.opacity,src.alphaTest,src.emissive.getHexString(),src.emissiveIntensity,src.flatShading?1:0,src.depthWrite?1:0,src.fog?1:0].join('|');
+  if(PM.mats[k])return PM.mats[k];const m=src.clone();m.color.set(1,1,1);m.vertexColors=true;m.map=null;m.roughness=1;m.metalness=0;m.name='merged';
+  m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aRM;\nvarying vec2 vRM;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRM=aRM;');
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vRM;').replace('#include <roughnessmap_fragment>','float roughnessFactor=vRM.x;').replace('#include <metalnessmap_fragment>','float metalnessFactor=vRM.y;');};
+  m.customProgramCacheKey=()=>'pmRM';return PM.mats[k]=m;}
+function personMerge(root){if(!PM.on)return root;root.updateMatrixWorld(true);
+  const list=[];root.traverseVisible(o=>{if(o.isSkinnedMesh&&!o.userData.noMerge)list.push(o);});if(list.length<2)return root;
+  const ref=list.find(o=>o.name==='Head'||(o.parent&&o.parent.name==='Head'))||list[0];
+  const bones=ref.skeleton.bones,inv=ref.skeleton.boneInverses,bIdx=new Map(bones.map((b,i)=>[b,i]));
+  /* the bind matrix itself, not bindMatrixInverse: in three's default (attached) mode that follows the person's current place and scale */
+  const refBI=new THREE.Matrix4().copy(ref.bindMatrix).invert(),A=new THREE.Matrix4().copy(ref.matrixWorld).multiply(ref.bindMatrixInverse);
+  const eq=(a,b,e)=>{for(let i=0;i<16;i++)if(Math.abs(a.elements[i]-b.elements[i])>e)return false;return true;};
+  const skip=w=>{PM.skip[w]=(PM.skip[w]||0)+1;};
+  const dflt=THREE.Material.prototype.onBeforeCompile;
+  const groups=new Map(),_m=new THREE.Matrix4(),_t=new THREE.Matrix4(),_n=new THREE.Matrix3(),_v=new THREE.Vector3();
+  for(const o of list){const m=o.material,g=o.geometry;
+    if(Array.isArray(m)){skip('multi');continue;}
+    if(!m.isMeshStandardMaterial||m.onBeforeCompile!==dflt||m.envMap||m.lightMap||m.aoMap||m.bumpMap||m.displacementMap||m.morphTargets){skip('material');continue;}
+    if(!g.attributes.skinIndex||!g.attributes.skinWeight||!g.attributes.normal){skip('attrs');continue;}
+    const map=new Int32Array(o.skeleton.bones.length);let ok=true;
+    for(let i=0;i<o.skeleton.bones.length;i++){const j=bIdx.get(o.skeleton.bones[i]);if(j===undefined||!eq(o.skeleton.boneInverses[i],inv[j],1e-4)){ok=false;break;}map[i]=j;}
+    if(!ok){skip('bones');continue;}
+    _m.copy(o.matrixWorld).multiply(o.bindMatrixInverse);if(!eq(_m,A,1e-4)){skip('place');continue;}
+    const tex=!!(m.map||m.normalMap||m.roughnessMap||m.metalnessMap||m.emissiveMap||m.alphaMap);
+    if(tex&&!g.attributes.uv){skip('uv');continue;}
+    const key=[tex?'T'+[m.map,m.normalMap,m.roughnessMap,m.metalnessMap,m.emissiveMap,m.alphaMap].map(x=>x?x.uuid:'-').join('/')+'|'+m.color.getHexString()+'|'+(m.normalScale?m.normalScale.x+','+m.normalScale.y:''):'C',
+      m.side,m.transparent?1:0,m.opacity,m.alphaTest,tex?m.roughness:'',tex?m.metalness:'',m.emissive.getHexString(),m.emissiveIntensity,m.flatShading?1:0,m.depthWrite?1:0,m.depthTest?1:0,m.toneMapped?1:0,m.fog?1:0,m.shadowSide,m.wireframe?1:0,m.premultipliedAlpha?1:0,m.blending].join('|');
+    let G=groups.get(key);if(!G){G={key,tex,mat:m,items:[]};groups.set(key,G);}
+    G.items.push({o,map,T:_t.copy(refBI).multiply(o.bindMatrix).clone()});}
+  const gone=[],add=[];
+  for(const G of groups.values()){if(G.items.length<2)continue;
+    let nv=0,ni=0;for(const it of G.items){const g=it.o.geometry;nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count;}
+    const P=new Float32Array(nv*3),N=new Float32Array(nv*3),SI=new Uint16Array(nv*4),SW=new Float32Array(nv*4),UV=G.tex?new Float32Array(nv*2):null,C=G.tex?null:new Float32Array(nv*3),RM=G.tex?null:new Float32Array(nv*2),I=new Uint32Array(ni);
+    let v0=0,i0=0,rcv=false,cast=false;
+    for(const it of G.items){const o=it.o,g=o.geometry,pa=g.attributes.position,na=g.attributes.normal,n=pa.count,m=o.material;rcv=rcv||o.receiveShadow;cast=cast||o.castShadow;
+      const mp=g.morphAttributes.position,mn=g.morphAttributes.normal,w=o.morphTargetInfluences,rel=g.morphTargetsRelative;
+      _n.getNormalMatrix(it.T);
+      for(let v=0;v<n;v++){let x=pa.getX(v),y=pa.getY(v),z=pa.getZ(v),nx=na.getX(v),ny=na.getY(v),nz=na.getZ(v);
+        if(w&&mp)for(let k=0;k<w.length;k++){const f=w[k];if(!f||!mp[k])continue;const d=mp[k];
+          if(rel){x+=f*d.getX(v);y+=f*d.getY(v);z+=f*d.getZ(v);}else{x+=f*(d.getX(v)-pa.getX(v));y+=f*(d.getY(v)-pa.getY(v));z+=f*(d.getZ(v)-pa.getZ(v));}
+          if(mn&&mn[k]){const e=mn[k];if(rel){nx+=f*e.getX(v);ny+=f*e.getY(v);nz+=f*e.getZ(v);}else{nx+=f*(e.getX(v)-na.getX(v));ny+=f*(e.getY(v)-na.getY(v));nz+=f*(e.getZ(v)-na.getZ(v));}}}
+        _v.set(x,y,z).applyMatrix4(it.T);const q=(v0+v)*3;P[q]=_v.x;P[q+1]=_v.y;P[q+2]=_v.z;
+        _v.set(nx,ny,nz).applyMatrix3(_n).normalize();N[q]=_v.x;N[q+1]=_v.y;N[q+2]=_v.z;}
+      const si=g.attributes.skinIndex,sw=g.attributes.skinWeight;
+      for(let v=0;v<n;v++)for(let k=0;k<4;k++){SI[(v0+v)*4+k]=it.map[si.getComponent(v,k)];SW[(v0+v)*4+k]=sw.getComponent(v,k);}
+      if(UV){const ua=g.attributes.uv;for(let v=0;v<n;v++){UV[(v0+v)*2]=ua.getX(v);UV[(v0+v)*2+1]=ua.getY(v);}}
+      if(C){const ca=m.vertexColors&&g.attributes.color;for(let v=0;v<n;v++){let r=m.color.r,gg=m.color.g,b=m.color.b;if(ca){r*=ca.getX(v);gg*=ca.getY(v);b*=ca.getZ(v);}C[(v0+v)*3]=r;C[(v0+v)*3+1]=gg;C[(v0+v)*3+2]=b;RM[(v0+v)*2]=m.roughness;RM[(v0+v)*2+1]=m.metalness;}}
+      if(g.index){const ix=g.index;for(let k=0;k<ix.count;k++)I[i0+k]=ix.getX(k)+v0;i0+=ix.count;}else{for(let k=0;k<n;k++)I[i0+k]=v0+k;i0+=n;}
+      (G.src=G.src||[]).push([o.name+'|'+(o.parent&&o.parent.name),v0,n]);v0+=n;gone.push(o);}
+    const B=new THREE.BufferGeometry();B.setAttribute('position',new THREE.BufferAttribute(P,3));B.setAttribute('normal',new THREE.BufferAttribute(N,3));
+    B.setAttribute('skinIndex',new THREE.BufferAttribute(SI,4));B.setAttribute('skinWeight',new THREE.BufferAttribute(SW,4));
+    if(UV)B.setAttribute('uv',new THREE.BufferAttribute(UV,2));if(C){B.setAttribute('color',new THREE.BufferAttribute(C,3));B.setAttribute('aRM',new THREE.BufferAttribute(RM,2));}
+    B.setIndex(new THREE.BufferAttribute(nv>65535?I:new Uint16Array(I),1));
+    const mat=G.tex?G.mat:pmMat(G.mat);
+    const M=new THREE.SkinnedMesh(B,mat);M.name='Merged_'+(G.tex?G.mat.name:'colours');M.castShadow=cast;M.receiveShadow=rcv;M.frustumCulled=false;M.userData.src=G.src;
+    M.position.copy(ref.position);M.quaternion.copy(ref.quaternion);M.scale.copy(ref.scale);add.push(M);}
+  if(!add.length)return root;
+  for(const M of add){ref.parent.add(M);M.bind(ref.skeleton,ref.bindMatrix);PM.made++;}
+  for(const o of gone)if(o.parent)o.parent.remove(o);PM.n+=gone.length-add.length;return root;}
+window.__k3dpm=PM;
+PM.shoot=(roots,clipName,t,yaw)=>{const W=200,H=400,rt=new THREE.WebGLRenderTarget(W,H),sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xffffff,0x555555,1.6));
+  const dl=new THREE.DirectionalLight(0xffffff,2.2);dl.position.set(2,3,4);sc.add(dl);const cam=new THREE.PerspectiveCamera(30,W/H,.05,30);
+  const cc=new THREE.Color(),ca=renderer.getClearAlpha();renderer.getClearColor(cc);const shots=[];
+  for(const [n,anims] of roots){n.position.set(0,0,0);n.rotation.y=yaw;sc.add(n);const mx=new THREE.AnimationMixer(n);const c=anims.find(a=>a.name===clipName)||anims[0];if(c){mx.clipAction(c).play();mx.update(t);}
+    n.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(n),h=Math.max(.3,bb.max.y-bb.min.y),cy=(bb.max.y+bb.min.y)/2;
+    cam.position.set(0,cy,h*2.1+1);cam.lookAt(0,cy,0);cam.updateMatrixWorld(true);
+    renderer.setRenderTarget(rt);renderer.setClearColor(0x202020,1);renderer.clear();renderer.render(sc,cam);const px=new Uint8Array(W*H*4);renderer.readRenderTargetPixels(rt,0,0,W,H,px);
+    renderer.setRenderTarget(null);sc.remove(n);mx.stopAllAction();shots.push(px);}
+  renderer.setClearColor(cc,ca);rt.dispose();
+  const [a,b]=shots;let diff=0,maxd=0,body=0;for(let i=0;i<a.length;i+=4){const d=Math.max(Math.abs(a[i]-b[i]),Math.abs(a[i+1]-b[i+1]),Math.abs(a[i+2]-b[i+2]));if(d>maxd)maxd=d;if(d>12)diff++;if(a[i]!==32||a[i+1]!==32||a[i+2]!==32)body++;}
+  const cv=document.createElement('canvas');cv.width=W*2;cv.height=H;const x=cv.getContext('2d');shots.forEach((p,k)=>{const im=x.createImageData(W,H);for(let y=0;y<H;y++)im.data.set(p.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);x.putImageData(im,k*W,0);});
+  const cnt=n=>{let m=0;n.traverseVisible(o=>{if(o.isMesh)m++;});return m;};
+  return {pieces:[cnt(roots[0][0]),cnt(roots[1][0])],body,diff,maxd,png:cv.toDataURL()};};
+PM.mk=k=>npcPrune(npcDress(npcBase(),LOOKS[k]));PM.glb=k=>ENEMY_GLB[k];
+PM.cmp=(k,t=.37,yaw=.6)=>{const L=LOOKS[k],a=npcPrune(npcDress(npcBase(),L)),b=personMerge(npcPrune(npcDress(npcBase(),L)));return PM.shoot([[a,GLTF0.animations],[b,GLTF0.animations]],L.sit?'SitLoop':'Walk',t,yaw);};
+PM.cmpE=(k,t=.37,yaw=.6)=>new Promise(res=>new GLTFLoader().parse(b64buf(ENEMY_GLB[k]),'',g=>{const a=SkeletonUtils.clone(g.scene);personMerge(g.scene);const b=SkeletonUtils.clone(g.scene);
+  res(PM.shoot([[a,g.animations],[b,g.animations]],'Walk',t,yaw));},e=>res({err:String(e)})));
 function npcDress(n,L){if(L.look){n.traverse(o=>{if(ITEM_MESH.has(o.name)||o.name.startsWith('Held_'))o.visible=false;if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();if(o.morphTargetInfluences)o.morphTargetInfluences=o.morphTargetInfluences.slice();}});applyLook(n,L.look,{});}
     else{n.traverse(o=>{if(o.name.startsWith('Hat_')||o.name.startsWith('Scalp_')||o.name.startsWith('Chain_')||o.name.startsWith('Shades')||o.name.startsWith('Boots_'))o.visible=false;else if(o.name==='Top_hoodie'||o.name.startsWith('Bottom_ripped')||o.name.startsWith('Bottom_cargo')||o.name.startsWith('Bottom_track')||o.name.startsWith('Bottom_chinos')||o.name.startsWith('Bottom_shorts')){o.visible=false;return;}if(o.name==='Top_longsleeve'){o.visible=true;}else if(EXTRA_TOP.has(o.name)||o.name.startsWith('Skin_')||o.name.startsWith('Held_')){o.visible=false;return;}if((o.name==='Head'||(o.parent&&o.parent.name==='Head'))&&o.morphTargetDictionary&&o.morphTargetInfluences){o.morphTargetInfluences.fill(0);const i=o.morphTargetDictionary.Fit_longsleeve;if(i!==undefined)o.morphTargetInfluences[i]=1;}if(ITEM_MESH.has(o.name)||o.name.startsWith('Hair_')||o.name.startsWith('Beard_'))o.visible=!!(L.hair&&(o.name===L.hair||o.name.startsWith(L.hair+'_'))||L.beard&&(o.name===L.beard||o.name.startsWith(L.beard+'_')));if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material=o.material.clone();const m=o.material.name;
       if(m==='hoodie'||m==='tee')o.material.color.set(L.top);if(m==='hoodie_rib')o.material.color.set(L.top2);if(m==='jeans')o.material.color.set(L.leg);if(m==='jeans_seam')o.material.color.set(shade(L.leg,.8));
@@ -1544,10 +1630,10 @@ function chStart(d){if(!model)return;if(CH.on)chEnd();CH.on=true;CH.sc=d.sc;
   player.path=[];player.moving=false;player.target=null;marker.visible=false;doing=null;CH.sit=0;
   model.position.copy(chRoot(d));model.rotation.y=Math.PI;CH.ty.copy(model.position).y+=1;CH.pitch=d.cam?d.cam.p:.7;CH.dist=CHD/((d.cam&&d.cam.z)||1.15);play('Relaxed');
   if(CH.ruth)CH.ruth.visible=false;for(const n of Object.values(CH.npc||{}))n.visible=false;
-  if(GLTF0)for(const [k,x,y,f] of d.npcs||[]){if(!LOOKS[k])continue;CH.npc=CH.npc||{};let n=CH.npc[k];if(!n){const c0=npcBase();delete c0.userData.armB;n=CH.npc[k]=npcPrune(npcDress(c0,LOOKS[k]));scene.add(n);
+  if(GLTF0)for(const [k,x,y,f] of d.npcs||[]){if(!LOOKS[k])continue;CH.npc=CH.npc||{};let n=CH.npc[k];if(!n){const c0=npcBase();delete c0.userData.armB;n=CH.npc[k]=personMerge(npcPrune(npcDress(c0,LOOKS[k])));scene.add(n);
       const mx=new THREE.AnimationMixer(n),c=GLTF0.animations.find(c=>c.name==='Relaxed');if(c)mx.clipAction(c).play();NPCMIX.push(mx);}
     n.position.set((x+.5)*S,0,(y+.5)*S).add(CHOFF);n.rotation.y={N:Math.PI,S:0,E:Math.PI/2,W:-Math.PI/2}[f]||0;n.visible=true;}
-  if(d.ruth&&GLTF0){if(!CH.ruth){const n=npcPrune(npcDress(npcBase(),LOOKS.ruth));scene.add(n);CH.ruth=n;CH.rmix=new THREE.AnimationMixer(n);
+  if(d.ruth&&GLTF0){if(!CH.ruth){const n=personMerge(npcPrune(npcDress(npcBase(),LOOKS.ruth)));scene.add(n);CH.ruth=n;CH.rmix=new THREE.AnimationMixer(n);
       const c=GLTF0.animations.find(c=>c.name==='SitLoop')||GLTF0.animations.find(c=>c.name==='Relaxed');const a=CH.rmix.clipAction(c);a.time=1.7;a.play();}
     CH.ruth.position.copy(chSeat({x:16.55,y:15.5}));CH.ruth.rotation.y=Math.PI;CH.ruth.visible=true;}}
 function chEnd(){if(!CH.on)return;CH.on=false;caveEnd();marker.visible=false;hovTile.visible=false;HOV.k='';for(const k in CH.sets)CH.sets[k].group.visible=false;if(CH.ruth)CH.ruth.visible=false;for(const n of Object.values(CH.npc||{}))n.visible=false;
@@ -1597,7 +1683,7 @@ function styMsg(d){STY.d=d;styHide();
     T.mat.visible=!op&&!!m;T.mat.position.z=m===2?S*.55:0;}}}
 function styFrame(dt){const d=STY.d;if(!d||!GLTF0)return;const on=new Set();
   for(const [k,x,y,mv,al] of d.act||[]){on.add(k);let A=STY.act[k];
-    if(!A){const c0=npcBase();delete c0.userData.armB;const n=npcPrune(npcDress(c0,LOOKS[k]));scene.add(n);const mx=new THREE.AnimationMixer(n),acts={};
+    if(!A){const c0=npcBase();delete c0.userData.armB;const n=personMerge(npcPrune(npcDress(c0,LOOKS[k])));scene.add(n);const mx=new THREE.AnimationMixer(n),acts={};
       for(const c of GLTF0.animations)acts[c.name]=mx.clipAction(c);A=STY.act[k]={n,mx,acts,cur:null};n.position.set(x*S,tileH(Math.floor(x),Math.floor(y)),y*S);}
     const g=new THREE.Vector3(x*S,tileH(Math.floor(x),Math.floor(y)),y*S),v=g.clone().sub(A.n.position);v.y=0;
     if(v.length()>.02){A.n.position.add(v.multiplyScalar(Math.min(1,dt*10)));const want=Math.atan2(g.x-A.n.position.x,g.z-A.n.position.z);let r=want-A.n.rotation.y;r=Math.atan2(Math.sin(r),Math.cos(r));A.n.rotation.y+=r*Math.min(1,dt*8);}
@@ -1910,7 +1996,7 @@ new GLTFLoader().parse(b64buf(GLB_B64),'',gltf=>{
   scene.add(model);mixer=new THREE.AnimationMixer(model);for(const c of gltf.animations)ACT[c.name]=mixer.clipAction(c);mixer.addEventListener('finished',e=>{if(doing&&e.action===cur)nextAct();});play(idleClip());
   const relaxed=gltf.animations.find(c=>c.name==='Relaxed');
   GLTF0=gltf;NPCB=SkeletonUtils.clone(gltf.scene);NPCB.position.set(0,0,0);NPCB.rotation.set(0,0,0);NPCB.scale.set(1,1,1);NPCB.updateMatrixWorld(true);   /* p103: the clean base every person is copied from */
-  for(const p of NPCS){const L=LOOKS[p.t];const n=npcPrune(npcDress(npcBase(),L));NPCMAP[p.t+','+p.x1+','+p.y1]=n;if(STY.d)styHide();
+  for(const p of NPCS){const L=LOOKS[p.t];const n=personMerge(npcPrune(npcDress(npcBase(),L)));NPCMAP[p.t+','+p.x1+','+p.y1]=n;if(STY.d)styHide();
     n.position.set((p.x1+.5)*S,p.fl?F2:base(p),(p.y1+.5)*S);if(p.fl)F2OBJ.push(n);n.rotation.y={N:Math.PI,S:0,E:Math.PI/2,W:-Math.PI/2}[L.face];scene.add(n);
     const mx=new THREE.AnimationMixer(n);const sc=L.sit&&gltf.animations.find(c=>c.name==='SitLoop');
     if(sc){const fx=Math.sin(n.rotation.y),fz=Math.cos(n.rotation.y),b=n.position.clone();   /* p51: sits on his crate (Cam, 17 Dec) */
@@ -1975,7 +2061,7 @@ function enemyAct(i,a){const e=ENEMIES[i];if(!e)return false;
   return false;}
 (function(){const proto={};const keys=Object.keys(ENEMY_GLB);let left=keys.length;
   ENEMY_LATE.then(()=>{
-  for(const k of keys)new GLTFLoader().parse(b64buf(ENEMY_GLB[k]),'',g=>{proto[k]=g;if(--left===0)spawn();},err=>console.warn('enemy model '+k,err));
+  for(const k of keys)new GLTFLoader().parse(b64buf(ENEMY_GLB[k]),'',g=>{personMerge(g.scene);proto[k]=g;if(--left===0)spawn();},err=>console.warn('enemy model '+k,err));
   });
   function spawn(){ESPAWN.forEach(([t,x,y,ar],i)=>{const g=proto[t];if(!g)return;const o=SkeletonUtils.clone(g.scene);
       if(isBlk(x,y)){/* blocked in 3D (a prop the 2D game lets it stand on): nearest open tile in its area */const A0=EAREA[ar];let bd=1e9,bx=x,by=y;
@@ -2723,7 +2809,7 @@ function objWalk(){if(OBJ.dgoal&&player.path!==OBJ.drv){OBJ.dgoal='';OBJ.drv=nul
 const FT={log:[],n:{splat:0,proj:0},pend:null,foes:new Map(),models:{},fight:-1,me:null,dead:0,seq:0,fpath:null,fgoal:'',cancelT:-1e9,posJ:'',gnd:new Map(),icons:{},tex:{},fx:[],lastPa:new Map(),pbarT:-1e9,pbar:null,pbarJ:''};
 /* models: the same enemy files the enemies block loads (ENEMY_GLB). While the game drives the fight, that block's own
    wandering enemies are hidden and left out of clicks (ftFoes), so each enemy shows once, where the game has it. */
-ENEMY_LATE.then(()=>{for(const [k,b] of Object.entries(ENEMY_GLB||{}))new GLTFLoader().parse(b64buf(b),'',g=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;}});
+ENEMY_LATE.then(()=>{for(const [k,b] of Object.entries(ENEMY_GLB||{}))new GLTFLoader().parse(b64buf(b),'',g=>{personMerge(g.scene);g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;}});
   const bb=new THREE.Box3().setFromObject(g.scene);FT.models[k]={scene:g.scene,anims:g.animations,h:Math.max(.25,bb.max.y-bb.min.y)};for(const f of FT.foes.values())if(f.type===k&&!f.g)ftBuild(f);},e=>console.warn('foe model',k,e));});
 /* hit splats and health bars: sprites drawn like the 2D ones (drawSplat, drawBarOver) */
 function ftSplatTex(d){const k='s'+d;if(FT.tex[k])return FT.tex[k];const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.translate(32,32);g.scale(2.6,2.6);
