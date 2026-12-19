@@ -220,7 +220,9 @@ function findPath(sx,sy,goal,sf=0){
 
 /* ------------------------------------------------------------------ renderer / scene */
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+/* p108: phones (touch-first screens) draw at 1.5x, others at up to 2x */
+const PXR=(window.matchMedia&&matchMedia('(pointer: coarse)').matches)?1.5:2;window.__k3dpxr=PXR;
+renderer.setPixelRatio(Math.min(devicePixelRatio,PXR));renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.localClippingEnabled=true;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 document.body.appendChild(renderer.domElement);
